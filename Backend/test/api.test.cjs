@@ -11,6 +11,7 @@ const { PGlite } = require('@electric-sql/pglite');
 const { PGLiteSocketServer } = require('@electric-sql/pglite-socket');
 const { createApp } = require('../dist/app');
 const { Database } = require('../dist/database');
+const { databaseDiagnostics } = require('../dist/database-diagnostics');
 const { Economy } = require('../dist/economy');
 const { Progression } = require('../dist/progression');
 const { Inventory } = require('../dist/inventory');
@@ -65,6 +66,14 @@ async function call(method, route, status, body, token) {
   assert.equal(response.status, status, `${method} ${route}: ${raw}`);
   return raw ? JSON.parse(raw) : undefined;
 }
+
+test('database diagnostics retain SQLSTATE from a real failed Prisma query', async () => {
+  const db = app.get(Database);
+  await assert.rejects(db.$queryRaw`SELECT 1 FROM public.artigo33_diagnostics_missing_table LIMIT 0`, error => {
+    assert.deepEqual(databaseDiagnostics(error), { codes: ['P2010', '42P01'] });
+    return true;
+  });
+});
 
 test('health, registration, validation and Argon2id persistence', async () => {
   assert.deepEqual(await call('GET', '/health', 200), { status: 'ok' });

@@ -9,6 +9,7 @@ import helmet from 'helmet';
 import { AuthModule } from './auth';
 import { CharactersModule } from './characters';
 import { Database, DatabaseModule } from './database';
+import { databaseDiagnostics } from './database-diagnostics';
 import { EconomyModule } from './economy';
 import { InventoryModule } from './inventory';
 import { ProgressionModule } from './progression';
@@ -17,6 +18,8 @@ import { neonUrls } from './neon-config';
 @Controller('health')
 @SkipThrottle()
 class HealthController {
+  private readonly logger = new Logger(HealthController.name);
+
   constructor(private readonly db: Database) {}
 
   @Get()
@@ -24,7 +27,8 @@ class HealthController {
     try {
       await this.db.$queryRaw`SELECT 1 FROM public.users LIMIT 0`;
       return { status: 'ok' };
-    } catch {
+    } catch (error) {
+      this.logger.error({ event: 'database_health_failed', ...databaseDiagnostics(error) });
       throw new ServiceUnavailableException('Banco indisponível.');
     }
   }

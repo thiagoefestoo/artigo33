@@ -12,6 +12,7 @@
     "neon:check": "node scripts/neon.cjs check",
     "neon:deploy": "node scripts/neon.cjs deploy",
     "neon:verify": "node scripts/neon.cjs verify",
+    "neon:probe": "node scripts/neon.cjs probe",
     "test:production": "node scripts/production-smoke.cjs",
     "schema:validate": "prisma validate",
     "test": "node --test test/*.test.cjs"

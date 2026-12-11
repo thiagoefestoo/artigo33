@@ -57,6 +57,42 @@ O Node escuta em `0.0.0.0` e lê `PORT`. `GET /health` verifica o acesso à tabe
 2. Em `Backend/`, execute `npm.cmd run test:production` com as duas URLs Neon e `NEON_EXPECTED_HOST`. O teste faz requisições HTTPS reais, registra duas contas de teste, faz login e refresh, cria e seleciona um personagem e consulta XP e saldo. Também verifica a rejeição de acesso por outra conta e de campos financeiros enviados pelo cliente. Uma consulta SQL somente leitura no endpoint direto confere os dados e a presença de hash Argon2id. O teste revoga as sessões que cria e preserva os registros de teste. Execute em uma janela aprovada para gravar esses registros ou em um serviço de homologação conectado ao Neon.
 3. Verifique também o cliente Unity conforme o fluxo abaixo. O resultado do teste HTTP automatizado e a execução do Unity são verificações distintas.
 
+### Diagnóstico de HTTP 503
+
+1. No painel da Render, abra **Events** e confira se o deploy ativo executou `npm run neon:deploy`. Em **Logs**, repita `GET /health` e busque `database_health_failed`. O código da fase de diagnóstico registra apenas identificadores de erro. A resposta pública continua genérica. [Logs na Render](https://render.com/docs/logging)
+2. Em **Environment**, confira a presença de `DATABASE_URL`, `DIRECT_URL` e `NEON_EXPECTED_HOST`. Compare privadamente os valores com o painel **Connect** do Neon na branch selecionada. As duas URLs devem usar o mesmo banco, TLS e o mesmo endpoint lógico. `DATABASE_URL` usa o host com `-pooler`, e `NEON_EXPECTED_HOST` contém apenas o hostname direto. [Conexão com Neon](https://neon.com/docs/connect/connect-from-any-app)
+3. No Shell do serviço, dentro da pasta do backend e com o build disponível, execute `npm run neon:probe`. Ele usa o mesmo Prisma e a mesma conexão pooled do processo da API. Primeiro executa `SELECT 1`, depois verifica `public.users`. Execute também `npm run neon:verify` para conferir, sem escrita, o histórico das migrations na conexão direta e a leitura das tabelas na pooled.
+4. Se `SELECT 1` passar e a consulta à tabela retornar `42P01`, confirme o banco e o histórico das migrations. Se o destino estiver correto e as migrations estiverem pendentes, aplique as migrations versionadas com `npm run neon:deploy` após confirmar o alvo. Se retornar `42501`, confira a permissão de leitura do papel usado no runtime. Para códigos de autenticação, rede ou TLS, investigue a configuração e o acesso antes de aplicar migrations. [Códigos PostgreSQL](https://www.postgresql.org/docs/current/errcodes-appendix.html) · [Códigos Prisma](https://www.prisma.io/docs/orm/reference/error-reference)
+
+No deploy anterior à inclusão de `neon:probe`, o Shell da Render pode executar a mesma sondagem com o Prisma compilado. Dentro da pasta do backend, rode o comando abaixo e depois `npm run neon:verify`. As duas operações são somente leitura.
+
+```sh
+node <<'NODE'
+require('reflect-metadata');
+const { Database } = require('./dist/database');
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL ausente');
+const db = new Database();
+let step = 'SELECT 1';
+(async () => {
+  try {
+    await db.$queryRaw`SELECT 1`;
+    console.log('Conexão pooled OK');
+    step = 'public.users';
+    await db.$queryRaw`SELECT 1 FROM public.users LIMIT 0`;
+    console.log('Leitura de public.users OK');
+  } catch (error) {
+    const codes = [error.code, error.errorCode, error.meta?.code,
+      error.meta?.driverAdapterError?.cause?.originalCode]
+      .filter(value => typeof value === 'string' && /^[A-Z0-9]{5}$/.test(value));
+    console.error(step, [...new Set(codes)]);
+    process.exitCode = 1;
+  } finally {
+    await db.$disconnect();
+  }
+})();
+NODE
+```
+
 ## Unity
 
 - **Desenvolvimento.** `Assets/Artigo33/Resources/Artigo33ApiDevelopment.asset` usa `http://127.0.0.1:3000`. O Editor e o Development Build usam esse perfil por padrão. O HTTP fica limitado ao loopback no código de configuração. [Configuração HTTP para desenvolvimento no Unity](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityeditor/insecurehttpoption/developmentonly)

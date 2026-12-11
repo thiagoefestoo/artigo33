@@ -6,6 +6,7 @@ const { join } = require('node:path');
 const { promisify } = require('node:util');
 const { Client } = require('pg');
 const { neonUrls, NeonConfigurationError } = require('../dist/neon-config');
+const { databaseDiagnostics } = require('../dist/database-diagnostics');
 
 const root = join(__dirname, '..');
 const migrations = join(root, 'prisma', 'migrations');
@@ -26,7 +27,8 @@ async function readNeon(connectionString, work, label = 'Neon') {
     return result;
   } catch (error) {
     if (error instanceof CheckError) throw error;
-    throw new CheckError(`Falha de conexão ou consulta no ${label}. Confira TLS, permissões e disponibilidade.`);
+    const { codes } = databaseDiagnostics(error);
+    throw new CheckError(`Falha de conexão ou consulta no ${label}. Códigos: ${codes.join(', ') || 'indisponíveis'}.`);
   } finally {
     await client.end().catch(() => {});
   }
@@ -90,7 +92,8 @@ async function inspect(requireComplete = false) {
 async function run() {
   const mode = process.argv[2];
   if (mode === 'check' || mode === 'verify') return inspect(mode === 'verify');
-  if (mode !== 'deploy') throw new CheckError('Use check, deploy ou verify.');
+  if (mode === 'probe') return probe();
+  if (mode !== 'deploy') throw new CheckError('Use check, deploy, verify ou probe.');
   const urls = await inspect();
   const migrateUrl = new URL(urls.direct);
   migrateUrl.searchParams.set('sslmode', 'require');
@@ -103,6 +106,26 @@ async function run() {
     throw new CheckError('Prisma migrate deploy falhou. Confira a configuração e o histórico no Neon.');
   }
   await inspect(true);
+}
+
+async function probe() {
+  neonUrls();
+  require('reflect-metadata');
+  const { Database } = require('../dist/database');
+  const db = new Database();
+  let step = 'SELECT 1';
+  try {
+    await db.$queryRaw`SELECT 1`;
+    console.log('Prisma: conexão pooled confirmada.');
+    step = 'acesso a public.users';
+    await db.$queryRaw`SELECT 1 FROM public.users LIMIT 0`;
+    console.log('Prisma: acesso a public.users confirmado.');
+  } catch (error) {
+    const { codes } = databaseDiagnostics(error);
+    throw new CheckError(`Prisma: falha em ${step}. Códigos: ${codes.join(', ') || 'indisponíveis'}.`);
+  } finally {
+    await db.$disconnect();
+  }
 }
 
 function report(error) {
