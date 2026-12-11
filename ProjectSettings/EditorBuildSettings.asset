@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Artigo33/Scenes/LoginScene.unity
+    guid: 40ffb459ec944f8bbc4eec24523b0681
+  - enabled: 1
+    path: Assets/Artigo33/Scenes/CharacterSelectionScene.unity
+    guid: 92b6891758484105802f72dc709caa45
+  - enabled: 1
+    path: Assets/Artigo33/Scenes/CharacterCreationScene.unity
+    guid: cdcae96aaa97474ca6ed7d8c01ba9623
+  - enabled: 1
+    path: Assets/Artigo33/Scenes/WorldScene.unity
+    guid: affe2aa44c5b40d1a6332491bcc72f93
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

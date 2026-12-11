@@ -1,0 +1,66 @@
+# ARTIGO33 · Fase 2
+
+O backend está preparado para publicar na Render com PostgreSQL do Neon. A publicação e os testes de produção aguardam a configuração do destino. A Fase 1 documenta o contrato da API. Para produção, siga os comandos desta fase.
+
+## Configuração necessária
+
+| Variável | Valor e local |
+| --- | --- |
+| `DATABASE_URL` | URL **pooled** do Neon. O host tem sufixo `-pooler` no primeiro segmento. Configure no ambiente da Render e no terminal de verificação. |
+| `DIRECT_URL` | URL **direta** do mesmo endpoint e banco. O pre-deploy usa essa conexão para migrations. Configure na Render e no terminal de verificação. |
+| `NEON_EXPECTED_HOST` | Somente o hostname direto copiado da branch Neon escolhida. Confirme a branch no painel do Neon antes de preencher. |
+| `JWT_SECRET` | Segredo do access token. O Blueprint gera o valor na Render. No cadastro manual, gere um segredo aleatório de pelo menos 32 caracteres. |
+| `JWT_REFRESH_SECRET` | Segredo distinto para o refresh token. A configuração segue o mesmo fluxo do access token. |
+| `NODE_ENV` | `production` no serviço Render. Definido no Blueprint e na imagem Docker. |
+| `PORT` | Fornecida pela Render. Em execução local o padrão é 3000. |
+| `TRUST_PROXY_HOPS` | O Blueprint usa `1` para o proxy imediatamente à frente da aplicação. Em acesso local direto, use `0`. Confira a topologia se houver intermediários adicionais. |
+| `ARTIGO33_PRODUCTION_API_URL` | Origem pública HTTPS do serviço, usada pelo teste automatizado. Use a mesma origem no asset Unity de produção. |
+
+Na inspeção local desta fase, `DATABASE_URL`, `DIRECT_URL`, `NEON_EXPECTED_HOST`, `JWT_SECRET`, `JWT_REFRESH_SECRET` e `ARTIGO33_PRODUCTION_API_URL` estavam ausentes. Use o ambiente do processo ou `Backend/.env`, que está ignorado pelo Git. A Render recebe os valores pelas configurações do serviço. O Unity recebe somente a origem pública.
+
+## Neon
+
+1. No painel do Neon, escolha uma branch dedicada ao ARTIGO33 e confirme o banco. Abra **Connect** e copie a URL pooled para `DATABASE_URL` e a direta para `DIRECT_URL`. Preserve os parâmetros TLS, incluindo `sslmode=require`. [Conexão com Neon](https://neon.com/docs/connect/connect-from-any-app)
+2. Em `Backend/`, execute `npm.cmd ci` e `npm.cmd run build`. Em seguida, rode `npm.cmd run neon:check`. A verificação é somente leitura. Ela testa as duas conexões, confere o histórico e os checksums das migrations e informa quantas estão pendentes. Um primeiro deploy requer o schema `public` sem tabelas de aplicação preexistentes. Migrations desconhecidas, incompletas ou divergentes bloqueiam a execução.
+3. A Render executa `npm run neon:deploy` no pre-deploy. Para aplicar manualmente no destino já confirmado, execute `npm.cmd run neon:deploy`. O comando roda a inspeção, chama `prisma migrate deploy` pela conexão direta com TLS e confirma o histórico e as tabelas pelo endpoint pooled. Os logs exibem o resultado e as contagens.
+4. Para repetir a verificação sem aplicar alterações, execute `npm.cmd run neon:verify` no mesmo ambiente.
+
+Foram revisadas as migrations `20261211000100_initial` e `20261211000200_password_recovery`. A primeira cria as sete tabelas do jogo, chaves, índices, restrições e a validação de propriedade na seleção. A segunda adiciona `password_reset_tokens`. A inspeção de produção confirma as oito tabelas e o histórico Prisma. Os arquivos SQL versionados permanecem os mesmos.
+
+## Publicação na Render
+
+1. Publique a branch que contém `render.yaml` na raiz, `Backend/`, os assets do Unity e a documentação. Revise os arquivos incluídos e mantenha os segredos no ambiente.
+2. No painel da Render, crie um **Blueprint** a partir desse repositório e selecione a branch. Revise o plano **Starter**, que é pago e permite executar o pre-deploy. O Blueprint mantém o deploy automático desativado. [Blueprint da Render](https://render.com/docs/blueprint-spec)
+3. Forneça no painel as duas URLs do Neon e o hostname direto confirmado. A Render gera os segredos JWT declarados no Blueprint.
+4. Inicie o deploy. Confira o resultado do pre-deploy, o início do processo e o health check da URL pública. [Pre-deploy e health check na Render](https://render.com/docs/deploys)
+
+Se criar o serviço manualmente, replique estes valores.
+
+| Parâmetro | Valor |
+| --- | --- |
+| Serviço | Web Service com runtime **Docker** |
+| Root Directory | `Backend` |
+| Dockerfile Path | `./Dockerfile` |
+| Docker Build Context | `.` relativo à pasta `Backend` |
+| Build | O Dockerfile executa `npm ci`, `npm run build` e remove dependências de desenvolvimento |
+| Pre-Deploy Command | `npm run neon:deploy` |
+| Start | CMD do Dockerfile, `node dist/main.js` |
+| Health Check Path | `/health` |
+
+O Node escuta em `0.0.0.0` e lê `PORT`. `GET /health` verifica o acesso à tabela `users` pela conexão pooled e responde HTTP 200 com `{"status":"ok"}` quando a consulta funciona, ou HTTP 503 em caso de falha. Em um plano sem pre-deploy, aplique e verifique as migrations manualmente no destino confirmado antes de iniciar o serviço.
+
+## Validação da produção
+
+1. Configure `ARTIGO33_PRODUCTION_API_URL` com a origem publicada. Confira `/health` em HTTPS. Em PowerShell, com a URL no ambiente do processo, use `Invoke-RestMethod ($env:ARTIGO33_PRODUCTION_API_URL.TrimEnd('/') + '/health')`.
+2. Em `Backend/`, execute `npm.cmd run test:production` com as duas URLs Neon e `NEON_EXPECTED_HOST`. O teste faz requisições HTTPS reais, registra duas contas de teste, faz login e refresh, cria e seleciona um personagem e consulta XP e saldo. Também verifica a rejeição de acesso por outra conta e de campos financeiros enviados pelo cliente. Uma consulta SQL somente leitura no endpoint direto confere os dados e a presença de hash Argon2id. O teste revoga as sessões que cria e preserva os registros de teste. Execute em uma janela aprovada para gravar esses registros ou em um serviço de homologação conectado ao Neon.
+3. Verifique também o cliente Unity conforme o fluxo abaixo. O resultado do teste HTTP automatizado e a execução do Unity são verificações distintas.
+
+## Unity
+
+- **Desenvolvimento.** `Assets/Artigo33/Resources/Artigo33ApiDevelopment.asset` usa `http://127.0.0.1:3000`. O Editor e o Development Build usam esse perfil por padrão. O HTTP fica limitado ao loopback no código de configuração. [Configuração HTTP para desenvolvimento no Unity](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityeditor/insecurehttpoption/developmentonly)
+- **Produção.** Preencha `Assets/Artigo33/Resources/Artigo33ApiProduction.asset` no Inspector com a origem HTTPS publicada. Salve o asset e crie um build com **Development Build** desmarcado. A validação interrompe a compilação do Player se a origem estiver vazia, for loopback ou usar um endereço sem HTTPS. Para testar no Editor, inicie o Unity com `ARTIGO33_USE_PRODUCTION_API=1` no ambiente do processo.
+- No Player de produção, abra `LoginScene`, registre ou entre com uma conta de teste, crie e selecione um personagem e confirme o HUD na `WorldScene`. Reabra para testar a renovação da sessão no Windows. A persistência DPAPI usa um arquivo separado por origem da API. Sessões antigas do arquivo compartilhado exigem novo login.
+
+## Estado desta entrega
+
+A revisão cobriu o schema, as duas migrations, o Dockerfile, as rotas REST e o health check. Passaram `npm run schema:validate`, `npm run build`, três testes da proteção de destino do Neon e a verificação local das referências do Blueprint YAML. O Unity em batch confirmou o perfil de desenvolvimento e o bloqueio de um build de produção sem origem HTTPS configurada. O Dockerfile foi revisado em código. O build da imagem na Render, o histórico real do Neon, o teste HTTP de produção e a comunicação do Unity com a URL publicada permanecem pendentes.

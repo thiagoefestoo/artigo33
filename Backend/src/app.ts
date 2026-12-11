@@ -1,0 +1,90 @@
+import {
+  ArgumentsHost, Catch, ConsoleLogger, Controller, ExceptionFilter, Get, HttpException, HttpStatus, Logger,
+  Module, ServiceUnavailableException, ValidationPipe,
+} from '@nestjs/common';
+import { APP_GUARD, NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { SkipThrottle, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import helmet from 'helmet';
+import { AuthModule } from './auth';
+import { CharactersModule } from './characters';
+import { Database, DatabaseModule } from './database';
+import { EconomyModule } from './economy';
+import { InventoryModule } from './inventory';
+import { ProgressionModule } from './progression';
+import { neonUrls } from './neon-config';
+
+@Controller('health')
+@SkipThrottle()
+class HealthController {
+  constructor(private readonly db: Database) {}
+
+  @Get()
+  async get() {
+    try {
+      await this.db.$queryRaw`SELECT 1 FROM public.users LIMIT 0`;
+      return { status: 'ok' };
+    } catch {
+      throw new ServiceUnavailableException('Banco indisponível.');
+    }
+  }
+}
+
+@Catch()
+class ApiErrors implements ExceptionFilter {
+  private readonly logger = new Logger(ApiErrors.name);
+
+  catch(exception: unknown, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const request = ctx.getRequest();
+    const response = ctx.getResponse();
+    const known = exception instanceof HttpException;
+    const status = known ? exception.getStatus() : 500;
+    const payload = known ? exception.getResponse() : undefined;
+    const message = typeof payload === 'string' ? payload :
+      (payload as { message?: string | string[] } | undefined)?.message ?? 'Erro interno.';
+    if (status >= 500) {
+      this.logger.error({ event: 'request_failed', status, method: request.method, route: request.route?.path, errorType: exception instanceof Error ? exception.name : 'Unknown' });
+    }
+    response.status(status).json({
+      statusCode: status,
+      code: HttpStatus[status] ?? 'HTTP_ERROR',
+      message: Array.isArray(message) ? message[0] ?? 'Dados inválidos.' : message,
+      ...(Array.isArray(message) ? { details: message } : {}),
+    });
+  }
+}
+
+@Module({
+  imports: [
+    DatabaseModule, AuthModule, CharactersModule, EconomyModule, InventoryModule, ProgressionModule,
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+  ],
+  controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+class AppModule {}
+
+export async function createApp() {
+  if (process.env.NODE_ENV === 'production') neonUrls();
+  const { DATABASE_URL, DIRECT_URL, JWT_SECRET, JWT_REFRESH_SECRET } = process.env;
+  if (!DATABASE_URL || !DIRECT_URL || !JWT_SECRET || !JWT_REFRESH_SECRET ||
+      JWT_SECRET.length < 32 || JWT_REFRESH_SECRET.length < 32 || JWT_SECRET === JWT_REFRESH_SECRET) {
+    throw new Error('Configure o banco e dois segredos JWT distintos de pelo menos 32 caracteres.');
+  }
+  const trustProxy = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+  if (!Number.isSafeInteger(trustProxy) || trustProxy < 0) throw new Error('TRUST_PROXY_HOPS inválido.');
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: new ConsoleLogger({ json: true }),
+    bodyParser: false,
+  });
+  app.set('trust proxy', trustProxy);
+  app.use(helmet());
+  app.useBodyParser('json', { limit: '32kb' });
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true, forbidNonWhitelisted: true, transform: true, validationError: { target: false, value: false },
+  }));
+  app.useGlobalFilters(new ApiErrors());
+  app.enableShutdownHooks();
+  return app;
+}

@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: artigo33-api
+    runtime: docker
+    plan: starter
+    rootDir: Backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    preDeployCommand: npm run neon:deploy
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: NEON_EXPECTED_HOST
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true

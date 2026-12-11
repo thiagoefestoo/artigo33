@@ -1,0 +1,53 @@
+using System;
+using System.Text;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace Artigo33
+{
+    public sealed class ApiClient
+    {
+        private readonly TokenManager tokens;
+        public ApiClient(TokenManager tokens) { this.tokens = tokens; }
+
+        public async Task<T> Send<T>(string method, string path, object body = null, bool authenticated = true)
+        {
+            var access = authenticated ? await tokens.Access() : null;
+            try { return await Request<T>(method, path, body, access); }
+            catch (ApiException error) when (authenticated && error.Status == 401)
+            {
+                return await Request<T>(method, path, body, await tokens.Renew(access));
+            }
+        }
+
+        private static async Task<T> Request<T>(string method, string path, object data, string access)
+        {
+            using var request = new UnityWebRequest(ApiConfig.Address() + path, method);
+            request.timeout = 15;
+            request.redirectLimit = 0;
+            request.downloadHandler = new DownloadHandlerBuffer();
+            if (data != null)
+            {
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(data)));
+                request.SetRequestHeader("Content-Type", "application/json");
+            }
+            if (!string.IsNullOrEmpty(access)) request.SetRequestHeader("Authorization", "Bearer " + access);
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+            var json = request.downloadHandler.text;
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                if (request.responseCode <= 0) throw new ApiException(0, "Falha de conexão com a API. Tente novamente.");
+                string message = null;
+                try { message = JsonUtility.FromJson<ApiError>(json)?.message; }
+                catch (ArgumentException) { }
+                throw new ApiException(request.responseCode, message ?? $"A API recusou a operação ({request.responseCode}).");
+            }
+            if (string.IsNullOrWhiteSpace(json)) return default;
+            if (typeof(T) == typeof(CharacterList)) json = "{\"items\":" + json + "}";
+            try { return JsonUtility.FromJson<T>(json); }
+            catch (ArgumentException) { throw new ApiException(request.responseCode, "Resposta inválida da API."); }
+        }
+    }
+}

@@ -23,6 +23,17 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
+# Local environment variables and private keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa
+id_ed25519
+
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be commited to version control.
 *.blend1
 *.blend1.meta
