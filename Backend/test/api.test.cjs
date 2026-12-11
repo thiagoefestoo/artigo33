@@ -7,6 +7,7 @@ const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { promisify } = require('node:util');
+const { Logger } = require('@nestjs/common');
 const { PGlite } = require('@electric-sql/pglite');
 const { PGLiteSocketServer } = require('@electric-sql/pglite-socket');
 const { createApp } = require('../dist/app');
@@ -70,9 +71,32 @@ async function call(method, route, status, body, token) {
 test('database diagnostics retain SQLSTATE from a real failed Prisma query', async () => {
   const db = app.get(Database);
   await assert.rejects(db.$queryRaw`SELECT 1 FROM public.artigo33_diagnostics_missing_table LIMIT 0`, error => {
-    assert.deepEqual(databaseDiagnostics(error), { codes: ['P2010', '42P01'] });
+    assert.deepEqual(databaseDiagnostics(error), { codes: ['P2010', '42P01'], category: 'missing_table' });
     return true;
   });
+});
+
+test('database diagnostics classify failures and omit raw error messages', () => {
+  for (const [code, category] of [
+    ['P1001', 'connection'], ['28P01', 'authentication'],
+    ['P1011', 'tls'], ['42501', 'permissions'],
+  ]) {
+    assert.deepEqual(databaseDiagnostics({ code, message: 'private connection details' }), { codes: [code], category });
+  }
+  assert.deepEqual(databaseDiagnostics({ code: 'private connection details' }), { codes: [], category: 'unknown' });
+});
+
+test('health probe logs only technical results and respects a per-instance cooldown', async t => {
+  const events = [];
+  t.mock.method(Logger.prototype, 'log', record => events.push(record));
+  assert.deepEqual(await call('GET', '/health', 200), { status: 'ok' });
+  assert.deepEqual(events, []);
+  assert.deepEqual(await call('GET', '/health?diagnostics=1', 200), { status: 'ok' });
+  assert.deepEqual(await call('GET', '/health?diagnostics=1', 200), { status: 'ok' });
+  assert.deepEqual(events, [
+    { event: 'database_health_probe', step: 'connectivity', result: 'ok' },
+    { event: 'database_health_probe', step: 'users_read_access', result: 'ok' },
+  ]);
 });
 
 test('health, registration, validation and Argon2id persistence', async () => {

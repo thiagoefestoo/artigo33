@@ -59,6 +59,16 @@ O Node escuta em `0.0.0.0` e lê `PORT`. `GET /health` verifica o acesso à tabe
 
 ### Diagnóstico de HTTP 503
 
+Na Render Free, use a sondagem HTTPS do próprio serviço. Antes do deploy manual do commit de diagnóstico, confira em **Settings** que os comandos de build e start do serviço fazem somente instalação, compilação e inicialização. A sondagem não executa migrations.
+
+```sh
+curl -i 'https://artigo33.onrender.com/health?diagnostics=1'
+```
+
+Em **Render → serviço → Logs**, filtre por `database_health_probe` no horário da chamada. A sondagem usa o Prisma da aplicação e a conexão pooled. A etapa `connectivity` executa `SELECT 1`. A etapa `users_read_access` executa `SELECT 1 FROM public.users LIMIT 0` para verificar a existência e a permissão de leitura sem carregar registros. Se a primeira etapa falhar, a segunda não é executada. Uma falha registra a categoria e os códigos reconhecidos. A mensagem pública do `/health` permanece genérica e a sondagem adicional roda no máximo uma vez por minuto por instância.
+
+Para ambientes com Shell disponível, também é possível usar a verificação abaixo.
+
 1. No painel da Render, abra **Events** e confira se o deploy ativo executou `npm run neon:deploy`. Em **Logs**, repita `GET /health` e busque `database_health_failed`. O código da fase de diagnóstico registra apenas identificadores de erro. A resposta pública continua genérica. [Logs na Render](https://render.com/docs/logging)
 2. Em **Environment**, confira a presença de `DATABASE_URL`, `DIRECT_URL` e `NEON_EXPECTED_HOST`. Compare privadamente os valores com o painel **Connect** do Neon na branch selecionada. As duas URLs devem usar o mesmo banco, TLS e o mesmo endpoint lógico. `DATABASE_URL` usa o host com `-pooler`, e `NEON_EXPECTED_HOST` contém apenas o hostname direto. [Conexão com Neon](https://neon.com/docs/connect/connect-from-any-app)
 3. No Shell do serviço, dentro da pasta do backend e com o build disponível, execute `npm run neon:probe`. Ele usa o mesmo Prisma e a mesma conexão pooled do processo da API. Primeiro executa `SELECT 1`, depois verifica `public.users`. Execute também `npm run neon:verify` para conferir, sem escrita, o histórico das migrations na conexão direta e a leitura das tabelas na pooled.

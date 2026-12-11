@@ -1,6 +1,6 @@
 import {
   ArgumentsHost, Catch, ConsoleLogger, Controller, ExceptionFilter, Get, HttpException, HttpStatus, Logger,
-  Module, ServiceUnavailableException, ValidationPipe,
+  Module, Query, ServiceUnavailableException, ValidationPipe,
 } from '@nestjs/common';
 import { APP_GUARD, NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -19,16 +19,31 @@ import { neonUrls } from './neon-config';
 @SkipThrottle()
 class HealthController {
   private readonly logger = new Logger(HealthController.name);
+  private nextDiagnosticAt = 0;
 
   constructor(private readonly db: Database) {}
 
   @Get()
-  async get() {
+  async get(@Query('diagnostics') diagnostics?: string) {
+    const now = performance.now();
+    const probe = diagnostics === '1' && now >= this.nextDiagnosticAt;
+    if (probe) this.nextDiagnosticAt = now + 60_000;
+
+    let step = 'connectivity';
     try {
+      if (probe) {
+        await this.db.$queryRaw`SELECT 1`;
+        this.logger.log({ event: 'database_health_probe', step, result: 'ok' });
+      }
+      step = 'users_read_access';
       await this.db.$queryRaw`SELECT 1 FROM public.users LIMIT 0`;
+      if (probe) this.logger.log({ event: 'database_health_probe', step, result: 'ok' });
       return { status: 'ok' };
     } catch (error) {
-      this.logger.error({ event: 'database_health_failed', ...databaseDiagnostics(error) });
+      this.logger.error({
+        event: probe ? 'database_health_probe' : 'database_health_failed',
+        step, result: 'failed', ...databaseDiagnostics(error),
+      });
       throw new ServiceUnavailableException('Banco indisponível.');
     }
   }
