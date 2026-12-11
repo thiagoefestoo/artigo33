@@ -44,8 +44,10 @@ Se criar o serviço manualmente, replique estes valores.
 | Docker Build Context | `.` relativo à pasta `Backend` |
 | Build | O Dockerfile executa `npm ci`, `npm run build` e remove dependências de desenvolvimento |
 | Pre-Deploy Command | `npm run neon:deploy` |
-| Start | CMD do Dockerfile, `node dist/main.js` |
+| Start | O CMD do Dockerfile executa `node dist/main.js`. Se o serviço usa um comando de inicialização explícito, use `npm run start:prod` dentro de `Backend/`. |
 | Health Check Path | `/health` |
+
+O build compila `Backend/src/main.ts` para `Backend/dist/main.js`. Para validar a inicialização local com um banco de desenvolvimento configurado, execute `npm.cmd run build` e `npm.cmd run start:prod` dentro de `Backend/`.
 
 O Node escuta em `0.0.0.0` e lê `PORT`. `GET /health` verifica o acesso à tabela `users` pela conexão pooled e responde HTTP 200 com `{"status":"ok"}` quando a consulta funciona, ou HTTP 503 em caso de falha. Em um plano sem pre-deploy, aplique e verifique as migrations manualmente no destino confirmado antes de iniciar o serviço.
 
