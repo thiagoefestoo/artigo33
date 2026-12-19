@@ -7,9 +7,19 @@ const tlsCodes = new Set([
 type DatabaseError = {
   code?: unknown;
   errorCode?: unknown;
-  meta?: { code?: unknown; driverAdapterError?: { cause?: { originalCode?: unknown } } };
-  cause?: { code?: unknown; originalCode?: unknown };
+  meta?: { code?: unknown; driverAdapterError?: { cause?: { originalCode?: unknown; kind?: unknown } } };
+  cause?: { code?: unknown; originalCode?: unknown; kind?: unknown };
 };
+
+export function isTransientDatabaseError(error: unknown) {
+  const failure = (error ?? {}) as DatabaseError;
+  const kind = failure.meta?.driverAdapterError?.cause?.kind ?? failure.cause?.kind;
+  return (typeof kind === 'string' && ['DatabaseNotReachable', 'ConnectionClosed', 'SocketTimeout'].includes(kind)) ||
+    databaseDiagnostics(error).codes.some(code =>
+      ['P1001', 'P1002', 'P1008', 'P1017', 'P2024', 'P2028', 'P2034', '40001', '40P01',
+        '55P03', '57014', '57P01', '57P02', '57P03'].includes(code) ||
+      /^08[A-Z0-9]{3}$/.test(code) || networkCodes.has(code));
+}
 
 export function databaseDiagnostics(error: unknown) {
   const failure = (error ?? {}) as DatabaseError;

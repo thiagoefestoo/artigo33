@@ -12,7 +12,7 @@ const root = join(__dirname, '..');
 const migrations = join(root, 'prisma', 'migrations');
 const tables = [
   'users', 'refresh_tokens', 'characters', 'inventory', 'items',
-  'xp_history', 'transactions', 'password_reset_tokens',
+  'xp_history', 'transactions', 'password_reset_tokens', 'operations',
 ];
 
 class CheckError extends Error {}

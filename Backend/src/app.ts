@@ -11,9 +11,12 @@ import { CharactersModule } from './characters';
 import { Database, DatabaseModule } from './database';
 import { databaseDiagnostics } from './database-diagnostics';
 import { EconomyModule } from './economy';
+import { GameOperationsModule } from './game-operations';
+import { VehiclesModule } from './vehicles';
 import { InventoryModule } from './inventory';
 import { ProgressionModule } from './progression';
 import { neonUrls } from './neon-config';
+import { OperationsModule } from './operations';
 
 @Controller('health')
 @SkipThrottle()
@@ -44,7 +47,7 @@ class HealthController {
         event: probe ? 'database_health_probe' : 'database_health_failed',
         step, result: 'failed', ...databaseDiagnostics(error),
       });
-      throw new ServiceUnavailableException('Banco indisponível.');
+      throw new ServiceUnavailableException('Banco indisponÃ­vel.');
     }
   }
 }
@@ -68,7 +71,7 @@ class ApiErrors implements ExceptionFilter {
     response.status(status).json({
       statusCode: status,
       code: HttpStatus[status] ?? 'HTTP_ERROR',
-      message: Array.isArray(message) ? message[0] ?? 'Dados inválidos.' : message,
+      message: Array.isArray(message) ? message[0] ?? 'Dados invÃ¡lidos.' : message,
       ...(Array.isArray(message) ? { details: message } : {}),
     });
   }
@@ -76,7 +79,8 @@ class ApiErrors implements ExceptionFilter {
 
 @Module({
   imports: [
-    DatabaseModule, AuthModule, CharactersModule, EconomyModule, InventoryModule, ProgressionModule,
+    DatabaseModule, AuthModule, CharactersModule, OperationsModule, GameOperationsModule,
+    EconomyModule, InventoryModule, ProgressionModule, VehiclesModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   controllers: [HealthController],
@@ -92,7 +96,7 @@ export async function createApp() {
     throw new Error('Configure o banco e dois segredos JWT distintos de pelo menos 32 caracteres.');
   }
   const trustProxy = Number(process.env.TRUST_PROXY_HOPS ?? 0);
-  if (!Number.isSafeInteger(trustProxy) || trustProxy < 0) throw new Error('TRUST_PROXY_HOPS inválido.');
+  if (!Number.isSafeInteger(trustProxy) || trustProxy < 0) throw new Error('TRUST_PROXY_HOPS invÃ¡lido.');
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: new ConsoleLogger({ json: true }),
     bodyParser: false,

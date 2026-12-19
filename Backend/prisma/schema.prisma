@@ -63,6 +63,8 @@ model RefreshToken {
 }
 
 model Character {
+  vehicleSeat VehicleSeat?
+  loadoutRevision Int @default(0) @map("loadout_revision")
   id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId     String        @map("user_id") @db.Uuid
   slot       Int
@@ -86,6 +88,8 @@ model Character {
 }
 
 model Item {
+  assetKey    String?     @unique @map("asset_key") @db.VarChar(96)
+  equippable  Boolean     @default(false)
   id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String      @db.VarChar(80)
   category    String      @db.VarChar(32)
@@ -98,6 +102,8 @@ model Item {
 }
 
 model Inventory {
+  equipped    Boolean    @default(false)
+  stored      Boolean    @default(false)
   id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   characterId String    @map("character_id") @db.Uuid
   itemId      String    @map("item_id") @db.Uuid
@@ -135,4 +141,64 @@ model Transaction {
 
   @@index([characterId, createdAt, id])
   @@map("transactions")
+}
+
+enum OperationStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+}
+
+enum OperationKind {
+  ECONOMY_CREDIT
+  ECONOMY_DEBIT
+  INVENTORY_GRANT
+  XP_AWARD
+  PURCHASE
+  REWARD
+}
+
+model Operation {
+  id            String          @id(map: "operations_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId     String          @map("account_id") @db.Uuid
+  characterId   String          @map("character_id") @db.Uuid
+  source        String          @db.VarChar(64)
+  intentId      String          @map("intent_id") @db.Uuid
+  kind          OperationKind
+  fingerprint   String          @db.Char(64)
+  payload       Json
+  version       Int             @default(1)
+  status        OperationStatus @default(PENDING)
+  result        Json?
+  rejectionCode String?         @map("rejection_code") @db.VarChar(64)
+  failureCount  Int             @default(0) @map("failure_count")
+  nextAttemptAt DateTime?       @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  finishedAt    DateTime?       @map("finished_at") @db.Timestamptz(3)
+
+  @@unique([accountId, source, intentId], map: "operations_intent_key")
+  @@index([status, nextAttemptAt, id], map: "operations_ready_idx")
+  @@map("operations")
+}
+
+model WorldVehicle {
+  id String @id
+  seats String[]
+  pose Json
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  occupied VehicleSeat[]
+  @@map("world_vehicles")
+}
+
+model VehicleSeat {
+  vehicle String
+  seat String
+  occupant String @unique @db.Uuid
+  lease String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expires DateTime @db.Timestamptz(6)
+  car WorldVehicle @relation(fields: [vehicle], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  character Character @relation(fields: [occupant], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@id([vehicle, seat])
+  @@map("vehicle_seats")
 }
