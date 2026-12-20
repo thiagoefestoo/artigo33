@@ -7,7 +7,14 @@ import { Subscription } from 'rxjs';
 import { Auth, AuthModule } from './auth';
 import { Database } from './database';
 
-type Input = { seq:number; x:number; z:number; look:number; pitch:number; aim:boolean; phone:number; reload:boolean; recoil:boolean };
+type Input = {
+  seq:number; x:number; z:number; look:number; pitch:number; aim:boolean; phone:number;
+  reload:boolean; recoil:boolean; lightLease?:string; exitLease?:string;
+};
+type Lighting = {
+  on:boolean; doorAt:number; nextSwitch:number;
+  exits:Map<string,{lease:string; at:number}>;
+};
 type Position = { x:number; z:number };
 type Seat = { vehicle:string; seat:string; lease:string; until:number };
 type Identity = Awaited<ReturnType<Auth['worldIdentity']>>;
@@ -34,6 +41,8 @@ class Player {
   receive(raw:string) {
     const cmd:Input = JSON.parse(raw);
     if (!cmd || cmd.seq !== this.received + 1 || this.inputs.length >= 12 ||
+        (cmd.lightLease != null && (typeof cmd.lightLease !== 'string' || cmd.lightLease.length > 36)) ||
+        (cmd.exitLease != null && (typeof cmd.exitLease !== 'string' || cmd.exitLease.length > 36)) ||
         ![cmd.x,cmd.z,cmd.look,cmd.pitch].every(Number.isFinite) ||
         Math.hypot(cmd.x,cmd.z) > 1.001 || Math.abs(cmd.look)>360 || Math.abs(cmd.pitch)>90 ||
         typeof cmd.aim !== 'boolean' || typeof cmd.reload !== 'boolean' || typeof cmd.recoil !== 'boolean' ||
@@ -43,7 +52,7 @@ class Player {
     this.inputs.push(cmd);
   }
 
-  advance(now:number) {
+  advance(now:number, lights:Map<string,Lighting>) {
     if (this.seat && this.seat.until <= now) this.seat = undefined;
     const cmd = this.inputs.shift();
     if (!cmd) {
@@ -51,7 +60,24 @@ class Player {
       return;
     }
     this.ack = cmd.seq;
-    if (this.seat) { this.vx = this.vz = 0; return; }
+    if (this.seat) {
+      const seat = this.seat;
+      const state = lights.get(seat.vehicle);
+      if (state && seat.seat === 'driver' && cmd.lightLease === seat.lease && now >= state.nextSwitch) {
+        state.on = !state.on;
+        state.nextSwitch = now + 200;
+      }
+      // Opening a door starts the courtesy timer before the exit animation releases the seat.
+      if (state && cmd.exitLease === seat.lease) {
+        const last = state.exits.get(seat.seat);
+        if (!last || last.lease !== seat.lease || now - last.at >= 6000) {
+          state.exits.set(seat.seat, {lease:seat.lease, at:now});
+          state.doorAt = now;
+        }
+      }
+      this.vx = this.vz = 0;
+      return;
+    }
     // One normalized command per server step. The current world is a 120 m plane.
     const scale = .25 / Math.max(1, Math.hypot(cmd.x,cmd.z));
     const x = clamp(this.x + cmd.x * scale, 59.5);
@@ -92,6 +118,8 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
   private revocations?: Subscription;
   private timer?: NodeJS.Timeout;
   private players = new Map<string,Player>();
+  // Vehicle state survives player disconnects. Never include private leases in a snapshot.
+  private lights = new Map<string,Lighting>();
   private saved = new Map<string,Position & { yaw:number; until:number }>();
   private tick = 0;
   private nextStep = 0;
@@ -153,6 +181,7 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
       this.saved.delete(identity.id);
       this.players.set(identity.id,p);
       if (held && held.expires.getTime()>Date.now()) {
+        this.vehicleLights(held.vehicle);
         p.seat = { vehicle:held.vehicle, seat:held.seat, lease:held.lease,
           until:performance.now() + held.expires.getTime()-Date.now() };
         this.carPose(held.vehicle, held.car.pose as Position);
@@ -222,9 +251,25 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
+  private vehicleLights(vehicle:string) {
+    let state = this.lights.get(vehicle);
+    if (!state) {
+      state = {on:false, doorAt:-1, nextSwitch:0, exits:new Map()};
+      this.lights.set(vehicle,state);
+    }
+    return state;
+  }
+
   // Called only after a seat transaction commits. Never trust a seat in a movement packet.
   seat(id:string, vehicle:string, seat:string, lease:string, action:string, pose?:Position) {
     this.changed = true;
+    const lights = this.vehicleLights(vehicle);
+    if (action === 'enter' || action === 'leave') {
+      const exit = lights.exits.get(seat);
+      const now = performance.now();
+      if (action === 'enter' || exit?.lease !== lease || now - exit.at > 12000) lights.doorAt = now;
+      lights.exits.delete(seat);
+    }
     const p = this.players.get(id);
     if (action === 'leave') {
       if (p?.seat?.lease === lease) {
@@ -249,7 +294,7 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
       }
       if (now>=p.check && !p.checking) void this.verify(p);
       if (p.inputs.length || p.vx || p.vz || (p.seat && p.seat.until <= now)) this.changed = true;
-      p.advance(now);
+      p.advance(now, this.lights);
     }
     if (++this.tick % 2 === 0 && (this.changed || this.tick % 20 === 0)) this.broadcast();
   }
@@ -258,7 +303,10 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     this.changed = false;
     if (!this.players.size) return;
     const now = performance.now();
-    const data = JSON.stringify({ players:Array.from(this.players.values(), p => p.snapshot(now)) });
+    const lights = Array.from(this.lights, ([vehicle,state]) => ({
+      vehicle, on:state.on, doorAge:state.doorAt < 0 ? -1 : round((now-state.doorAt)/1000),
+    }));
+    const data = JSON.stringify({ players:Array.from(this.players.values(), p => p.snapshot(now)), lights });
     for (const {socket} of this.players.values())
       if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 65536) socket.send(data);
   }
