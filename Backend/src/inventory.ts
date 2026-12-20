@@ -4,6 +4,7 @@ import { IsIn, IsInt, IsString, MaxLength, Min, isUUID } from 'class-validator';
 import { AccessGuard, AuthModule, UserId } from './auth';
 import { Characters, CharactersModule } from './characters';
 import { Database } from './database';
+import { World } from './world';
 import { OperationRejection, Operations } from './operations';
 
 export type GrantInput = { itemId: string; quantity: number };
@@ -118,11 +119,13 @@ export class Inventory {
 
 @Controller('inventory') @UseGuards(AccessGuard)
 class InventoryController {
-  constructor(private readonly inventory: Inventory) {}
+  constructor(private readonly inventory: Inventory, private readonly world: World) {}
 
   @Post(':characterId/loadout')
-  loadout(@UserId() user: string, @Param('characterId', ParseUUIDPipe) id: string, @Body() input: LoadoutCommand) {
-    return this.inventory.loadout(user, id, input);
+  async loadout(@UserId() user: string, @Param('characterId', ParseUUIDPipe) id: string, @Body() input: LoadoutCommand) {
+    const state = await this.inventory.loadout(user, id, input);
+    this.world.loadout(id, state.revision, state.items.some(i => i.key === starter && i.equipped && !i.stored && i.count > 0));
+    return state;
   }
 
   @Get(':characterId')

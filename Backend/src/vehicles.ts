@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import { ArrayMaxSize, IsArray, IsIn, IsNumber, IsString, MaxLength } from 'class-validator';
 import { AccessGuard, AuthModule, UserId } from './auth';
 import { Database } from './database';
+import { World } from './world';
 
 class SeatCommand {
   @IsIn(['enter', 'renew', 'leave']) action!: string;
@@ -16,7 +17,7 @@ type Car = { pose:Pose; age:number; seats:string[] };
 @Controller('vehicles')
 @UseGuards(AccessGuard)
 class VehiclesController {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Database, private readonly world: World) {}
 
   @Get(':vehicle')
   @Throttle({ default: { limit: 1800, ttl: 60000 } })
@@ -32,22 +33,23 @@ class VehiclesController {
 
   @Post(':vehicle/:character')
   @Throttle({ default: { limit: 600, ttl: 60000 } })
-  command(@UserId() user:string, @Param('vehicle') vehicle:string,
+  async command(@UserId() user:string, @Param('vehicle') vehicle:string,
           @Param('character', ParseUUIDPipe) id:string, @Body() cmd:SeatCommand) {
-    return this.db.atomic(async tx => {
+    const result = await this.db.atomic(async tx => {
       const owner = await tx.$queryRaw<{id:string}[]>`
         SELECT c.id FROM characters c JOIN users u ON u.id=c.user_id AND u.selected_character_id=c.id
         WHERE c.id=${id}::uuid AND c.user_id=${user}::uuid FOR SHARE OF c,u`;
       if (!owner.length) throw new ConflictException('Selecione o personagem novamente.');
       const { seat, lease, motion } = cmd;
       if (cmd.action === 'leave') {
-        await tx.$executeRaw`DELETE FROM vehicle_seats WHERE vehicle=${vehicle} AND seat=${seat}
+        const removed = await tx.$executeRaw`DELETE FROM vehicle_seats WHERE vehicle=${vehicle} AND seat=${seat}
           AND occupant=${id}::uuid AND lease::text=${lease}`;
-        return { lease: '' };
+        return { lease: '', removed };
       }
       if (cmd.action === 'enter') {
         const [car] = await tx.$queryRaw<Car[]>`SELECT seats,pose FROM world_vehicles WHERE id=${vehicle} FOR UPDATE`;
         if (!car?.seats.includes(seat)) throw new ConflictException('Banco desconhecido.');
+        if (!this.world.nearVehicle(id, car.pose)) throw new ConflictException('Aproxime-se do veículo.');
         await tx.$executeRaw`DELETE FROM vehicle_seats WHERE (vehicle=${vehicle} OR occupant=${id}::uuid)
           AND expires<=clock_timestamp()`;
         const driver = await tx.$queryRaw<{seat:string}[]>`SELECT seat FROM vehicle_seats WHERE vehicle=${vehicle} AND seat='driver'`;
@@ -79,6 +81,14 @@ class VehiclesController {
       }
       return { lease };
     });
+    if (cmd.action === 'leave') {
+      if (result.removed) this.world.seat(id, vehicle, cmd.seat, cmd.lease, 'leave',
+        cmd.motion.length === 2 ? {x:cmd.motion[0],z:cmd.motion[1]} : undefined);
+      return { lease:'' };
+    }
+    this.world.seat(id, vehicle, cmd.seat, result.lease, cmd.action, result.pose ?? result.correction ??
+      (cmd.motion.length === 8 ? {x:cmd.motion[0],z:cmd.motion[2]} : undefined));
+    return result;
   }
 }
 

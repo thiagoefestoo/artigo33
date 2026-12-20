@@ -3,6 +3,7 @@ import {
   Get, HttpCode, Injectable, Module, Post, UnauthorizedException, UseGuards,
 } from '@nestjs/common';
 import { JwtModule, JwtService } from '@nestjs/jwt';
+import { Subject } from 'rxjs';
 import { Throttle } from '@nestjs/throttler';
 import { IsEmail, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
@@ -22,7 +23,7 @@ class RegisterInput extends LoginInput {
 class RefreshInput {
   @IsString() @Length(20, 2048) refreshToken!: string;
 }
-interface Claims { sub: string; sid: string; jti?: string; kind: 'access' | 'refresh' }
+interface Claims { sub: string; sid: string; jti?: string; exp: number; kind: 'access' | 'refresh' }
 const refreshSeconds = 30 * 24 * 60 * 60;
 const accessSeconds = 10 * 60;
 const jwtOptions = { issuer: 'artigo33', audience: 'artigo33-game' };
@@ -30,6 +31,7 @@ const invalidSession = () => new UnauthorizedException('Sessão inválida ou exp
 
 @Injectable()
 export class Auth {
+  readonly revoked = new Subject<string>();
   private readonly dummyHash = hashPassword(randomUUID());
 
   constructor(private readonly db: Database, private readonly jwt: JwtService, private readonly accounts: Accounts) {}
@@ -92,6 +94,22 @@ export class Auth {
     throw invalidSession();
   }
 
+  async worldIdentity(token: string, id: string) {
+    const claims = this.decode(token, 'access');
+    const active = await this.db.refreshToken.findFirst({
+      where: { userId: claims.sub, familyId: claims.sid, revokedAt: null, expiresAt: { gt: new Date() },
+        user: { status: 'ACTIVE', selectedCharacterId: id, selectedCharacter: { userId: claims.sub } } },
+      select: { user: { select: { selectedCharacter: { select: {
+        id: true, name: true, loadoutRevision: true,
+        inventory: { where: { equipped: true, stored: false, quantity: { gt: 0 },
+          item: { assetKey: 'test.44c.pistol_compact_east' } }, select: { id: true }, take: 1 },
+      } } } } },
+    });
+    const character = active?.user.selectedCharacter;
+    if (!character || !Number.isFinite(claims.exp)) throw invalidSession();
+    return { ...character, account: claims.sub, session: claims.sid, expiry: claims.exp * 1000 };
+  }
+
   async authenticate(token: string) {
     const claims = this.decode(token, 'access');
     const active = await this.db.refreshToken.findFirst({
@@ -116,7 +134,10 @@ export class Auth {
       await tx.refreshToken.update({ where: { id: row.id }, data: { revokedAt: new Date() } });
       return this.issue(tx, row.userId, row.familyId, row.expiresAt);
     });
-    if (!tokens) throw invalidSession();
+    if (!tokens) {
+      this.revoked.next(claims.sid);
+      throw invalidSession();
+    }
     return tokens;
   }
 
@@ -128,6 +149,7 @@ export class Auth {
         data: { revokedAt: new Date() },
       });
     });
+    this.revoked.next(claims.sid);
   }
 
   me(id: string) {

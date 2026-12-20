@@ -13,6 +13,7 @@ import { databaseDiagnostics } from './database-diagnostics';
 import { EconomyModule } from './economy';
 import { GameOperationsModule } from './game-operations';
 import { VehiclesModule } from './vehicles';
+import { WorldModule } from './world';
 import { InventoryModule } from './inventory';
 import { ProgressionModule } from './progression';
 import { neonUrls } from './neon-config';
@@ -80,7 +81,7 @@ class ApiErrors implements ExceptionFilter {
 @Module({
   imports: [
     DatabaseModule, AuthModule, CharactersModule, OperationsModule, GameOperationsModule,
-    EconomyModule, InventoryModule, ProgressionModule, VehiclesModule,
+    EconomyModule, InventoryModule, ProgressionModule, VehiclesModule, WorldModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   controllers: [HealthController],

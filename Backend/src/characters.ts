@@ -7,6 +7,7 @@ import { IsDefined, IsInt, IsObject, IsString, Length, Matches, Max, Min, Valida
 import { Prisma } from '@prisma/client';
 import { AccessGuard, AuthModule, UserId } from './auth';
 import { Database } from './database';
+import { World } from './world';
 
 class Appearance {
   @IsInt() @Min(0) @Max(31) body!: number;
@@ -93,7 +94,7 @@ export class Characters {
 
 @Controller('characters') @UseGuards(AccessGuard)
 class CharactersController {
-  constructor(private readonly characters: Characters) {}
+  constructor(private readonly characters: Characters, private readonly world: World) {}
 
   @Get() list(@UserId() user: string) { return this.characters.list(user); }
   @Post() create(@UserId() user: string, @Body() input: CharacterInput) { return this.characters.create(user, input); }
@@ -102,9 +103,16 @@ class CharactersController {
     return this.characters.appearance(user, id, input);
   }
   @Post(':id/select') @HttpCode(200)
-  select(@UserId() user: string, @Param('id', ParseUUIDPipe) id: string) { return this.characters.select(user, id); }
+  async select(@UserId() user: string, @Param('id', ParseUUIDPipe) id: string) {
+    const character = await this.characters.select(user, id);
+    this.world.selected(user, character.id);
+    return character;
+  }
   @Delete(':id') @HttpCode(204)
-  remove(@UserId() user: string, @Param('id', ParseUUIDPipe) id: string) { return this.characters.remove(user, id); }
+  async remove(@UserId() user: string, @Param('id', ParseUUIDPipe) id: string) {
+    await this.characters.remove(user, id);
+    this.world.deleted(id);
+  }
 }
 
 @Module({ imports: [AuthModule], providers: [Characters], controllers: [CharactersController], exports: [Characters] })
