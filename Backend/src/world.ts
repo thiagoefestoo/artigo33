@@ -315,14 +315,15 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private broadcast() {
+    const changed = this.changed;
     this.changed = false;
     if (!this.players.size) return;
     const now = performance.now();
     const lights = Array.from(this.lights, ([vehicle,state]) => ({
       vehicle, on:state.on, doorAge:state.doorAt < 0 ? -1 : round((now-state.doorAt)/1000),
     }));
-    const lightingChanged = this.changed && lights.length > 0;
-    if (this.changed && lights.length) console.info(`[PoloLighting] Snapshot inclui ${lights.length} estado(s) de iluminação.`);
+    const lightingChanged = changed && lights.length > 0;
+    if (lightingChanged) console.info(`[PoloLighting] Snapshot inclui ${lights.length} estado(s) de iluminação.`);
     const data = JSON.stringify({ players:Array.from(this.players.values(), p => p.snapshot(now)), lights });
     for (const {socket} of this.players.values())
       if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 65536) {
