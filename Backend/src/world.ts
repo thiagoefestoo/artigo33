@@ -40,13 +40,19 @@ class Player {
 
   receive(raw:string) {
     const cmd:Input = JSON.parse(raw);
+    const lightingCommand = typeof cmd?.lightLease === 'string' && cmd.lightLease.length > 0;
+    const messageType = lightingCommand ? 'lighting' : typeof cmd?.exitLease === 'string' && cmd.exitLease.length > 0 ? 'exit' : 'input';
+    if (lightingCommand) console.info('[PoloLighting] Comando recebido; tipo=lighting.');
     if (!cmd || cmd.seq !== this.received + 1 || this.inputs.length >= 12 ||
         (cmd.lightLease != null && (typeof cmd.lightLease !== 'string' || cmd.lightLease.length > 36)) ||
         (cmd.exitLease != null && (typeof cmd.exitLease !== 'string' || cmd.exitLease.length > 36)) ||
         ![cmd.x,cmd.z,cmd.look,cmd.pitch].every(Number.isFinite) ||
         Math.hypot(cmd.x,cmd.z) > 1.001 || Math.abs(cmd.look)>360 || Math.abs(cmd.pitch)>90 ||
         typeof cmd.aim !== 'boolean' || typeof cmd.reload !== 'boolean' || typeof cmd.recoil !== 'boolean' ||
-        ![0,1,2,3].includes(cmd.phone)) throw new Error('Invalid input');
+        ![0,1,2,3].includes(cmd.phone)) {
+      if (lightingCommand) console.warn(`[PoloLighting] Comando rejeitado na validação JSON; tipo=${messageType}.`);
+      throw new Error('Invalid input');
+    }
     this.received = cmd.seq;
     this.last = performance.now();
     this.inputs.push(cmd);
@@ -60,12 +66,20 @@ class Player {
       return;
     }
     this.ack = cmd.seq;
+    const lightingCommand = typeof cmd.lightLease === 'string' && cmd.lightLease.length > 0;
     if (this.seat) {
       const seat = this.seat;
       const state = lights.get(seat.vehicle);
-      if (state && seat.seat === 'driver' && cmd.lightLease === seat.lease && now >= state.nextSwitch) {
-        state.on = !state.on;
-        state.nextSwitch = now + 200;
+      if (lightingCommand) {
+        const seatMatches = !!state && seat.seat === 'driver' && cmd.lightLease === seat.lease;
+        if (!seatMatches) console.warn(`[PoloLighting] Reserva rejeitada; estado=${state ? 'encontrado' : 'ausente'}, assentoMotorista=${seat.seat === 'driver'}, leaseCoincide=${!!state && cmd.lightLease === seat.lease}.`);
+        else if (now < state.nextSwitch) console.info('[PoloLighting] Comando ignorado pelo intervalo mínimo entre alternâncias.');
+        else {
+          const previous = state.on;
+          state.on = !state.on;
+          state.nextSwitch = now + 200;
+          console.info(`[PoloLighting] Reserva validada; luzes ${previous ? 'ligadas' : 'desligadas'} -> ${state.on ? 'ligadas' : 'desligadas'}.`);
+        }
       }
       // Opening a door starts the courtesy timer before the exit animation releases the seat.
       if (state && cmd.exitLease === seat.lease) {
@@ -78,6 +92,7 @@ class Player {
       this.vx = this.vz = 0;
       return;
     }
+    if (lightingCommand) console.warn('[PoloLighting] Comando rejeitado; jogador sem assento ativo no servidor.');
     // One normalized command per server step. The current world is a 120 m plane.
     const scale = .25 / Math.max(1, Math.hypot(cmd.x,cmd.z));
     const x = clamp(this.x + cmd.x * scale, 59.5);
@@ -306,9 +321,14 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     const lights = Array.from(this.lights, ([vehicle,state]) => ({
       vehicle, on:state.on, doorAge:state.doorAt < 0 ? -1 : round((now-state.doorAt)/1000),
     }));
+    const lightingChanged = this.changed && lights.length > 0;
+    if (this.changed && lights.length) console.info(`[PoloLighting] Snapshot inclui ${lights.length} estado(s) de iluminação.`);
     const data = JSON.stringify({ players:Array.from(this.players.values(), p => p.snapshot(now)), lights });
     for (const {socket} of this.players.values())
-      if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 65536) socket.send(data);
+      if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 65536) {
+        socket.send(data);
+        if (lightingChanged) console.info('[PoloLighting] Snapshot de iluminação transmitido a cliente.');
+      }
   }
 
   onModuleDestroy() {
