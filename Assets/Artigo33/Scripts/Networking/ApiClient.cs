@@ -48,7 +48,8 @@ namespace Artigo33
             }
             if (string.IsNullOrWhiteSpace(json)) return default;
             if (typeof(T) == typeof(CharacterList) || typeof(T) == typeof(Artigo33.Tests.InventoryEquipment.ItemCatalogResponse) ||
-                typeof(T) == typeof(StoreListResponse))
+                typeof(T) == typeof(StoreListResponse) || typeof(T) == typeof(PlayerTradeNearbyResponse) ||
+                typeof(T) == typeof(PlayerTradeActiveResponse) || typeof(T) == typeof(PlayerTradeInventoryResponse))
                 json = "{\"items\":" + json + "}";
             try { return JsonUtility.FromJson<T>(json); }
             catch (ArgumentException) { throw new ApiException(request.responseCode, "Resposta inválida da API."); }

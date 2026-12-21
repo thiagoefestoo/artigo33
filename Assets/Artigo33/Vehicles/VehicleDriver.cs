@@ -54,6 +54,8 @@ namespace Artigo33
             if (!near || active || equipment.MenuOpen) return;
             var storePanel=GetComponent<StoreInteraction>();
             if (storePanel && storePanel.HasNearby) return;
+            var tradePanel=GetComponent<PlayerTradeInteraction>();
+            if (tradePanel && tradePanel.HasNearby) return;
             if (GameplayInput.Blocked || phone && phone.OwnsInput) return;
             using (Artigo33WorldUi.Begin())
             {
@@ -75,6 +77,8 @@ namespace Artigo33
                 if (request && !(phone && phone.OwnsInput) && storePanel && storePanel.HasNearby && storePanel.TryOpen()) return;
                 var dropPanel = GetComponent<WorldDropInteraction>();
                 if (request && !(phone && phone.OwnsInput) && dropPanel && dropPanel.HasNearby && dropPanel.TryOpen()) return;
+                var tradePanel = GetComponent<PlayerTradeInteraction>();
+                if (request && !(phone && phone.OwnsInput) && tradePanel && tradePanel.HasNearby && tradePanel.TryOpen()) return;
                 near = null;
                 if (blocked || (phone && phone.OwnsInput) || equipment.Ammo?.Reloading == true || !motor.isGrounded) return;
                 float best = float.MaxValue;

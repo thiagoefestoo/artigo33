@@ -36,6 +36,7 @@
 - Toda inicialização do executável começa na tela de login com e-mail e senha vazios. Nunca guardar senha, access token ou refresh token entre execuções; tokens podem existir somente em memória durante a sessão ativa para renovação e reconexão.
 - O retorno à seleção mantém a sessão em memória. Desconectar e sair fazem logout best-effort e limpam a sessão local; encerramentos inesperados não podem deixar credenciais locais utilizáveis no próximo processo.
 - O Launcher só instala, atualiza, verifica e inicia o executável. O backend valida credenciais e autorização; cenas de seleção, criação ou mundo não devem aceitar navegação sem sessão autenticada.
+- Respostas genéricas de login podem representar credencial inválida ou bloqueio pela allowlist privada. Não desligue a Alpha privada para diagnosticar; verifique o convite específico no serviço e não peça nem escreva senhas no chat, código, logs ou commits. A senha exposta anteriormente deve ser rotacionada antes de publicar.
 
 ## Publicação, fullscreen e negociação
 

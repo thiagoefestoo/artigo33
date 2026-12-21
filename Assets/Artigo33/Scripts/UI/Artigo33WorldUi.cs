@@ -50,6 +50,7 @@ namespace Artigo33
         internal static GUIStyle Card => cardStyle;
         internal static GUIStyle Title => titleStyle;
         internal static GUIStyle Status => statusStyle;
+        internal static GUIStyle Positive => positiveStyle;
         internal static GUIStyle Key => keyStyle;
         internal static GUIStyle Primary => primaryButton;
         internal static GUIStyle Secondary => secondaryButton;

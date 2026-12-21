@@ -17,7 +17,7 @@ Foi adicionada a base persistente de negociações na migration QA: solicitaçã
 
 ## Fullscreen
 
-PlayerSettings já marcava resolução nativa e `FullScreenWindow`, mas `WorldSystemMenu.Bind()` reaplicava `A33.Settings.Fullscreen`, Width e Height salvos, podendo converter para janela ao entrar em WorldScene. A correção remove essa restauração antiga: a inicialização usa fullscreen nativo e só o controle de vídeo da sessão atual pode alternar. Há build QA local 1.0.23 recém-compilada, sem validação visual em monitores 1280x720, 1920x1080, 2560x1440 ou ultrawide. A compilação batch terminou com mensagem de sucesso; precisa teste manual de runtime.
+PlayerSettings marca resolução nativa e `FullScreenWindow`; `FullscreenStartup` aplica esse modo antes do splash e `WorldSystemMenu.Bind()` não reaplica preferências de janela antigas. A build QA 1.0.25 foi iniciada pelo Launcher de teste e renderizou a tela de login em 1920x1080 sem moldura de janela, com campos vazios. Outras resoluções e ultrawide não foram testadas.
 
 ## Autenticação
 
@@ -27,11 +27,20 @@ Build 1.0.22 é Development e seleciona QA por `Debug.isDebugBuild`; API Product
 
 Implementar localmente → testes automatizados → QA isolado → corrigir → aprovação manual necessária → checar compatibilidade de migração, backup restaurável e rollback → migrations aprovadas em produção → backend compatível → validar auth/serviços → build Production sem `Development Build` e sem localhost → manifestos RSA-PSS/SHA-256 e hashes → publicar objetos e depois índices Stable atomicamente → validar instalação/atualização pelo Launcher → checkpoint/documentação. Não publicar com falha crítica, UI/trade incompleto, allowlist desconhecida, credencial exposta ou migration de segurança não revisada.
 
-## Pendências para a próxima continuação
+## Estado da continuação 8.13.1
 
-1. Implementar a UI Unity do comércio de jogador integrada às interações/foco existentes e sem tocar smartphone/ESC.
-2. Adicionar testes para convite recusado, concorrência, versão desatualizada, tentativa de saldo/item duplicado, expiração e cancelamento; validar no PostgreSQL QA multi-conexão.
-3. Confirmar a criação do contexto de autenticação (Login QA vs Production) no Launcher e no cliente com teste seguro sem compartilhar senha. O proprietário deve rotacionar a senha de teste porque a publicou no chat.
-4. Confirmar no painel Render `ALPHA_PRIVATE_MODE` e allowlist sem listar seus valores; validar login permitido e não convidado.
-5. Antes de Production: backup independente e restauração, revisar/aplicar as quatro migrations antigas e a de trade em QA/Production conforme aprovação; publicar backend primeiro; validar conta existente e só então Release/Stable. A publicação está bloqueada por migration pendente, allowlist/credencial, UI trade incompleta e ausência de aprovação da etapa atual.
-6. Empacotar 1.0.23 apenas depois da interface funcionar, validar fullscreen em runtime e testar Launcher/catálogo QA. Nenhum catálogo foi atualizado nesta continuação.
+- O backend foi recompilado e `npm test` terminou com 44 aprovados, 0 falhas e 1 ignorado: o caso exige PostgreSQL nativo com múltiplas conexões. O teste PGlite de negociação bilateral, versionada e atômica passou. Não há serviço PostgreSQL nativo local em escuta nesta máquina.
+- Implementada a UI cliente `PlayerTradeInteraction`: interação E depois de loja/drop, solicitação e resposta, painel bilateral, itens elegíveis, ajuste de unidades, dinheiro, envio de oferta, revisão/confirm/cancel, atualização por polling e fechamento ESC. HUD dá prioridade à modal de trade; a abertura/fechamento suspende input e controla cursor/câmera. O Design System foi reutilizado. Dois clientes Unity, concorrência real, reconexão e estados de oferta no runtime ainda não foram exercitados.
+- Unity QA 1.0.25 compilada (5 cenas) e empacotada em catálogo local assinado. A cópia de teste do Launcher avançou 1.0.22 → 1.0.24 → 1.0.25, validou SHA-256 e foi iniciada pelo botão Jogar. TLS do catálogo e HTTP Range 206 passaram. A imagem `Builds/LauncherStable/Test/qa-fullscreen-1.0.25.png` registra fullscreen/login, mas também a marca Development Build esperada para QA.
+- A versão final QA desta continuação é 1.0.26: a UI cliente foi ajustada para não tomar foco enquanto smartphone/loja/drop/menu já estiver ativo, e foi compilada, assinada e instalada incrementalmente a partir de 1.0.25. Launcher mostra “Instalação verificada”; captura em `Builds/LauncherStable/Test/qa-fullscreen-1.0.26.png` mostra login fullscreen e QA.
+- Produção mantém o último estado confirmado de 10 migrations; QA 15. Pendente em produção: Urban Profile, Item Catalog, World Item Drops, Central Stores e Player Trade. SQL foi inspecionado: não há DROP/TRUNCATE/DELETE; são alterações/estruturas aditivas e FKs, mas a publicação ainda exige verificar precondições dos dados e testes/restauração, principalmente Item Catalog.
+- Render `/health` respondeu `ok` na inspeção anterior. Não foi possível observar variáveis de ambiente, allowlist, logs de autenticação nem o deploy atual. Código do backend verifica Alpha allowlist antes da comparação de senha e devolve a mesma resposta genérica; portanto conta ativa/hash equivalente não determina se foi permitida no Render. Nenhum login foi feito com a senha exposta no chat.
+- Sem backup independente recente com restauração validada, sem confirmação da allowlist e com a senha compartilhada no chat, não foram aplicadas migrations, feito push/deploy, criada build Production ou alterado Stable oficial. A conta deve ter a senha rotacionada; a allowlist deve incluir o e-mail convidado individualmente no Render.
+
+## Pendências para concluir antes de Production
+
+1. Reutilizar o PostgreSQL nativo isolado (duas conexões) para desbloquear o teste ignorado; testar API/WS com dois clientes Unity reais, incluindo oferta bilateral, mudança de versão, desconexão, distância e prevenção de duplicação. Revisão visual em outros monitores também pendente.
+2. Rotacionar a senha compartilhada no chat. No painel Render, verificar que `ALPHA_PRIVATE_MODE` está na configuração pretendida e incluir apenas o e-mail convidado na variável de allowlist; não desligar a proteção global. Depois, proprietário digita a nova senha somente no jogo Production.
+3. Fazer backup atual independente e restauração completa em ambiente isolado; confirmar point-in-time e contas/characters sem modificar o backup antigo. Revalidar destino/schema/checagem antes de toda migration.
+4. Aplicar a sequência de cinco migrations em QA/Production somente após evidência de restauração e precondições; publicar backend compatível, validar produção, gerar build Production sem Development Build/QA/localhost e assinar/publicar catálogo Stable definitivo. Infraestrutura de publicação e assinatura oficial não foi configurada aqui.
+5. Catálogo atual 1.0.25 é somente ambiente local QA, em `Builds/LauncherStable/Test/dist`; não está disponível pela internet nem pelo Launcher oficial.

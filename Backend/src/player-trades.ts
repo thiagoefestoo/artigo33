@@ -128,6 +128,13 @@ export class PlayerTradesService {
     return Promise.all(rows.map(row=>this.publicTrade(row.id)));
   }
 
+  async get(user:string,characterId:string,tradeId:string){
+    await this.characters.owned(user,characterId);
+    const row=await this.db.playerTrade.findUnique({where:{id:tradeId},select:{id:true,initiatorCharacterId:true,targetCharacterId:true}});
+    if(!row||![row.initiatorCharacterId,row.targetCharacterId].includes(characterId))throw new ConflictException('Negociação não encontrada.');
+    return this.publicTrade(tradeId);
+  }
+
   private async publicTrade(id:string,tx:Prisma.TransactionClient|Database=this.db){
     const row=await tx.playerTrade.findUnique({where:{id},include:{initiator:{select:{id:true,name:true}},target:{select:{id:true,name:true}},offers:{include:{item:{select:{code:true,name:true,description:true,category:true,iconKey:true}}}}}});
     if(!row)return null;
@@ -174,6 +181,7 @@ class PlayerTradesController {
   constructor(private readonly trades:PlayerTradesService){}
   @Get('characters/:characterId/trades/nearby') nearby(@UserId() user:string,@Param('characterId',ParseUUIDPipe) id:string){return this.trades.nearby(user,id);}
   @Get('characters/:characterId/trades/active') active(@UserId() user:string,@Param('characterId',ParseUUIDPipe) id:string){return this.trades.active(user,id);}
+  @Get('characters/:characterId/trades/:tradeId') get(@UserId() user:string,@Param('characterId',ParseUUIDPipe) character:string,@Param('tradeId',ParseUUIDPipe) trade:string){return this.trades.get(user,character,trade);}
   @Post('characters/:characterId/trades') @Throttle({default:{limit:5,ttl:60000}})
   request(@UserId() user:string,@Param('characterId',ParseUUIDPipe) id:string,@Body() input:RequestInput){return this.trades.request(user,id,input);}
   @Post('trades/:tradeId/respond') respond(@UserId() user:string,@Param('tradeId',ParseUUIDPipe) id:string,@Body() input:RespondInput){return this.trades.respond(user,id,input);}
