@@ -40,6 +40,13 @@ Cloudflare R2 é compatível com o fluxo do Publisher/Launcher: objeto estático
 - Production não foi migrada nem o Render alterado: aguardam rotação confirmada da credencial PostgreSQL exposta e ativação da allowlist no Render. Build Stable/distribuição também aguardam origem HTTPS e chave pública oficial.
 - Detalhes em `Documentation/Etapa8.8.1-QA-Neon.md`.
 
+## 8.8.2 — Launcher QA local
+
+- Fluxo HTTP/PostgreSQL real QA passou com uma conta/personagem temporários e limpeza seletiva concluída. Nenhum dado preexistente foi alterado.
+- Build Unity Development QA Windows x64 e pacote local 1.0.9 foram gerados a partir do projeto principal sincronizado, endpoint apenas loopback para backend conectado à QA. Launcher 1.1.2 permanece aberto em distribuição HTTPS local. A instalação/atualização pelo botão e os fluxos in-game ainda precisam do teste manual do proprietário.
+- Pendências críticas de production permanecem: rotação confirmada da senha PostgreSQL exposta, ativar allowlist no Render, migrar schema 10→11 e publicar backend. Stable oficial aguarda origem HTTPS e chave pública válida.
+- Altare fica registrada como infraestrutura futura; nenhum serviço/custo foi contratado. Render/Neon permanecem temporários para desenvolvimento e QA. Ver `Documentation/Etapa8.8.2-TesteLocal-QA.md`.
+
 Preço R2 Standard em 21/12/2026: 10 GB-mês, 1 milhão de operações Class A e 10 milhões Class B grátis por mês; egress direto é gratuito. Acima da franquia: $0,015/GB-mês, $4,50/milhão Class A e $0,36/milhão Class B. Nova assinatura pay-as-you-go iniciada a partir de 01/01/2027 terá armazenamento a $0,0185/GB-mês. Não inclui eventual custo de domínio. Nenhum serviço foi contratado.
 
 Procedimento após autorizações: (1) proprietário confirma domínio e configura bucket/domínio HTTPS/TLS; (2) Publisher recebe credencial de escrita limitada ao bucket em armazenamento local seguro e envia blobs imutáveis e manifesto assinado; (3) valida downloads e HTTP Range pelo domínio HTTPS; (4) publica `stable/game.json` atomicamente por último; (5) Launcher verifica assinatura e hashes; (6) rollback aponta para índice/versão anterior sem remover blobs históricos.
