@@ -15,7 +15,8 @@ const host = '127.0.0.1', port = 55433, database = 'artigo33_dev';
 const random = () => randomBytes(32).toString('hex');
 const run = (exe, args) => execFileSync(exe, args, { cwd: root, stdio: 'inherit', windowsHide: true });
 const pg = (name, ...args) => run(path.join(bin, name + '.exe'), ['-D', data, ...args]);
-const npm = (...args) => run(process.execPath, [process.env.npm_execpath, ...args]);
+const npmCli = process.env.npm_execpath || path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+const npm = (...args) => run(process.execPath, [npmCli, ...args]);
 
 async function start() {
   if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('Este ambiente local requer Windows x64.');

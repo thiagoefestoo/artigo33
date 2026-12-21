@@ -52,6 +52,8 @@ namespace Artigo33
         void OnGUI()
         {
             if (!near || active || equipment.MenuOpen) return;
+            var storePanel=GetComponent<StoreInteraction>();
+            if (storePanel && storePanel.HasNearby) return;
             if (GameplayInput.Blocked || phone && phone.OwnsInput) return;
             using (Artigo33WorldUi.Begin())
             {
@@ -69,6 +71,8 @@ namespace Artigo33
             if (riding && (!active || !active.Car || !active.Car.Owns(active.seatId))) { Release(); return; }
             if (!active)
             {
+                var storePanel = GetComponent<StoreInteraction>();
+                if (request && !(phone && phone.OwnsInput) && storePanel && storePanel.HasNearby && storePanel.TryOpen()) return;
                 var dropPanel = GetComponent<WorldDropInteraction>();
                 if (request && !(phone && phone.OwnsInput) && dropPanel && dropPanel.HasNearby && dropPanel.TryOpen()) return;
                 near = null;

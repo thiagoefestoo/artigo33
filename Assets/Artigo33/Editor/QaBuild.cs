@@ -1,0 +1,35 @@
+#if UNITY_EDITOR
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+
+namespace Artigo33.EditorTools
+{
+    public static class QaBuild
+    {
+        public static void Build1021()
+        {
+            if(Environment.GetEnvironmentVariable("ARTIGO33_QA_BUILD_CONFIRM")!="1")
+                throw new BuildFailedException("QA build requires explicit local ARTIGO33_QA_BUILD_CONFIRM=1.");
+            PlayerSettings.bundleVersion="1.0.21";
+            if(!EditorUserBuildSettings.SwitchActiveBuildTarget(NamedBuildTarget.Standalone,BuildTarget.StandaloneWindows64))
+                throw new BuildFailedException("Could not switch active target to Windows x64.");
+            var scenes=EditorBuildSettings.scenes.Where(scene=>scene.enabled).Select(scene=>scene.path).ToArray();
+            if(scenes.Length==0||scenes.Any(scene=>!File.Exists(scene))) throw new BuildFailedException("Enabled scene list is incomplete.");
+            string root=Directory.GetParent(UnityEngine.Application.dataPath).FullName;
+            string output=Path.Combine(root,"Builds/LauncherStable/Test/UnityQA-1.0.21/Artigo33.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes=scenes,locationPathName=output,target=BuildTarget.StandaloneWindows64,
+                options=BuildOptions.Development|BuildOptions.CompressWithLz4HC
+            });
+            if(report.summary.result!=BuildResult.Succeeded) throw new BuildFailedException("QA build failed: "+report.summary.result);
+            UnityEngine.Debug.Log($"Artigo33 QA 1.0.21 built: {report.summary.totalSize} bytes, scenes={scenes.Length}, output={output}");
+        }
+    }
+}
+#endif

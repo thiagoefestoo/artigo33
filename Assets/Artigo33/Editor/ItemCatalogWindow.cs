@@ -238,11 +238,11 @@ namespace Artigo33Editor
             serialized.FindProperty("id").stringValue = record.code;
             serialized.FindProperty("displayName").stringValue = record.name;
             serialized.FindProperty("description").stringValue = record.description;
-            serialized.FindProperty("category").enumValueIndex = (int)ItemDefinition.ParseCategory(record.category);
+            serialized.FindProperty("category").enumValueIndex = (int)ParseCategory(record.category);
             serialized.FindProperty("subcategory").stringValue = record.subcategory;
             serialized.FindProperty("iconKey").stringValue = record.iconKey;
             serialized.FindProperty("prefabKey").stringValue = record.prefabKey;
-            serialized.FindProperty("equipmentSlot").enumValueIndex = (int)ItemDefinition.ParseSlot(record.equipmentSlot);
+            serialized.FindProperty("equipmentSlot").enumValueIndex = (int)ParseSlot(record.equipmentSlot);
             serialized.FindProperty("maxStack").intValue = Mathf.Max(1, record.stackLimit);
             serialized.FindProperty("unitWeightGrams").intValue = record.unitWeightGrams;
             serialized.FindProperty("rarity").stringValue = record.rarity;
@@ -283,6 +283,24 @@ namespace Artigo33Editor
             EquipmentSlot.Head => "head", EquipmentSlot.Face => "face", EquipmentSlot.Torso => "torso",
             EquipmentSlot.Legs => "legs", EquipmentSlot.Feet => "feet", EquipmentSlot.Accessory => "accessory",
             EquipmentSlot.Backpack => "backpack", EquipmentSlot.Utility => "utility", EquipmentSlot.RightHand => "hand_right", _ => ""
+        };
+
+        static Category ParseCategory(string value) => value switch
+        {
+            "weapon" => Category.Weapon, "clothing" => Category.Clothing, "accessory" => Category.Accessory,
+            "shoes" => Category.Shoes, "backpack" => Category.Backpack, "food" => Category.Food,
+            "drink" => Category.Drink, "medicine" => Category.Medicine, "tool" => Category.Tool,
+            "equipment" => Category.Equipment, "document" => Category.Document, "key" => Category.Key,
+            "material" => Category.Material, "commercial" => Category.Commercial, "special" => Category.Special,
+            _ => Category.Other
+        };
+
+        static EquipmentSlot ParseSlot(string value) => value switch
+        {
+            "head" => EquipmentSlot.Head, "face" => EquipmentSlot.Face, "torso" => EquipmentSlot.Torso,
+            "legs" => EquipmentSlot.Legs, "feet" => EquipmentSlot.Feet, "accessory" => EquipmentSlot.Accessory,
+            "backpack" => EquipmentSlot.Backpack, "utility" => EquipmentSlot.Utility,
+            "hand_right" => EquipmentSlot.RightHand, _ => EquipmentSlot.None
         };
     }
 }

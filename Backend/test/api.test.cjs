@@ -21,6 +21,8 @@ const { Progression } = require('../dist/progression');
 const { Inventory } = require('../dist/inventory');
 const { PasswordRecovery } = require('../dist/passwords');
 const { Operations } = require('../dist/operations');
+const { StoresService } = require('../dist/stores');
+const { World } = require('../dist/world');
 
 let app, storage, dbServer, pg, origin, embeddedPoolConnect;
 const password = 'test-only password 123';
@@ -1065,6 +1067,56 @@ test('successful purchase applies debit and item exactly once', async () => {
   } finally {
     await db.inventory.deleteMany({ where: { itemId: item.id } });
     await db.item.delete({ where: { id: item.id } });
+  }
+});
+
+test('store purchase and sale are authoritative, idempotent and serialized with stock, wallet and inventory', async () => {
+  const db=app.get(Database), stores=app.get(StoresService), world=app.get(World);
+  const originalPosition=world.positionForStore;
+  world.positionForStore=()=>({x:0,y:0,z:0});
+  const code='test.store.'+tag;
+  const storeUser=await db.user.create({data:{email:email('store'),username:'store_'+tag,passwordHash:'test'}});
+  const storeCharacter=await db.character.create({data:{userId:storeUser.id,name:'Store QA',slot:1}});
+  await db.user.update({where:{id:storeUser.id},data:{selectedCharacterId:storeCharacter.id}});
+  const item=await db.item.create({data:{code:'test.store.item.'+tag,assetKey:'test.store.item.'+tag,name:'QA store item',
+    category:'material',description:'Test',stackLimit:10,tradable:true}});
+  const store=await db.store.create({data:{code,name:'Test store',category:'convenience',x:0,z:0,interactionRadius:3,
+    products:{create:{itemId:item.id,buyPriceReais:10,sellPriceReais:5,stock:1,maxBuyQuantity:10,maxSellQuantity:10}}},include:{products:true}});
+  const product=store.products[0];
+  try {
+    await app.get(Economy).post(storeUser.id,storeCharacter.id,'CREDIT',100,'QA store test funds',operationId());
+    const before=(await app.get(Economy).balance(storeUser.id,storeCharacter.id)).money;
+    const nearby=await stores.nearby(storeUser.id,storeCharacter.id);
+    assert.equal(nearby.some(row=>row.code===code),true);
+    assert.equal((await stores.catalog(storeUser.id,storeCharacter.id,code)).balance,before);
+    const purchase=(requestId)=>stores.trade(storeUser.id,storeCharacter.id,'BUY',{requestId,itemCode:item.code,quantity:1,storeCode:code});
+    const ids=[operationId(),operationId()];
+    const outcomes=await Promise.allSettled(ids.map(purchase));
+    assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
+    assert.equal(outcomes.filter(x=>x.status==='rejected').length,1);
+    const completed=outcomes.find(x=>x.status==='fulfilled').value;
+    assert.equal(completed.direction,'BUY'); assert.equal(completed.totalReais,10);
+    assert.equal(await db.storeProduct.findUniqueOrThrow({where:{id:product.id}}).then(x=>x.stock),0);
+    assert.equal((await db.inventory.findUniqueOrThrow({where:{characterId_itemId:{characterId:storeCharacter.id,itemId:item.id}}})).quantity,1);
+    assert.equal((await app.get(Economy).balance(storeUser.id,storeCharacter.id)).money,before-10);
+    assert.deepEqual(await purchase(completed.requestId??ids[outcomes.findIndex(x=>x.status==='fulfilled')]),completed);
+    const sellIds=[operationId(),operationId()];
+    const sell=id=>stores.trade(storeUser.id,storeCharacter.id,'SELL',{requestId:id,itemCode:item.code,quantity:1,storeCode:code});
+    const sales=await Promise.allSettled(sellIds.map(sell));
+    assert.equal(sales.filter(x=>x.status==='fulfilled').length,1);
+    assert.equal(sales.filter(x=>x.status==='rejected').length,1);
+    assert.equal((await app.get(Economy).balance(storeUser.id,storeCharacter.id)).money,before-5);
+    assert.equal(await db.inventory.count({where:{characterId:storeCharacter.id,itemId:item.id}}),0);
+    assert.equal(await db.storeProduct.findUniqueOrThrow({where:{id:product.id}}).then(x=>x.stock),1);
+    assert.equal(await db.storeOperation.count({where:{characterId:storeCharacter.id,storeId:store.id}}),2);
+    await assert.rejects(stores.catalog(storeUser.id,randomUUID(),code),{status:404});
+  } finally {
+    world.positionForStore=originalPosition;
+    await db.storeOperation.deleteMany({where:{storeId:store.id}});
+    await db.store.delete({where:{id:store.id}});
+    await db.bankAccount.updateMany({where:{characterId:storeCharacter.id},data:{balance:0n}});
+    await db.user.delete({where:{id:storeUser.id}});
+    await db.item.delete({where:{id:item.id}});
   }
 });
 

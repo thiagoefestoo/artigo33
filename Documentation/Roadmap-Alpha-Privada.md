@@ -123,3 +123,12 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Build Windows QA 1.0.20 compilada em cinco cenas. Publisher QA publicou localmente manifesto assinado (315 arquivos, SHA-256) no canal HTTPS; Launcher 1.1.2 não foi modificado. A instalação/atualização pelo botão Jogar e a revisão visual no cliente ainda aguardam validação manual.
 - Não houve migração, escrita, deploy ou push em produção. Último estado somente leitura: 10 migrations aplicadas e 3 pendentes (Urban Profile, Item Catalog e World Item Drops). A correção não está aprovada para produção até avaliação visual/funcional do proprietário.
 - Detalhes, limites e passos manuais: `Documentation/Etapa8.11.2-DesignSystem-e-Cursor.md`.
+
+## Etapa 8.12 — Lojas, compras e vendas (QA, aguardando revisão manual)
+
+- Adicionados catálogos centrais `Store`/`StoreProduct` e auditoria `StoreOperation`, ligados ao Catálogo Central de Itens e ao ledger atual. Compra e venda validam sessão, personagem, presença/posição do servidor, alcance, item, preço/estoque, saldo e elegibilidade; operação serializável e idempotente, sem novo saldo paralelo.
+- Migration aditiva `20261221000300_central_stores` aplicada somente a QA: 14 migrations. Loja provisória `qa.convenience.test` usa cinco produtos QA na posição (3.5, 0, 0), raio 5 m. Seed não alterou contas, personagens ou inventários.
+- Adicionado atendimento backend, integração com `Artigo33WorldUi`, janela Unity `ARTIGO33 > Economia > Catálogo de Estabelecimentos` e build QA Windows x64 1.0.21. Manifesto local assinado contém 297 arquivos; TLS e RSA-PSS/SHA-256 validados.
+- Suíte padrão: 43 aprovados, 0 falhas, 1 skip por worker nativo. Suíte integral em PostgreSQL local isolado: 44 aprovados, 0 falhas, 0 skips, incluindo concorrência e idempotência de compra/venda. Prisma validate/build passaram.
+- Aguardam teste manual do proprietário: atualização pelo Launcher, alcance/prompt, cursor e ESC, compra/venda no Unity e reflexo no inventário/saldo. Não tratar como aprovado visual ou multiplayer real. Smartphone e menu ESC não foram alterados.
+- Produção não foi tocada; referência anterior era 10 migrations aplicadas/3 pendentes, e esta migration QA cria mais um requisito pendente. Ver `Documentation/Etapa8.12-CatalogoComercial.md`.

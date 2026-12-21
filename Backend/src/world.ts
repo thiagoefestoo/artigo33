@@ -372,6 +372,14 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
       player.socket.readyState === WebSocket.OPEN;
   }
 
+  // HTTP store requests are accepted only for an authenticated character with a live server-owned world session.
+  positionForStore(id:string) {
+    const player = this.players.get(id);
+    if (!player || player.socket.readyState !== WebSocket.OPEN || player.identity.expiry <= Date.now() ||
+        player.seat || player.identity.hp <= 0) return null;
+    return { x:player.x, y:0, z:player.z };
+  }
+
   positionForInteraction(id:string, session:string) {
     const player = this.players.get(id);
     if (!player || player.identity.session !== session || player.identity.expiry <= Date.now() ||

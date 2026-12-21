@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "environment": "qa-urban-profile",
+  "stores": [
+    {
+      "code": "qa.convenience.test",
+      "name": "Conveniência de Teste QA",
+      "description": "Estabelecimento temporário para validar compras e vendas. Não representa preços da economia final.",
+      "category": "convenience",
+      "position": { "x": 3.5, "y": 0, "z": 0 },
+      "interactionRadius": 5,
+      "active": true,
+      "metadata": { "qaOnly": true, "temporaryFixture": true },
+      "products": [
+        { "itemCode": "qa.drops.water_bottle", "buyPriceReais": 20, "sellPriceReais": 10, "stock": 40, "maxBuyQuantity": 10, "maxSellQuantity": 8 },
+        { "itemCode": "qa.drops.food", "buyPriceReais": 30, "sellPriceReais": 15, "stock": 30, "maxBuyQuantity": 10, "maxSellQuantity": 6 },
+        { "itemCode": "qa.drops.backpack", "buyPriceReais": 180, "sellPriceReais": 90, "stock": 8, "maxBuyQuantity": 1, "maxSellQuantity": 1 },
+        { "itemCode": "qa.drops.tshirt", "buyPriceReais": 60, "sellPriceReais": 30, "stock": 20, "maxBuyQuantity": 5, "maxSellQuantity": 3 },
+        { "itemCode": "qa.drops.common_material", "buyPriceReais": 12, "sellPriceReais": 6, "stock": 100, "maxBuyQuantity": 20, "maxSellQuantity": 12 }
+      ]
+    }
+  ]
+}

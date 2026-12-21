@@ -9,6 +9,11 @@
 - Informe lacunas de sincronização, migrações e dependências de implantação. Não trate validação local como comprovação multiplayer.
 - O smartphone existente foi aprovado pelo proprietário. Preserve seu shell, dimensões, cores, tipografia, apps, navegação, atalhos e animações; só acrescente acesso a recursos quando explicitamente autorizado, sem reformular os elementos existentes.
 
+## Direção permanente do projeto
+
+- O ARTIGO33 é um RPG online de mundo aberto com identidade, regras e sistemas próprios. Desenvolva uma cidade persistente e integrada com economia, progressão, profissões, estabelecimentos, veículos, propriedades, inventário, comércio, organizações, territórios e interações sociais; não copie marcas, interfaces, assets ou sistemas proprietários de outros jogos.
+- Estabelecimentos, itens, saldos, lojas e demais dados compartilhados devem usar definições centrais e validação autoritativa do servidor. Toda interface nova fora do smartphone reutiliza `Artigo33UiTheme` e `Artigo33WorldUi`; o smartphone conserva sua identidade visual aprovada.
+
 ## Contas fixas de teste
 
 - Reutilize as contas e personagens já existentes no PostgreSQL isolado. Use preferencialmente os dois fixtures `game-test-account.json` e `game-test-account-2.json` mantidos em `%TEMP%\Artigo33LauncherTestSecrets`; leia credenciais somente em memória e nunca as copie para o repositório, comandos registrados ou relatórios.
