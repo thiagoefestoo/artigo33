@@ -30,6 +30,8 @@ namespace Artigo33
         public string id;
         public string name;
         public Appearance appearance;
+        public int appearanceVersion;
+        public int hp, maxHp, hpVersion;
         public int level;
         public int reputation;
     }

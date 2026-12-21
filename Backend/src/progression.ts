@@ -5,7 +5,7 @@ import { Characters, CharactersModule } from './characters';
 import { Database } from './database';
 import { OperationRejection, Operations } from './operations';
 
-const xpToNextLevel = (level: number) => level * 100;
+export const xpToNextLevel = (level: number) => level * 100;
 const rewards = { mission_completed: 100, milestone_reached: 250 } as const;
 type AwardResult = { level: number; currentXp: number; totalXp: number; xpToNextLevel: number; levelsGained: number[] };
 export type XpInput = { reason: keyof typeof rewards };

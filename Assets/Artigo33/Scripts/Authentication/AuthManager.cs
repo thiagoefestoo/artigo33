@@ -33,5 +33,7 @@ namespace Artigo33
             catch (ApiException error) when (error.Status == 401) { }
             tokens.Clear();
         }
+
+        public void ClearLocalSession() => tokens.Clear();
     }
 }

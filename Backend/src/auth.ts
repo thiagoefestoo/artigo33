@@ -100,7 +100,7 @@ export class Auth {
       where: { userId: claims.sub, familyId: claims.sid, revokedAt: null, expiresAt: { gt: new Date() },
         user: { status: 'ACTIVE', selectedCharacterId: id, selectedCharacter: { userId: claims.sub } } },
       select: { user: { select: { selectedCharacter: { select: {
-        id: true, name: true, loadoutRevision: true,
+        id: true, name: true, hp: true, maxHp: true, hpVersion: true, loadoutRevision: true,
         inventory: { where: { equipped: true, stored: false, quantity: { gt: 0 },
           item: { assetKey: 'test.44c.pistol_compact_east' } }, select: { id: true }, take: 1 },
       } } } } },

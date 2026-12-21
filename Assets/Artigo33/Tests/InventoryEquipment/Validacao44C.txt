@@ -1,0 +1,90 @@
+﻿Unity 6000.6.1f1 | batchmode -nographics | projeto temporario com modulos internos
+Trechos do log da cena reaberta, apos inicializacao do Editor
+Angulos em graus. children = filhos do WeaponSocket_RightHand.
+[Licensing::Module] Error: Access token is unavailable; failed to update
+CHECK 0 angle=0 layer=0 children=0
+CHECK 1 angle=13,96584 layer=1 children=1
+CHECK 2 angle=0 layer=0 children=0
+CHECK 3 angle=13,96584 layer=1 children=1
+CHECK 10 cycles completed, knee delta=60,52016
+
+Nas duas primeiras execucoes antes de adiar o Play Mode houve uma excecao no Editor.
+ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
+  at UnityEditor.Search.SearchInit.IndexationOnStartup () [0x0000a] in <0e56a7249b2646c28fd53cac01412ebf>:0 
+
+Codigo do verificador temporario usado na ultima execucao, sem a rotina de geracao da cena.
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Artigo33.Tests.InventoryEquipment;
+using System.Linq;
+
+[InitializeOnLoad]
+public static class Check
+{
+    static Check() { EditorApplication.update += Tick; }
+    static T Asset<T>(string guid) where T:Object => AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(guid));
+    static int step;
+    public static void Replay()
+    {
+        EditorApplication.delayCall += () => EditorApplication.delayCall += Begin;
+    }
+    static void Begin()
+    {
+        EditorSceneManager.OpenScene("Assets/InventoryEquipmentTest.unity");
+        var test=Object.FindAnyObjectByType<InventoryEquipmentTest>();
+        var control=Object.Instantiate(test.rig.transform.root.gameObject).GetComponentInChildren<Animator>();
+        control.gameObject.name="Reference";
+        SessionState.SetBool("check",true);
+        EditorApplication.EnterPlaymode();
+    }
+    static Quaternion initial, knee;
+    static void Assert(bool ok,string msg) { if(!ok) throw new System.Exception(msg); }
+    static void Tick()
+    {
+        if(!SessionState.GetBool("check",false) || !EditorApplication.isPlaying || Time.frameCount<6) return;
+        try
+        {
+            var t=Object.FindAnyObjectByType<InventoryEquipmentTest>();
+            var a=t.rig;
+            var reference=GameObject.Find("Reference").GetComponent<Animator>();
+            reference.SetLayerWeight(1,0);
+            if(step==4)reference.SetFloat("MoveSpeed",.45f);
+            var inv=t.GetComponent<InventoryController>();
+            var eq=t.GetComponent<EquipmentController>();
+            var item=t.item;
+            var socket=a.GetBoneTransform(HumanBodyBones.RightHand).Find("WeaponSocket_RightHand");
+            var finger=a.GetBoneTransform(HumanBodyBones.RightMiddleProximal).localRotation;
+            var leg=a.GetBoneTransform(HumanBodyBones.LeftLowerLeg).localRotation;
+            int layer=a.GetLayerIndex("RightHandGunPose_Test");
+            bool armed=step%2==1;
+            if(step>1){
+                foreach(var bone in new[]{HumanBodyBones.LeftLowerLeg,HumanBodyBones.RightUpperLeg,HumanBodyBones.Hips,HumanBodyBones.RightHand,HumanBodyBones.RightMiddleProximal,HumanBodyBones.RightIndexProximal,HumanBodyBones.RightThumbProximal,HumanBodyBones.RightRingProximal,HumanBodyBones.RightLittleProximal}){
+                    if(armed && bone>=HumanBodyBones.RightHand)continue;
+                    Assert(Quaternion.Angle(a.GetBoneTransform(bone).localRotation,reference.GetBoneTransform(bone).localRotation)<.1f,bone.ToString());
+                }
+            }
+            Assert(inv.Owned(item)==1 && inv.Available(item)==(armed?0:1) && !inv.Add(item),"inventory");
+            Assert(socket.childCount==(armed?1:0) && a.GetLayerWeight(layer)==(armed?1:0),"socket/weight");
+            if(step==0){
+                var dest=new GameObject().AddComponent<InventoryController>();
+                Assert(inv.TransferTo(dest,item) && dest.TransferTo(inv,item) && !inv.Remove(item,2),"transfer");
+                initial=finger; knee=leg;
+            }
+            if(step<4) Debug.Log("CHECK "+step+" angle="+Quaternion.Angle(initial,finger)+" layer="+a.GetLayerWeight(layer)+" children="+socket.childCount);
+            if(armed){
+                Assert(socket.GetChild(0).GetComponentsInChildren<Renderer>().Any(r=>r.enabled) && !eq.Equip(item) && !inv.Remove(item),"model");
+                Assert(eq.Unequip() && !eq.Unequip(),"remove");
+            } else if(step==20){
+                Debug.Log("CHECK 10 cycles completed, knee delta="+Quaternion.Angle(knee,leg));
+                SessionState.SetBool("check",false);
+                EditorApplication.Exit(0);
+                return;
+            } else {
+                if(step==4) a.SetFloat("MoveSpeed",.45f);
+                Assert(eq.Equip(item),"equip");
+            }
+            step++;
+        } catch(System.Exception e){ Debug.LogException(e); EditorApplication.Exit(1); }
+    }
+}

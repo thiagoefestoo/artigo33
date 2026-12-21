@@ -1,13 +1,14 @@
 require('reflect-metadata');
 const assert = require('node:assert/strict');
-const { test, before, after } = require('node:test');
-const { randomBytes, randomUUID } = require('node:crypto');
+const { test, before, after, mock } = require('node:test');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { promisify } = require('node:util');
 const { Logger } = require('@nestjs/common');
+const { Client, Pool } = require('pg');
 const { PGlite } = require('@electric-sql/pglite');
 const { PGLiteSocketServer } = require('@electric-sql/pglite-socket');
 const { createApp } = require('../dist/app');
@@ -17,18 +18,25 @@ const { Economy } = require('../dist/economy');
 const { Progression } = require('../dist/progression');
 const { Inventory } = require('../dist/inventory');
 const { PasswordRecovery } = require('../dist/passwords');
+const { Operations } = require('../dist/operations');
 
-let app, storage, dbServer, pg, origin;
+let app, storage, dbServer, pg, origin, embeddedPoolConnect;
 const password = 'test-only password 123';
 const appearance = { body: 1, hair: 2, outfitColor: '#123456' };
 const tag = randomUUID().slice(0, 8);
 let owner, outsider, profile, character;
 const email = name => `${name}_${tag}@example.test`;
+const operationId = randomUUID;
 
 before(async () => {
   if (process.env.ARTIGO33_E2E_DIRECT_URL) {
     process.env.DIRECT_URL = process.env.ARTIGO33_E2E_DIRECT_URL;
     process.env.DATABASE_URL = process.env.ARTIGO33_E2E_DATABASE_URL ?? process.env.DIRECT_URL;
+    for (const value of [process.env.DIRECT_URL, process.env.DATABASE_URL]) {
+      const target = new URL(value);
+      assert.equal(target.hostname, '127.0.0.1', 'Use PostgreSQL descartável no loopback.');
+      assert.ok([...target.searchParams.keys()].every(key => key === 'sslmode'), 'Parâmetros locais inesperados.');
+    }
   } else {
     storage = await mkdtemp(join(tmpdir(), 'artigo33-pg-'));
     pg = await PGlite.create(storage);
@@ -43,6 +51,14 @@ before(async () => {
   process.env.JWT_REFRESH_SECRET = randomBytes(32).toString('hex');
   process.env.TRUST_PROXY_HOPS = '0';
   await promisify(execFile)(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy']);
+  if (pg) {
+    // This version of the embedded socket accepts only one database connection at a time.
+    const connect = Pool.prototype.connect;
+    embeddedPoolConnect = mock.method(Pool.prototype, 'connect', function (...args) {
+      this.options.max = 1;
+      return connect.apply(this, args);
+    });
+  }
   app = await createApp();
   await app.listen(0, '127.0.0.1');
   origin = await app.getUrl();
@@ -50,10 +66,15 @@ before(async () => {
 
 after(async () => {
   if (app) {
-    await app.get(Database).user.deleteMany({ where: { email: { in: [email('owner'), email('outsider')] } } });
+    const fixtures = { email: { in: [email('owner'), email('outsider')] } };
+    await app.get(Database).bankAccount.updateMany({
+      where: { character: { user: fixtures } }, data: { balance: 0n },
+    });
+    await app.get(Database).user.deleteMany({ where: fixtures });
     await app.close();
   }
   if (dbServer) await dbServer.stop();
+  embeddedPoolConnect?.mock.restore();
   if (pg) await pg.close();
   if (storage) await rm(storage, { recursive: true });
 });
@@ -128,25 +149,414 @@ test('login, refresh rotation, replay detection, logout and access revocation', 
 
 test('character ownership, appearance, selection, deletion and three slots', async () => {
   const token = owner.accessToken;
-  const input = { name: 'João', appearance };
+  const input = { requestId: randomUUID(), name: 'João', appearance };
+  await call('POST', '/characters', 400, { ...input, career: 'POLICE' }, token);
   await call('POST', '/characters', 400, { ...input, money: 999 }, token);
-  character = await call('POST', '/characters', 201, input, token);
-  await call('POST', '/characters', 201, { ...input, name: 'Cris' }, token);
-  const third = await call('POST', '/characters', 201, { ...input, name: 'Luca' }, token);
-  await call('POST', '/characters', 409, { ...input, name: 'Bruna' }, token);
+  const create = () => call('POST', '/characters', 201, input, token);
+  const [first, retry] = await Promise.all([create(), create()]);
+  character = first;
+  assert.equal(first.id, retry.id);
+  await call('POST', '/characters', 409, { ...input, name: 'Other' }, token);
+  await call('POST', '/characters', 201, { ...input, requestId: randomUUID(), name: 'Cris' }, token);
+  const third = await call('POST', '/characters', 201, { ...input, requestId: randomUUID(), name: 'Luca' }, token);
+  await call('POST', '/characters', 409, { ...input, requestId: randomUUID(), name: 'Bruna' }, token);
   assert.equal((await call('GET', '/characters', 200, undefined, token)).length, 3);
   const route = '/characters/' + character.id;
   await call('GET', route, 404, undefined, outsider.accessToken);
-  await call('PATCH', route, 404, { appearance }, outsider.accessToken);
+  await call('PATCH', route, 404, { appearanceVersion: 0, appearance }, outsider.accessToken);
   await call('DELETE', route, 404, undefined, outsider.accessToken);
   await call('POST', route + '/select', 404, undefined, outsider.accessToken);
-  await call('PATCH', route, 400, { appearance, level: 3 }, token);
-  const updated = await call('PATCH', route, 200, { appearance: { ...appearance, hair: 5 } }, token);
+  await call('PATCH', route, 400, { appearanceVersion: 0, appearance, level: 3 }, token);
+  const updated = await call('PATCH', route, 200, { appearanceVersion: 0, appearance: { ...appearance, hair: 5 } }, token);
   assert.equal(updated.appearance.hair, 5);
   await call('POST', route + '/select', 200, undefined, token);
   assert.equal((await call('GET', '/auth/me', 200, undefined, token)).selectedCharacterId, character.id);
+  await call('DELETE', '/characters/' + third.id, 409, undefined, token);
+  const destination = await call('GET', '/bank/' + character.id, 200, undefined, token);
+  await call('POST', '/characters/' + third.id + '/select', 200, undefined, token);
+  const drain = { requestId: randomUUID(), recipientKey: destination.pixKey, cents: '100000' };
+  await call('POST', '/bank/' + third.id + '/pix', 201, drain, token);
   await call('DELETE', '/characters/' + third.id, 204, undefined, token);
-  await call('POST', '/characters', 201, { ...input, name: 'Bruna' }, token);
+  await call('POST', route + '/select', 200, undefined, token);
+  const retained = await call('GET', '/bank/' + character.id + '/history', 200, undefined, token);
+  assert.equal(retained.items[0].senderName, 'Luca');
+  await call('POST', '/characters', 201, { ...input, requestId: randomUUID(), name: 'Bruna' }, token);
+});
+
+test('private urban profile, authorized transitions, persistence and bounds', async () => {
+  const db = app.get(Database);
+  const service = app.get(require('../dist/profile').UrbanProgress);
+  const id = character.id;
+  const sibling = await db.character.findFirstOrThrow({ where: { userId: profile.id, name: 'Cris' } });
+  const path = '/characters/' + id + '/profile';
+  const read = () => call('GET', path, 200, undefined, owner.accessToken);
+  await call('GET', path, 404, undefined, outsider.accessToken);
+  await call('GET', path, 401);
+  await call('PATCH', path, 404, { career: 'POLICE', energy: 10, driving: 90 }, owner.accessToken);
+  const original = await read();
+  assert.equal(original.career, 'UNEMPLOYED');
+  assert.equal(original.profession, 'Desempregado');
+  for (const key of ['health','energy','breath','hygiene']) assert.equal(original[key], 100);
+  for (const key of ['careerXp','careerLevel','records','respect','citySeconds','hunger','thirst','stress',
+    'driving','piloting','fitness','mechanics','technology','medicine','negotiation','cooking','fishing','marksmanship'])
+    assert.equal(original[key], 0);
+  await db.$transaction(async tx => {
+    await service.transition(tx, sibling.id, 'UNEMPLOYED', 'CRIMINAL');
+    await service.adjust(tx, sibling.id, 'energy', -100);
+    await service.adjust(tx, sibling.id, 'energy', -2);
+    await service.advance(tx, sibling.id, 'driving', 99);
+    await service.advance(tx, sibling.id, 'driving', 2);
+  });
+  await assert.rejects(db.$transaction(tx => service.transition(tx, sibling.id, 'UNEMPLOYED', 'POLICE')));
+  await assert.rejects(db.character.update({ where: { id }, data: { careerLevel: 1 } }));
+  await assert.rejects(db.character.update({ where: { id }, data: { hunger: -1 } }));
+  await assert.rejects(db.character.update({ where: { id }, data: { driving: 101 } }));
+  const other = await call('GET', '/characters/' + sibling.id + '/profile', 200, undefined, owner.accessToken);
+  assert.deepEqual([other.career, other.careerLevel, other.level, other.records, other.energy, other.driving],
+    ['CRIMINAL', 0, 1, 0, 0, 100]);
+  assert.equal(await db.careerChange.count({ where: { characterId: sibling.id } }), 1);
+  assert.deepEqual(await read(), original);
+  assert.equal(original.bankCents, (await call('GET', '/bank/' + id, 200, undefined, owner.accessToken)).balance);
+});
+
+test('world time excludes offline gaps and overlapping reconnects', async t => {
+  const db = app.get(Database);
+  const elapsed = async () => Number((await db.character.findUniqueOrThrow({ where: { id: character.id } })).cityMs);
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const before = await elapsed();
+  const start = performance.now();
+  const a = await joinWorld(t, character.id, owner.accessToken);
+  await pause(250);
+  const b = await joinWorld(t, character.id, owner.accessToken);
+  await pause(250);
+  a.socket.terminate();
+  b.socket.terminate();
+  const limit = performance.now() - start + 120;
+  await pause(200);
+  const end = await elapsed();
+  assert.ok(end - before >= 480 && end - before <= limit);
+  await pause(150);
+  assert.equal(await elapsed(), end);
+  const c = await joinWorld(t, character.id, owner.accessToken);
+  const input = { x: 0, z: 0, look: 0, pitch: 0, aim: false, phone: 0, reload: false, recoil: false };
+  for (let seq = 1; seq <= 3; seq++) {
+    await pause(5200);
+    c.socket.send(JSON.stringify({ ...input, seq }));
+  }
+  const partial = await elapsed() - end;
+  assert.ok(partial >= 15000 && partial < 16000);
+  c.socket.terminate();
+});
+
+test('BB lifetime grants survive Pix, deletion, slot reuse and competing creations', async t => {
+  const db = app.get(Database);
+  const registration = { email: email('bbcap'), username: 'bbcap_' + tag, password };
+  const { accessToken: token } = await call('POST', '/auth/register', 201, registration);
+  const userId = (await call('GET', '/auth/me', 200, undefined, token)).id;
+  t.after(async () => {
+    await db.bankAccount.updateMany({ where: { character: { userId } }, data: { balance: 0n } });
+    await db.user.delete({ where: { id: userId } });
+  });
+  const create = name => call('POST', '/characters', 201, { name, appearance, requestId: randomUUID() }, token);
+  async function select(id) {
+    await call('POST', '/characters/' + id + '/select', 200, undefined, token);
+    return call('GET', '/bank/' + id, 200, undefined, token);
+  }
+  const first = await create('Principal');
+  const target = await select(first.id);
+  assert.equal(target.balance, '100000');
+  async function drainAndDelete(id) {
+    assert.equal((await select(id)).balance, '100000');
+    const pix = { requestId: randomUUID(), recipientKey: target.pixKey, cents: '100000' };
+    await call('POST', '/bank/' + id + '/pix', 201, pix, token);
+    await call('DELETE', '/characters/' + id, 204, undefined, token);
+    assert.ok(await db.bankOpeningGrant.findUnique({ where: { characterId: id } }));
+  }
+  await drainAndDelete((await create('Segundo')).id);
+  const pair = await Promise.all([create('Terceiro'), create('Quarto')]);
+  const balances = await db.bankAccount.findMany({
+    where: { characterId: { in: pair.map(c => c.id) } }, orderBy: { balance: 'asc' },
+  });
+  assert.deepEqual(balances.map(b => b.balance), [0n, 100000n]);
+  await drainAndDelete(balances[1].characterId);
+  await call('DELETE', '/characters/' + balances[0].characterId, 204, undefined, token);
+  for (const c of await Promise.all([create('Quinto'), create('Sexto')]))
+    assert.equal((await select(c.id)).balance, '0');
+  assert.equal((await select(first.id)).balance, '300000');
+  assert.equal(await db.bankOpeningGrant.count({ where: { userId } }), 3);
+  assert.equal((await call('GET', '/bank/' + first.id + '/history', 200, undefined, token)).items.length, 2);
+});
+
+test('character retry, concurrent edits and reconnect after restart', async () => {
+  const token = owner.accessToken;
+  const route = '/characters/' + character.id;
+  const before = await call('GET', route, 200, undefined, token);
+  assert.equal(before.appearance.hair, 5);
+  await call('PATCH', route, 400, { appearance }, token);
+  const edits = await Promise.all([6, 7].map(hair => fetch(origin + route, {
+    method: 'PATCH', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+    body: JSON.stringify({ appearanceVersion: before.appearanceVersion, appearance: { ...appearance, hair } }),
+  })));
+  assert.deepEqual(edits.map(r => r.status).sort(), [200, 409]);
+  const saved = await edits.find(r => r.ok).json();
+  assert.equal(saved.appearanceVersion, before.appearanceVersion + 1);
+  const receipt = await app.get(Database).characterCreation.findFirstOrThrow({ where: { characterId: character.id } });
+  async function connect() {
+    const WS = require('ws');
+    const socket = new WS(origin.replace('http:', 'ws:') + '/world', {
+      headers: { authorization: 'Bearer ' + token, 'X-Character-Id': character.id },
+    });
+    try {
+      const frame = await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('missing world frame')), 5000);
+        socket.once('error', reject);
+        socket.once('close', () => { clearTimeout(timeout); reject(new Error('disconnected')); });
+        socket.once('message', data => { clearTimeout(timeout); resolve(JSON.parse(data)); });
+      });
+      assert.equal(frame.players.find(p => p.id === character.id)?.name, saved.name);
+    } finally { socket.terminate(); }
+  }
+  await connect();
+  await app.close();
+  app = await createApp();
+  await app.listen(0, '127.0.0.1');
+  origin = await app.getUrl();
+  assert.equal((await call('GET', '/auth/me', 200, undefined, token)).selectedCharacterId, saved.id);
+  assert.deepEqual(await call('GET', route, 200, undefined, token), saved);
+  assert.deepEqual(await call('POST', '/characters', 201, {
+    requestId: receipt.requestId, name: saved.name, appearance,
+  }, token), saved);
+  assert.equal((await call('GET', '/characters', 200, undefined, token)).length, 3);
+  await connect();
+});
+
+test('dice boundaries and random sampling across all allowed faces', () => {
+  const { rollDice } = require('../dist/dice');
+  assert.throws(() => rollDice({ count: 21, faces: 6, modifier: 0 }), e => e.getStatus() === 400);
+  for (const faces of [4, 6, 8, 10, 12, 20, 100]) {
+    const seen = new Set();
+    for (let i = 0; i < 500; i++) {
+      const modifier = i % 2 ? -100 : 100;
+      const { values, total } = rollDice({ count: 20, faces, modifier });
+      assert.equal(values.length, 20);
+      for (const n of values) {
+        assert.ok(Number.isInteger(n) && n >= 1 && n <= faces);
+        seen.add(n);
+      }
+      assert.equal(total, values.reduce((sum, n) => sum + n, modifier));
+    }
+    assert.equal(seen.size, faces);
+  }
+});
+
+async function joinWorld(t, id, access) {
+  const WS = require('ws');
+  const states = new Map();
+  const socket = new WS(origin.replace('http:', 'ws:') + '/world', {
+    headers: { authorization: 'Bearer ' + access, 'X-Character-Id': id },
+  });
+  const received = [];
+  t.after(() => socket.terminate());
+  socket.on('message', data => {
+    const frame = JSON.parse(data);
+    for (const player of frame.players) states.set(player.id, player);
+    if (frame.roll) received.push(frame.roll);
+  });
+  await require('node:events').once(socket, 'message', { signal: AbortSignal.timeout(5000) });
+  return { socket, received, states };
+}
+
+test('dice authorization, validation, duplicate suppression, spam and world delivery', async t => {
+  const token = owner.accessToken;
+  const route = '/characters/' + character.id + '/rolls';
+  const input = { requestId: randomUUID(), count: 20, faces: 100, modifier: 100 };
+  const roll = (body, status = 201) => call('POST', route, status, body, token);
+  await call('POST', route, 401, input);
+  await call('POST', route, 401, input, outsider.accessToken);
+  await roll(input, 403);
+  const peer = await call('POST', '/characters', 201, {
+    name: 'Observer', requestId: randomUUID(), appearance,
+  }, outsider.accessToken);
+  await call('POST', '/characters/' + peer.id + '/select', 200, undefined, outsider.accessToken);
+  t.after(async () => {
+    await app.get(Database).bankAccount.update({ where: { characterId: peer.id }, data: { balance: 0n } });
+    await call('DELETE', '/characters/' + peer.id, 204, undefined, outsider.accessToken);
+  });
+  const a = await joinWorld(t, character.id, token);
+  const b = await joinWorld(t, peer.id, outsider.accessToken);
+  for (const invalid of [
+    { count: 0 }, { count: 21 }, { count: 1.5 }, { count: '1' }, { faces: 3 }, { faces: 101 },
+    { faces: '6' }, { modifier: -101 }, { modifier: 101 }, { modifier: 0.5 }, { modifier: null },
+    { requestId: 'bad' }, { requestId: undefined }, { values: [100] }, { total: 999 },
+    { characterId: peer.id }, { id: randomUUID() }, { critical: true },
+  ]) await roll({ ...input, ...invalid }, 400);
+  const [first, retry] = await Promise.all([roll(input), roll(input)]);
+  assert.deepEqual(first, retry);
+  assert.equal(first.characterId, character.id);
+  assert.equal(first.values.length, 20);
+  assert.equal(first.total, first.values.reduce((sum, n) => sum + n, 100));
+  assert.ok(first.id && !first.userId && !first.requestId);
+  await roll({ ...input, modifier: 1 }, 409);
+  const next = { requestId: randomUUID(), count: 1, faces: 4, modifier: -100 };
+  await roll(next, 429);
+  a.socket.terminate();
+  const rejoined = await joinWorld(t, character.id, token);
+  assert.deepEqual(await roll(input), first);
+  await new Promise(resolve => setTimeout(resolve, 1050));
+  const second = await roll(next);
+  assert.equal(second.values.length, 1);
+  assert.ok(second.total >= -99 && second.total <= -96);
+  assert.notEqual(first.id, second.id);
+  for (let i = 0; i < 100 && (b.received.length < 2 || !rejoined.received.length); i++)
+    await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(a.received, [first]);
+  assert.deepEqual(b.received, [first, second]);
+  assert.deepEqual(rejoined.received, [second]);
+});
+
+test('HP atomic changes, limits, incapacity, respawn, two clients and reconnect', async t => {
+  const health = app.get(require('../dist/health').HealthService);
+  const db = app.get(Database);
+  const token = owner.accessToken;
+  const id = character.id;
+  const route = '/characters/' + id;
+  const get = () => call('GET', route, 200, undefined, token);
+  const respawn = (body, status = 201) => call('POST', route + '/respawn', status, body, token);
+  const initial = await get();
+  assert.deepEqual([initial.hp, initial.maxHp, initial.hpVersion], [100, 100, 0]);
+  await call('PATCH', route, 400, { appearance, appearanceVersion: initial.appearanceVersion, hp: 500 }, token);
+  for (const action of ['damage', 'heal'])
+    await call('POST', route + '/' + action, 404, { amount: 20 }, token);
+  for (const n of [-1, 0, 1.5, NaN, 2147483648])
+    await assert.rejects(health.damage(id, randomUUID(), n), RangeError);
+  const peer = await call('POST', '/characters', 201, {
+    name: 'HealthObserver', requestId: randomUUID(), appearance,
+  }, outsider.accessToken);
+  await call('POST', '/characters/' + peer.id + '/select', 200, undefined, outsider.accessToken);
+  t.after(async () => {
+    await app.get(Database).bankAccount.update({ where: { characterId: peer.id }, data: { balance: 0n } });
+    await call('DELETE', '/characters/' + peer.id, 204, undefined, outsider.accessToken);
+  });
+  await db.character.update({ where: { id }, data: { maxHp: 130 } });
+  let a = await joinWorld(t, id, token);
+  const b = await joinWorld(t, peer.id, outsider.accessToken);
+  async function synced(hp) {
+    for (let i = 0; i < 150; i++) {
+      if ([a, b].every(c => c.states.get(id)?.hp === hp && c.states.get(id).maxHp === 130)) return;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.fail('HP did not reach both players: ' + hp);
+  }
+  await respawn({ requestId: randomUUID(), hpVersion: 0 }, 409);
+  const hit = randomUUID(), heal = randomUUID();
+  await Promise.all([health.damage(id, hit, 30), health.damage(id, hit, 30),
+    health.heal(id, heal, 5), health.heal(id, heal, 5), health.damage(id, randomUUID(), 10)]);
+  assert.equal((await get()).hp, 65);
+  await synced(65);
+  await assert.rejects(health.damage(id, hit, 40), e => e.getStatus() === 409);
+  await assert.rejects(health.heal(id, hit, 30), e => e.getStatus() === 409);
+  assert.equal((await health.heal(id, randomUUID(), 999)).hp, 130);
+  const down = await health.damage(id, randomUUID(), 999);
+  assert.equal(down.hp, 0);
+  await synced(0);
+  assert.equal((await call('GET', route + '/profile', 200, undefined, token)).health, 0);
+  const blocked = randomUUID();
+  assert.equal((await health.heal(id, blocked, 50)).hp, 0);
+  a.socket.terminate();
+  a = await joinWorld(t, id, token);
+  await synced(0);
+  const world = app.get(require('../dist/world').World);
+  world.loadout(id, 1, true);
+  a.socket.send(JSON.stringify({ seq: 1, x: 0, z: 0, look: 0, pitch: 0, aim: true, phone: 0,
+    reload: false, recoil: true, hp: 130 }));
+  for (let i = 0; i < 100 && b.states.get(id)?.ack !== 1; i++) await new Promise(r => setTimeout(r, 10));
+  const state = b.states.get(id);
+  assert.deepEqual([state.ack, state.armed, state.hp, state.recoil], [1, true, 0, 0]);
+  const input = { requestId: randomUUID(), hpVersion: down.hpVersion };
+  await call('POST', route + '/respawn', 401, input, outsider.accessToken);
+  await respawn({ ...input, hp: 10 }, 400);
+  await respawn({ ...input, hpVersion: 0 }, 409);
+  const [first, retry] = await Promise.all([respawn(input), respawn(input)]);
+  assert.deepEqual(first, retry);
+  assert.equal(first.hp, 130);
+  await synced(130);
+  await health.damage(id, randomUUID(), 130);
+  await respawn(input);
+  await respawn({ ...input, requestId: randomUUID() }, 409);
+  assert.equal((await get()).hp, 0);
+  await synced(0);
+  await respawn({ requestId: randomUUID(), hpVersion: (await get()).hpVersion });
+  await health.damage(id, randomUUID(), 30);
+  await health.heal(id, blocked, 50);
+  assert.equal((await get()).hp, 100);
+  await synced(100);
+  await db.character.update({ where: { id }, data: { maxHp: 100 } });
+});
+
+test('BB private balances, Pix idempotency, conservation, overdraft, pagination and offline receipts', async t => {
+  const db = app.get(Database);
+  const token = outsider.accessToken;
+  const payer = await call('POST', '/characters', 201, { name: 'Cris', requestId: randomUUID(), appearance }, token);
+  t.after(async () => {
+    await db.bankAccount.update({ where: { characterId: payer.id }, data: { balance: 0n } });
+    await call('DELETE', '/characters/' + payer.id, 204, undefined, token);
+  });
+  const a = '/bank/' + payer.id, b = '/bank/' + character.id;
+  const account = () => call('GET', a, 200, undefined, token);
+  const other = () => call('GET', b, 200, undefined, owner.accessToken);
+  await call('GET', a, 404, undefined, token);
+  await call('POST', '/characters/' + payer.id + '/select', 200, undefined, token);
+  const x = await account(), y = await other();
+  assert.equal(x.balance, '100000');
+  assert.equal(y.balance, '200000');
+  assert.notEqual(x.pixKey, y.pixKey);
+  const names = await call('GET', b + '/recipients?q=Cris', 200, undefined, owner.accessToken);
+  assert.equal(names.items.length, 2);
+  assert.notEqual(names.items[0].pixKey, names.items[1].pixKey);
+  const found = await call('GET', a + '/recipients?q=' + y.pixKey, 200, undefined, token);
+  assert.deepEqual(found.items, [{ pixKey: y.pixKey, name: character.name }]);
+  await call('GET', a, 401);
+  await call('GET', b, 404, undefined, token);
+  await call('GET', b + '/history', 404, undefined, token);
+  const input = { requestId: randomUUID(), cents: '1', recipientKey: y.pixKey };
+  const send = (body, status = 201) => call('POST', a + '/pix', status, body, token);
+  await call('POST', b + '/pix', 404, input, token);
+  for (const cents of ['0', '-5', '1.5', '1e5', '001', '99999999999999999999', 12, null])
+    await send({ ...input, cents }, 400);
+  await send({ ...input, senderKey: x.pixKey }, 400);
+  await send({ ...input, recipientKey: x.pixKey }, 400);
+  await send({ ...input, cents: '100001', requestId: randomUUID() }, 409);
+  const [first, replay] = await Promise.all([send(input), send(input)]);
+  assert.deepEqual(first, replay);
+  await send({ ...input, cents: '3' }, 409);
+  assert.equal((await account()).balance, '99999');
+  const ack = (base, id, access) => call('POST', base + '/notifications/' + id + '/read', 201, undefined, access);
+  await ack(b, y.pending.id, owner.accessToken);
+  await call('POST', b + '/notifications/' + first.id + '/read', 404, undefined, token);
+  assert.equal((await other()).pending.id, first.id);
+  await ack(b, first.id, owner.accessToken);
+  assert.equal((await other()).pending, null);
+  const left = await joinWorld(t, payer.id, token);
+  const right = await joinWorld(t, character.id, owner.accessToken);
+  for (const socket of [left.socket, right.socket]) socket.on('message', frame =>
+    assert.doesNotMatch(frame.toString(), /balance|senderKey|recipientKey|pixKey|bank_transfers/i));
+  await Promise.all(Array.from({ length: 4 }, () => send({ ...input, requestId: randomUUID() })));
+  const opposite = { ...input, requestId: randomUUID(), recipientKey: x.pixKey };
+  await Promise.all([call('POST', b + '/pix', 201, opposite, owner.accessToken),
+    send({ ...input, requestId: randomUUID() })]);
+  const race = await Promise.all([1, 2].map(() => fetch(origin + a + '/pix', { method: 'POST',
+    headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+    body: JSON.stringify({ ...input, requestId: randomUUID(), cents: '90000' }) })));
+  assert.deepEqual(race.map(r => r.status).sort(), [201, 409]);
+  assert.equal((await account()).balance, '9995');
+  assert.equal(BigInt((await account()).balance) + BigInt((await other()).balance), 300000n);
+  assert.equal((await db.character.findUnique({ where: { id: payer.id } })).money, 0);
+  const page = await call('GET', a + '/history', 200, undefined, token);
+  const tail = await call('GET', a + '/history?before=' + page.next, 200, undefined, token);
+  assert.equal(new Set([...page.items, ...tail.items].map(i => i.id)).size, 8);
+  assert.equal(tail.next, null);
+  assert.equal(tail.items.at(-1).id, first.id);
+  await assert.rejects(db.bankAccount.update({ where: { pixKey: x.pixKey }, data: { balance: -1n } }));
 });
 
 test('server-authoritative XP, wallet ledger, and inventory with persisted PostgreSQL data', async () => {
@@ -161,23 +571,25 @@ test('server-authoritative XP, wallet ledger, and inventory with persisted Postg
   assert.deepEqual(await call('GET', progress, 200, undefined, token), {
     level: 1, currentXp: 0, totalXp: 0, xpToNextLevel: 100,
   });
-  await app.get(Progression).award(profile.id, id, 'milestone_reached');
+  await app.get(Progression).award(profile.id, id, 'milestone_reached', operationId());
   assert.deepEqual(await call('GET', progress, 200, undefined, token), {
     level: 2, currentXp: 150, totalXp: 250, xpToNextLevel: 200,
   });
   assert.equal((await call('GET', progress + '/history', 200, undefined, token))[0].reason, 'milestone_reached');
   const economy = app.get(Economy);
   assert.deepEqual(await call('GET', wallet, 200, undefined, token), { money: 0 });
-  await economy.post(profile.id, id, 'CREDIT', 500, 'Test credit');
-  await economy.post(profile.id, id, 'DEBIT', 100, 'Test debit');
-  await assert.rejects(economy.post(profile.id, id, 'DEBIT', 401, 'Insufficient funds'), { status: 409 });
+  await economy.post(profile.id, id, 'CREDIT', 500, 'Test credit', operationId());
+  await economy.post(profile.id, id, 'DEBIT', 100, 'Test debit', operationId());
+  const rejectedDebit = operationId();
+  await assert.rejects(economy.post(profile.id, id, 'DEBIT', 401, 'Insufficient funds', rejectedDebit), { status: 409 });
+  assert.equal((await app.get(Database).operation.findFirstOrThrow({ where: { intentId: rejectedDebit } })).status, 'REJECTED');
   assert.deepEqual(await call('GET', wallet, 200, undefined, token), { money: 400 });
   assert.deepEqual((await call('GET', wallet + '/transactions', 200, undefined, token)).map(row => row.transactionType).sort(), ['CREDIT', 'DEBIT']);
   const database = app.get(Database);
   const item = await database.item.create({ data: { name: 'Jaqueta ' + tag, category: 'clothing', description: 'Test item' } });
   try {
-    await app.get(Inventory).acquire(profile.id, id, item.id, 1);
-    await app.get(Inventory).acquire(profile.id, id, item.id, 2);
+    await app.get(Inventory).acquire(profile.id, id, item.id, 1, operationId());
+    await app.get(Inventory).acquire(profile.id, id, item.id, 2, operationId());
     assert.equal((await call('GET', inventory, 200, undefined, token))[0].quantity, 3);
     await database.$disconnect();
     const row = await database.character.findUniqueOrThrow({ where: { id } });
@@ -187,6 +599,406 @@ test('server-authoritative XP, wallet ledger, and inventory with persisted Postg
     await database.inventory.deleteMany({ where: { itemId: item.id } });
     await database.item.delete({ where: { id: item.id } });
   }
+});
+
+test('wallet retries reuse the original credit and debit without adding ledger entries', async () => {
+  const economy = app.get(Economy);
+  const args = [profile.id, character.id];
+  const before = (await economy.balance(...args)).money;
+  const creditId = operationId();
+  const debitId = operationId();
+  const credit = () => economy.post(...args, 'CREDIT', 20, 'Repeated credit', creditId);
+  const debit = () => economy.post(...args, 'DEBIT', 7, 'Repeated debit', debitId);
+  const [credited, creditReplay] = await Promise.all([credit(), credit()]);
+  assert.deepEqual(creditReplay, credited);
+  assert.ok(creditReplay.transaction.createdAt instanceof Date);
+  await assert.rejects(economy.post(...args, 'CREDIT', 21, 'Repeated credit', creditId), { status: 409 });
+  const [debited, debitReplay] = await Promise.all([debit(), debit()]);
+  assert.deepEqual(debitReplay, debited);
+  assert.deepEqual(await credit(), credited);
+  assert.equal((await economy.balance(...args)).money, before + 13);
+  const transactions = await economy.transactions(...args);
+  assert.equal(transactions.filter(row => row.description === 'Repeated credit').length, 1);
+  assert.equal(transactions.filter(row => row.description === 'Repeated debit').length, 1);
+});
+
+test('item grants ignore repeated operation IDs but apply a new grant', async () => {
+  const db = app.get(Database);
+  const inventory = app.get(Inventory);
+  const item = await db.item.create({ data: { name: 'Retry item ' + tag, category: 'clothing', description: 'Test item' } });
+  const args = [profile.id, character.id, item.id];
+  const key = operationId();
+  try {
+    const grant = () => inventory.acquire(...args, 2, key);
+    const [created, replay] = await Promise.all([grant(), grant()]);
+    assert.deepEqual(replay, created);
+    assert.ok(replay.updatedAt instanceof Date);
+    await assert.rejects(inventory.acquire(...args, 3, key), { status: 409 });
+    assert.equal((await inventory.acquire(...args, 2, operationId())).quantity, 4);
+    assert.deepEqual(await grant(), created);
+    const records = (await inventory.list(profile.id, character.id)).filter(row => row.itemId === item.id);
+    assert.deepEqual(records.map(row => row.quantity), [4]);
+  } finally {
+    await db.inventory.deleteMany({ where: { itemId: item.id } });
+    await db.item.delete({ where: { id: item.id } });
+  }
+});
+
+test('XP grants suppress repeated events and reject reuse in another feature', async () => {
+  const progression = app.get(Progression);
+  const args = [profile.id, character.id];
+  const before = (await progression.get(...args)).totalXp;
+  const key = operationId();
+  const grant = () => progression.award(...args, 'mission_completed', key);
+  const [granted, replay] = await Promise.all([grant(), grant()]);
+  assert.deepEqual(replay, granted);
+  await assert.rejects(progression.award(...args, 'milestone_reached', key), { status: 409 });
+  await assert.rejects(app.get(Economy).post(...args, 'CREDIT', 20, 'Cross-feature key', key), { status: 409 });
+  await progression.award(...args, 'mission_completed', operationId());
+  assert.deepEqual(await grant(), granted);
+  assert.equal((await progression.get(...args)).totalXp, before + 200);
+  const entries = await progression.history(...args);
+  assert.equal(entries.filter(row => row.reason === 'mission_completed').length, 2);
+});
+
+test('conflicting simultaneous credits commit exactly one payload', async () => {
+  const economy = app.get(Economy);
+  const args = [profile.id, character.id];
+  const before = (await economy.balance(...args)).money;
+  const key = operationId();
+  const results = await Promise.allSettled([
+    economy.post(...args, 'CREDIT', 3, 'Competing credit', key),
+    economy.post(...args, 'CREDIT', 8, 'Competing credit', key),
+  ]);
+  const fulfilled = results.filter(result => result.status === 'fulfilled');
+  const rejected = results.filter(result => result.status === 'rejected');
+  assert.equal(fulfilled.length, 1);
+  assert.equal(rejected.length, 1);
+  assert.equal(rejected[0].reason.getStatus(), 409);
+  assert.equal((await economy.balance(...args)).money, before + fulfilled[0].value.transaction.amount);
+  assert.equal((await economy.transactions(...args)).filter(row => row.description === 'Competing credit').length, 1);
+});
+
+const command = (kind, payload, target = character.id, account = profile.id) => ({
+  kind, payload, accountId: account, characterId: target, source: 'test', intentId: operationId(),
+});
+const storedBody = operation => JSON.parse(operation.result.body);
+
+test('purchase rejection rolls back the debit and preserves its original rejection', async () => {
+  const operations = app.get(Operations);
+  const economy = app.get(Economy);
+  const before = await economy.balance(profile.id, character.id);
+  const history = await economy.transactions(profile.id, character.id);
+  const input = command('PURCHASE', { itemId: randomUUID(), quantity: 1, amount: 10, description: 'Rolled back purchase' });
+  const operation = await operations.register(input);
+  const rejected = await operations.execute(profile.id, operation.id);
+  assert.equal(rejected.status, 'REJECTED');
+  assert.equal(rejected.rejectionCode, 'ITEM_NOT_FOUND');
+  assert.deepEqual(await economy.balance(profile.id, character.id), before);
+  assert.deepEqual(await economy.transactions(profile.id, character.id), history);
+  assert.deepEqual(await operations.execute(profile.id, operation.id), rejected);
+});
+
+test('transient failure during composed reward rolls back XP, then retries after the backend restarts', async t => {
+  const db = app.get(Database);
+  const item = await db.item.create({ data: { name: 'Restart reward', category: 'clothing', description: 'Test' } });
+  const input = command('REWARD', { itemId: item.id, quantity: 1, reason: 'mission_completed' });
+  const operation = await app.get(Operations).register(input);
+  const before = await app.get(Progression).get(profile.id, character.id);
+  const history = await app.get(Progression).history(profile.id, character.id);
+  const inventory = app.get(Inventory);
+  const grant = inventory.acquireInTransaction;
+  const failure = t.mock.method(inventory, 'acquireInTransaction', async function (...args) {
+    await grant.apply(this, args);
+    await args[0].$executeRawUnsafe("DO $$ BEGIN RAISE EXCEPTION USING ERRCODE = '08006', MESSAGE = 'Test connection failure'; END $$");
+  });
+  const pending = await app.get(Operations).execute(profile.id, operation.id);
+  failure.mock.restore();
+  assert.equal(pending.status, 'PENDING');
+  assert.equal(pending.result, null);
+  assert.equal(pending.failureCount, 1);
+  assert.deepEqual(await app.get(Progression).get(profile.id, character.id), before);
+  assert.deepEqual(await app.get(Progression).history(profile.id, character.id), history);
+  assert.equal(await db.inventory.count({ where: { characterId: character.id, itemId: item.id } }), 0);
+  await app.close();
+  app = await createApp();
+  await app.listen(0, '127.0.0.1');
+  origin = await app.getUrl();
+  const recovered = app.get(Operations);
+  recovered.startRecovery();
+  try {
+    let result;
+    for (let attempt = 0; attempt < 70; attempt++) {
+      result = await recovered.get(profile.id, operation.id);
+      if (result.status === 'COMPLETED') break;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.equal(result.status, 'COMPLETED');
+    assert.equal(storedBody(result).progression.totalXp, before.totalXp + 100);
+    assert.equal(storedBody(result).inventory.quantity, 1);
+    assert.equal((await recovered.register(input)).id, operation.id);
+    assert.deepEqual(await recovered.execute(profile.id, operation.id), result);
+  } finally {
+    await recovered.onModuleDestroy();
+    await app.get(Database).inventory.deleteMany({ where: { itemId: item.id } });
+    await app.get(Database).item.delete({ where: { id: item.id } });
+  }
+});
+
+test('same intention survives a lost reply after commit and concurrent workers skip only locked rows', async t => {
+  if (pg) return t.skip('O servidor PostgreSQL nativo é necessário para múltiplas conexões reais.');
+  const operations = app.get(Operations);
+  const original = command('ECONOMY_CREDIT', { amount: 5, description: 'Lost reply' });
+  const unrelated = command('ECONOMY_CREDIT', { amount: 7, description: 'Worker batch' });
+  const [first, duplicate] = await Promise.all([operations.register(original), operations.register(original)]);
+  assert.equal(first.id, duplicate.id);
+  await operations.register(unrelated);
+  const lock = new Client({ connectionString: process.env.DATABASE_URL });
+  const other = await createApp();
+  await other.init();
+  try {
+    await lock.connect();
+    await lock.query('BEGIN');
+    await lock.query('SELECT id FROM public.operations WHERE id = $1 FOR UPDATE', [first.id]);
+    const worker = other.get(Operations);
+    await Promise.all([operations.runPending(), worker.runPending()]);
+    assert.equal((await worker.register(unrelated)).status, 'COMPLETED');
+    assert.equal((await worker.execute(profile.id, first.id)).status, 'PENDING');
+    await lock.query('ROLLBACK');
+    const [committed, replay] = await Promise.all([
+      operations.execute(profile.id, first.id), worker.execute(profile.id, first.id),
+    ]);
+    assert.equal(committed.status, 'COMPLETED');
+    assert.equal(replay.result.body, committed.result.body);
+    assert.equal((await worker.register(original)).result.body, committed.result.body);
+    assert.equal((await app.get(Economy).transactions(profile.id, character.id))
+      .filter(row => row.description === 'Lost reply').length, 1);
+  } finally {
+    await lock.end();
+    await other.close();
+  }
+});
+
+test('register hashes and stores the same immutable snapshot before yielding', async () => {
+  const operations = app.get(Operations);
+  const payload = { description: 'Snapshot credit', amount: 4, details: { count: 1 } };
+  const input = command('ECONOMY_CREDIT', payload);
+  const original = { amount: 4, description: 'Snapshot credit', details: { count: 1 } };
+  const registering = operations.register(input);
+  payload.amount = 99;
+  payload.details.count = 2;
+  const record = await registering;
+  const read = await operations.get(profile.id, record.id);
+  assert.deepEqual(read.payload, original);
+  const expected = JSON.stringify({
+    accountId: input.accountId, characterId: input.characterId, intentId: input.intentId,
+    kind: input.kind, payload: original, source: input.source, version: 1,
+  });
+  assert.equal(read.fingerprint, createHash('sha256').update(expected).digest('hex'));
+  assert.equal((await operations.register({ ...input, payload: original })).id, record.id);
+  await assert.rejects(operations.register(input), { status: 409 });
+  assert.equal((await operations.execute(profile.id, record.id)).status, 'COMPLETED');
+});
+
+test('a lost commit acknowledgement reads the committed result instead of repeating writes', async t => {
+  const operations = app.get(Operations);
+  const economy = app.get(Economy);
+  const input = command('ECONOMY_CREDIT', { amount: 6, description: 'Lost commit acknowledgment' });
+  const registered = await operations.register(input);
+  const atomic = Database.prototype.atomic;
+  const failure = t.mock.method(Database.prototype, 'atomic', async function (...args) {
+    await atomic.apply(this, args);
+    throw new Error('Test: receipt was lost after commit');
+  });
+  const recovered = await operations.execute(profile.id, registered.id);
+  failure.mock.restore();
+  assert.equal(recovered.status, 'COMPLETED');
+  assert.equal(recovered.failureCount, 0);
+  assert.deepEqual(await operations.submit(input, value => value), storedBody(recovered));
+  assert.equal((await economy.transactions(profile.id, character.id))
+    .filter(row => row.description === input.payload.description).length, 1);
+});
+
+for (const state of ['40001', '40P01']) {
+  test(`PostgreSQL SQLSTATE ${state} retries the whole transaction before the commit`, async t => {
+    const operations = app.get(Operations);
+    const economy = app.get(Economy);
+    const before = (await economy.balance(profile.id, character.id)).money;
+    const apply = economy.postInTransaction;
+    const description = 'Retry SQLSTATE ' + state;
+    let executions = 0;
+    const fault = t.mock.method(economy, 'postInTransaction', async function (...args) {
+      const result = await apply.apply(this, args);
+      if (++executions === 1) {
+        // These are fixed, allowlisted SQLSTATE literals from the loop above.
+        await args[0].$executeRawUnsafe("DO $$ BEGIN RAISE EXCEPTION USING ERRCODE = '" + state + "', MESSAGE = 'Test transaction contention'; END $$");
+      }
+      return result;
+    });
+    const result = await economy.post(profile.id, character.id, 'CREDIT', 2, description, operationId());
+    fault.mock.restore();
+    assert.equal(executions, 2);
+    assert.equal(result.money, before + 2);
+    assert.equal((await economy.transactions(profile.id, character.id)).filter(row => row.description === description).length, 1);
+  });
+}
+
+test('unexpected failures pause without rejecting, suppress reexecution and support controlled recovery', async t => {
+  const db = app.get(Database);
+  const operations = app.get(Operations);
+  const economy = app.get(Economy);
+  const before = await economy.balance(profile.id, character.id);
+  const input = command('ECONOMY_CREDIT', { amount: 9, description: 'Paused for review' });
+  const registered = await operations.register(input);
+  const apply = economy.postInTransaction;
+  const logs = [];
+  const logger = t.mock.method(Logger.prototype, 'warn', entry => logs.push(entry));
+  const failure = t.mock.method(economy, 'postInTransaction', async function (...args) {
+    await apply.apply(this, args);
+    throw new Error('Unexpected dependency error with sensitive details');
+  });
+  const paused = await operations.execute(profile.id, registered.id);
+  assert.equal(paused.status, 'PENDING');
+  assert.equal(paused.failureCount, 5);
+  assert.equal(paused.result, null);
+  assert.ok(logs.some(entry => entry.operationId === registered.id && entry.disposition === 'manual_review' &&
+    entry.operationKind === 'ECONOMY_CREDIT' && entry.errorType === 'Error'));
+  assert.doesNotMatch(JSON.stringify(logs), /sensitive details/);
+  assert.deepEqual(await economy.balance(profile.id, character.id), before);
+  await db.operation.update({ where: { id: registered.id }, data: { nextAttemptAt: new Date(0) } });
+  await operations.runPending();
+  await assert.rejects(operations.submit(input, value => value), { status: 503 });
+  assert.equal(failure.mock.callCount(), 1);
+  await assert.rejects(operations.resume(randomUUID(), registered.id), { status: 404 });
+  failure.mock.restore();
+  assert.equal((await operations.resume(profile.id, registered.id)).failureCount, 0);
+  await operations.runPending();
+  assert.equal((await operations.get(profile.id, registered.id)).status, 'COMPLETED');
+  assert.equal((await economy.balance(profile.id, character.id)).money, before.money + 9);
+  logger.mock.restore();
+});
+
+test('transient failures use progressive backoff and pause after a bounded budget', async t => {
+  const db = app.get(Database);
+  const operations = app.get(Operations);
+  const economy = app.get(Economy);
+  const input = command('ECONOMY_CREDIT', { amount: 1, description: 'Retry budget' });
+  const registered = await operations.register(input);
+  const fault = t.mock.method(economy, 'postInTransaction', async tx => {
+    await tx.$executeRawUnsafe("DO $$ BEGIN RAISE EXCEPTION USING ERRCODE = '08006', MESSAGE = 'Test connection failure'; END $$");
+  });
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const pending = await operations.execute(profile.id, registered.id);
+    assert.equal(pending.failureCount, attempt);
+    assert.equal(pending.status, 'PENDING');
+    assert.equal(pending.nextAttemptAt - pending.updatedAt, 1000 * 2 ** (attempt - 1));
+    await operations.execute(profile.id, registered.id);
+    assert.equal(fault.mock.callCount(), attempt);
+    await db.operation.update({ where: { id: registered.id }, data: { nextAttemptAt: new Date(0) } });
+  }
+  await operations.runPending();
+  assert.equal(fault.mock.callCount(), 5);
+  fault.mock.restore();
+  await operations.resume(profile.id, registered.id);
+  await operations.runPending();
+  assert.equal((await operations.get(profile.id, registered.id)).status, 'COMPLETED');
+});
+
+test('service rejection contracts preserve HTTP status and do not reopen rejected intents', async () => {
+  const db = app.get(Database);
+  const operations = app.get(Operations);
+  const economy = app.get(Economy);
+  const inventory = app.get(Inventory);
+  const args = [profile.id, character.id];
+  const balance = (await economy.balance(...args)).money;
+  const intentId = operationId();
+  const debit = () => economy.post(...args, 'DEBIT', balance + 1, 'Rejected debit', intentId);
+  await assert.rejects(debit(), error => error.getStatus() === 409 && error.code === 'BALANCE_OUT_OF_RANGE');
+  await economy.post(...args, 'CREDIT', 2, 'Funds added after rejection', operationId());
+  await assert.rejects(debit(), error => error.getStatus() === 409 && error.code === 'BALANCE_OUT_OF_RANGE');
+  await assert.rejects(inventory.acquire(...args, randomUUID(), 1, operationId()),
+    error => error.getStatus() === 404 && error.code === 'ITEM_NOT_FOUND');
+  await assert.rejects(app.get(Progression).award(...args, 'invalid_reason', operationId()), RangeError);
+  const secondAccount = await db.user.findUniqueOrThrow({ where: { email: email('outsider') } });
+  const level = 6554;
+  const totalXp = 2147483647;
+  const maxed = await db.character.create({
+    data: { userId: secondAccount.id, name: 'Maximum XP', slot: 1, level, totalXp,
+      currentXp: totalXp - (level - 1) * level * 50 },
+  });
+  await assert.rejects(app.get(Progression).award(secondAccount.id, maxed.id, 'mission_completed', operationId()),
+    error => error.getStatus() === 409 && error.code === 'XP_OUT_OF_RANGE');
+  assert.equal((await economy.balance(...args)).money, balance + 2);
+  await call('GET', '/economy/' + character.id, 200, undefined, owner.accessToken);
+  await call('GET', '/inventory/' + character.id, 200, undefined, owner.accessToken);
+  await call('GET', '/progression/' + character.id, 200, undefined, owner.accessToken);
+});
+
+test('successful purchase applies debit and item exactly once', async () => {
+  const db = app.get(Database);
+  const operations = app.get(Operations);
+  const economy = app.get(Economy);
+  const before = await economy.balance(profile.id, character.id);
+  const item = await db.item.create({ data: { name: 'Purchase', category: 'clothing', description: 'Test' } });
+  try {
+    const input = command('PURCHASE', { itemId: item.id, quantity: 2, amount: 15, description: 'Verified purchase' });
+    const original = await operations.submit(input, value => value);
+    assert.deepEqual(await operations.submit(input, value => value), original);
+    assert.equal(original.inventory.quantity, 2);
+    assert.equal((await economy.balance(profile.id, character.id)).money, before.money - 15);
+    assert.equal((await economy.transactions(profile.id, character.id)).filter(row => row.description === 'Verified purchase').length, 1);
+  } finally {
+    await db.inventory.deleteMany({ where: { itemId: item.id } });
+    await db.item.delete({ where: { id: item.id } });
+  }
+});
+
+test('deleting a character or account preserves operation history and rejects pending targets', async () => {
+  const db = app.get(Database);
+  const operations = app.get(Operations);
+  const account = await db.user.create({ data: { email: email('removal'), username: 'remove_' + tag, passwordHash: 'test' } });
+  const first = await db.character.create({ data: { userId: account.id, name: 'First Target', slot: 1 } });
+  const second = await db.character.create({ data: { userId: account.id, name: 'Second Target', slot: 2 } });
+  try {
+    const params = { amount: 1, description: 'Deletion test' };
+    const completed = await operations.register(command('ECONOMY_CREDIT', params, first.id, account.id));
+    await operations.execute(account.id, completed.id);
+    const characterPending = await operations.register(command('ECONOMY_CREDIT', params, first.id, account.id));
+    await db.bankAccount.updateMany({ where: { characterId: { in: [first.id, second.id] } }, data: { balance: 0n } });
+    await db.character.delete({ where: { id: first.id } });
+    assert.equal((await operations.execute(account.id, characterPending.id)).rejectionCode, 'TARGET_NOT_FOUND');
+    const accountPending = await operations.register(command('ECONOMY_CREDIT', params, second.id, account.id));
+    await db.user.delete({ where: { id: account.id } });
+    assert.equal((await operations.execute(account.id, accountPending.id)).rejectionCode, 'TARGET_NOT_FOUND');
+    assert.equal((await operations.get(account.id, completed.id)).status, 'COMPLETED');
+    await assert.rejects(db.operation.update({ where: { id: completed.id }, data: { status: 'PENDING' } }));
+    await assert.rejects(db.operation.delete({ where: { id: completed.id } }));
+    await assert.rejects(operations.get(profile.id, completed.id), { status: 404 });
+  } finally {
+    await db.user.deleteMany({ where: { id: account.id } });
+  }
+});
+
+test('database rejects missing results, identity updates, terminal inserts and history truncation', async () => {
+  const db = app.get(Database);
+  const operations = app.get(Operations);
+  const input = command('ECONOMY_CREDIT', { amount: 1, description: 'Constraint checks' });
+  const pending = await operations.register(input);
+  await assert.rejects(db.operation.update({
+    where: { id: pending.id }, data: { status: 'COMPLETED', nextAttemptAt: null, finishedAt: new Date() },
+  }));
+  await assert.rejects(db.operation.update({ where: { id: pending.id }, data: { fingerprint: '0'.repeat(64) } }));
+  await assert.rejects(db.operation.create({
+    data: { ...input, fingerprint: '0'.repeat(64), intentId: randomUUID(), status: 'REJECTED',
+      nextAttemptAt: null, finishedAt: new Date(), rejectionCode: 'TEST',
+      result: { formatVersion: 1, status: 409, headers: {}, body: '{}' } },
+  }));
+  const unexpectedTruncate = new Error('TRUNCATE was not blocked by the trigger');
+  await assert.rejects(db.$transaction(async tx => {
+    await tx.$executeRawUnsafe('TRUNCATE TABLE public.operations');
+    throw unexpectedTruncate;
+  }), error => error !== unexpectedTruncate);
+  assert.equal((await operations.execute(profile.id, pending.id)).status, 'COMPLETED');
 });
 
 test('password recovery uses one-time tokens and revokes existing sessions', async () => {

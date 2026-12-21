@@ -9,6 +9,7 @@ namespace Artigo33
         public AuthManager Auth { get; private set; }
         public CharacterManager Characters { get; private set; }
         public ProgressionManager Progression { get; private set; }
+        internal ApiClient Api { get; private set; }
 
         private MonoBehaviour screen;
 
@@ -24,6 +25,7 @@ namespace Artigo33
             DontDestroyOnLoad(gameObject);
             var tokens = new TokenManager();
             var api = new ApiClient(tokens);
+            Api = api;
             Auth = new AuthManager(tokens, new AuthApiClient(api));
             Characters = new CharacterManager(new CharacterApiClient(api));
             Progression = new ProgressionManager(api);
@@ -43,10 +45,13 @@ namespace Artigo33
             switch (scene.name)
             {
                 case SceneLoader.Login:
-                    screen = gameObject.AddComponent<MainMenuController>();
+                    // LoginScene has a serialized UGUI view and its own controller.
+                    // Keep MainMenuController available for compatibility with other scenes.
+                    screen = null;
                     break;
                 case SceneLoader.Selection:
-                    screen = gameObject.AddComponent<CharacterSelectionController>();
+                    // CharacterSelectionScene has its own serialized UGUI controller.
+                    screen = null;
                     break;
                 case SceneLoader.Creation:
                     screen = gameObject.AddComponent<CharacterCreationController>();

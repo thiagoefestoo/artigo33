@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 895bb2332c525fd42915f0b2784e5f72, type: 3}
   m_Name: Artigo33ApiProduction
   m_EditorClassIdentifier:
-  baseUrl: ""
+  baseUrl: https://artigo33.onrender.com

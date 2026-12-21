@@ -6,16 +6,23 @@ namespace Artigo33
 {
     public sealed class RegisterController
     {
-        private string email = "", username = "", password = "";
+        private string email = "";
+        private string username = "";
+        private string password = "";
 
         public void Draw(AuthManager auth, Func<Func<Task>, Task> run)
         {
-            GUILayout.Label("Email");
+            GUILayout.Label("E-mail");
             email = GUILayout.TextField(email, 254);
-            GUILayout.Label("Nome de usuário");
+            GUILayout.Space(8f);
+            GUILayout.Label("Nome de usuario");
             username = GUILayout.TextField(username, 24);
-            GUILayout.Label("Senha (mínimo de 12 caracteres)");
-            password = GUILayout.PasswordField(password, '•', 128);
+            GUILayout.Space(8f);
+            GUILayout.Label("Senha (minimo de 12 caracteres)");
+            password = GUILayout.PasswordField(password, '\u2022', 128);
+            GUILayout.Space(12f);
+            GUILayout.Label("A senha e enviada a API por HTTPS e nao e salva localmente.");
+
             if (GUILayout.Button("Criar conta"))
             {
                 _ = run(async () =>

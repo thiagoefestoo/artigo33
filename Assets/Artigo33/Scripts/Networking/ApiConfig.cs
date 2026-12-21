@@ -16,10 +16,8 @@ namespace Artigo33
         {
 #if UNITY_EDITOR
             var development = Environment.GetEnvironmentVariable("ARTIGO33_USE_PRODUCTION_API") != "1";
-#elif DEVELOPMENT_BUILD
-            const bool development = true;
 #else
-            const bool development = false;
+            bool development = Debug.isDebugBuild;
 #endif
             return activeAddress ??= ConfiguredAddress(development);
         }

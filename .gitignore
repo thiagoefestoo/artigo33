@@ -23,6 +23,32 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
+# Segurança, recuperação automática e evidências locais
+/Backups/
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+*.bak
+*.bak.meta
+*.before-etapa*
+desktop.ini
+desktop.ini.meta
+*.dpapi
+*.dump
+.pgpass
+*.jks
+*.keystore
+*.ppk
+*.p8
+*.snk
+*.private
+*.credentials
+secrets.json
+.npmrc
+/Documentation/BB-Capturas.zip
+/Documentation/BB-Capturas/
+/Documentation/Etapa8/*.png
+/Documentation/PhoneValidation-*/*.png
+
 # Local environment variables and private keys
 .env
 .env.*

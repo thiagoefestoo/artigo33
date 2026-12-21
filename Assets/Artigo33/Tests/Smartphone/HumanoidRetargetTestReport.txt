@@ -1,0 +1,34 @@
+ARTIGO33 — Smartphone Humanoid Retarget Test
+Unity Editor: 6000.6.1f1
+Test FBX: Assets/Artigo33/Tests/Smartphone/SourceAnimation/TextingWhileStanding_HumanoidTest.fbx
+Original FBX was not modified.
+Importer type: Human
+Avatar setup: CreateFromThisModel
+Avatar generated: TextingWhileStanding_HumanoidTestAvatar
+Avatar IsValid: True
+Avatar IsHuman: True
+Importer warnings/errors: check the Unity Console and the copied FBX Rig Inspector; ModelImporter exposes the generated HumanDescription here, but no public rig-diagnostic string was read.
+Imported clips:
+- mixamo.com; length=23,567s; frameRate=30,00
+- __preview__mixamo.com; length=23,567s; frameRate=30,00
+Mapped human bones in test Avatar: 52
+Human bone Hips: mapped
+Human bone Spine: mapped
+Human bone Chest: mapped
+Human bone Head: mapped
+Human bone LeftUpperArm: mapped
+Human bone LeftLowerArm: mapped
+Human bone LeftHand: mapped
+Human bone RightUpperArm: mapped
+Human bone RightLowerArm: mapped
+Human bone RightHand: mapped
+ARTIGO33 Avatar: ArmatureAvatar
+ARTIGO33 Avatar IsValid: True
+ARTIGO33 Avatar IsHuman: True
+Unity imported float-curve bindings: 130
+Imported binding paths:
+- <Avatar/root>
+RESULT: test scene, isolated controllers, and two alternative Avatar Masks created.
+Full-body instance has Apply Root Motion enabled for observation.
+The other instances use test-only copies of A33Locomotion78, one with Humanoid body-part masking and one with a transform-path mask beginning at the mapped Spine bone.
+The transform-path mask excludes the Hips branch and its leg descendants; the Humanoid Body part may include the pelvis and is retained as a comparison case.

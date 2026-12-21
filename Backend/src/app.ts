@@ -7,6 +7,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { SkipThrottle, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import helmet from 'helmet';
 import { AuthModule } from './auth';
+import { BankModule } from './bank';
 import { CharactersModule } from './characters';
 import { Database, DatabaseModule } from './database';
 import { databaseDiagnostics } from './database-diagnostics';
@@ -15,6 +16,7 @@ import { GameOperationsModule } from './game-operations';
 import { VehiclesModule } from './vehicles';
 import { WorldModule } from './world';
 import { InventoryModule } from './inventory';
+import { ProfileModule } from './profile';
 import { ProgressionModule } from './progression';
 import { neonUrls } from './neon-config';
 import { OperationsModule } from './operations';
@@ -81,7 +83,7 @@ class ApiErrors implements ExceptionFilter {
 @Module({
   imports: [
     DatabaseModule, AuthModule, CharactersModule, OperationsModule, GameOperationsModule,
-    EconomyModule, InventoryModule, ProgressionModule, VehiclesModule, WorldModule,
+    EconomyModule, BankModule, InventoryModule, ProgressionModule, ProfileModule, VehiclesModule, WorldModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   controllers: [HealthController],

@@ -16,7 +16,38 @@ enum TransactionType {
   DEBIT
 }
 
+model CharacterCreation {
+  userId String @map("user_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  characterId String @map("character_id") @db.Uuid
+  payload String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, requestId])
+  @@map("character_creations")
+}
+
+model DiceRoll {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  characterId String @map("character_id") @db.Uuid
+  faces Int
+  values Int[] @map("roll_values")
+  modifier Int
+  total Int
+  createdAt DateTime @default(now()) @map("created_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, requestId])
+  @@index([userId, createdAt])
+  @@map("dice_rolls")
+}
+
 model User {
+  bankGrants BankOpeningGrant[]
+  rolls DiceRoll[]
+  creations CharacterCreation[]
   id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email               String         @unique @db.VarChar(254)
   username            String         @unique @db.VarChar(24)
@@ -62,7 +93,92 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+model HealthEvent {
+  characterId String @map("character_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  kind String
+  argument Int
+  hp Int
+  maxHp Int @map("max_hp")
+  hpVersion Int @map("hp_version")
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, requestId])
+  @@map("health_events")
+}
+
+enum Career {
+  UNEMPLOYED
+  CRIMINAL
+  POLICE
+  BUSINESS
+}
+
+model CareerChange {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  characterId String @db.Uuid
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([characterId, createdAt])
+  fromCareer Career
+  toCareer Career
+}
+
+model CareerMission {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  characterId String @db.Uuid
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([characterId, createdAt])
+  career Career
+  missionKey String
+  @@unique([characterId, career, missionKey])
+}
+
+model CriminalRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  characterId String @db.Uuid
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([characterId, createdAt])
+  description String
+}
+
 model Character {
+  career Career @default(UNEMPLOYED)
+  careerLevel Int @default(0)
+  careerXp Int @default(0)
+  careerJoinedAt DateTime?
+  careerHistory CareerChange[]
+  completedMissions CareerMission[]
+  criminalRecords CriminalRecord[]
+  profession String @default("Desempregado")
+  respect Int @default(0)
+  assetCents BigInt @default(0)
+  cityMs BigInt @default(0)
+  cityThrough BigInt @default(0)
+  energy Int @default(100)
+  hunger Int @default(0)
+  thirst Int @default(0)
+  breath Int @default(100)
+  stress Int @default(0)
+  hygiene Int @default(100)
+  driving Int @default(0)
+  piloting Int @default(0)
+  fitness Int @default(0)
+  mechanics Int @default(0)
+  technology Int @default(0)
+  medicine Int @default(0)
+  negotiation Int @default(0)
+  cooking Int @default(0)
+  fishing Int @default(0)
+  marksmanship Int @default(0)
+  bankAccount BankAccount?
+  hp Int @default(100)
+  maxHp Int @default(100) @map("max_hp")
+  hpVersion Int @default(0) @map("hp_version")
+  healthEvents HealthEvent[]
+  appearanceVersion Int @default(0) @map("appearance_version")
   vehicleSeat VehicleSeat?
   loadoutRevision Int @default(0) @map("loadout_revision")
   id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -85,6 +201,44 @@ model Character {
 
   @@unique([userId, slot])
   @@map("characters")
+}
+
+model BankOpeningGrant {
+  characterId String @id @map("character_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  grantNumber Int @map("grant_number")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, grantNumber])
+  @@map("bank_opening_grants")
+}
+
+model BankAccount {
+  pixKey String @id @default(dbgenerated("gen_random_uuid()")) @map("pix_key") @db.Uuid
+  characterId String? @unique @map("character_id") @db.Uuid
+  character Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+  balance BigInt @default(0)
+  sent BankTransfer[] @relation("BankSender")
+  received BankTransfer[] @relation("BankRecipient")
+  @@map("bank_accounts")
+}
+
+model BankTransfer {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sequence BigInt @unique @default(autoincrement())
+  requestId String @map("request_id") @db.Uuid
+  senderKey String @map("sender_key") @db.Uuid
+  recipientKey String @map("recipient_key") @db.Uuid
+  senderName String @map("sender_name")
+  recipientName String @map("recipient_name")
+  amount BigInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  notifiedAt DateTime? @map("notified_at") @db.Timestamptz(3)
+  sender BankAccount @relation("BankSender", fields: [senderKey], references: [pixKey], onDelete: Restrict)
+  recipient BankAccount @relation("BankRecipient", fields: [recipientKey], references: [pixKey], onDelete: Restrict)
+  @@unique([senderKey, requestId])
+  @@index([senderKey, sequence])
+  @@index([recipientKey, sequence])
+  @@map("bank_transfers")
 }
 
 model Item {

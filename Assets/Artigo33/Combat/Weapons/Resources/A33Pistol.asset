@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11b9cc9796484e3e95fbb2df883d7929, type: 3}
+  m_Name: A33Pistol
+  m_EditorClassIdentifier:
+  capacity: 19
+  startingReserve: 57
+  interval: 0.2
+  range: 100
+  layers:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  controller: {fileID: 9100000, guid: 7f7605814bf0b7b44a04e5ddfbfcf310, type: 2}
+  reload: {fileID: 7400000, guid: bcfa15f2257363b4aa04f3207b5760e8, type: 2}
+  shotSound: {fileID: 8300000, guid: c41bd96580316d3408cf9d9031b20200, type: 3}
+  reloadSound: {fileID: 8300000, guid: be2874f05d221664eaa182cb337eab96, type: 3}

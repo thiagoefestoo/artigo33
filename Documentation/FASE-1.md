@@ -65,4 +65,4 @@ Os erros retornam `statusCode`, `code` e `message`. Erros de validação incluem
 
 ## Testes
 
-Após `npm.cmd run build`, rode `npm.cmd test` dentro de `Backend/`. A suíte aplica as migrations em PostgreSQL local via PGlite, usa HTTP real e executa créditos, débitos e XP pelos serviços internos. Para repetir com PostgreSQL ou Neon, configure `ARTIGO33_E2E_DIRECT_URL` e opcionalmente `ARTIGO33_E2E_DATABASE_URL` apontando para uma branch descartável. A suíte aplica migrations e cria e remove contas, personagens e itens de teste nesse banco.
+Após `npm.cmd run build`, rode `npm.cmd test` dentro de `Backend/`. Por padrão, a suíte usa PGlite local. Para incluir o teste de concorrência entre conexões distintas, configure `ARTIGO33_E2E_DIRECT_URL` e, opcionalmente, `ARTIGO33_E2E_DATABASE_URL` para um PostgreSQL descartável em `127.0.0.1`. A suíte aplica as migrations nesse banco e mantém os recibos de operações, protegidos pelo gatilho. Descarte o banco de teste ao final.

@@ -10,6 +10,8 @@ namespace Artigo33
     {
         private readonly TokenManager tokens;
         public ApiClient(TokenManager tokens) { this.tokens = tokens; }
+        internal Task<string> WorldAccess(string stale = null) =>
+            stale == null ? tokens.Access() : tokens.Renew(stale);
 
         public async Task<T> Send<T>(string method, string path, object body = null, bool authenticated = true)
         {

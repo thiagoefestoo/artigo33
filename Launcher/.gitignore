@@ -1,0 +1,9 @@
+!**/*.csproj
+**/bin/
+**/obj/
+out/
+*.pem
+!App/public.pem
+*.pfx
+*.key
+*.user

@@ -1,0 +1,93 @@
+<Window x:Class="Artigo33.Launcher.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Artigo33" Width="940" Height="628" MinWidth="820" MinHeight="600"
+ Background="#101115" Foreground="#F4F4F0" FontFamily="Segoe UI" FontSize="14"
+ WindowStartupLocation="CenterScreen" Loaded="Start" Closing="ClosingWindow">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#ECEDEB"/>
+   <Setter Property="Background" Value="#272930"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Padding" Value="19,11"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border x:Name="Plate" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Plate" Property="Opacity" Value=".82"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Plate" Property="Opacity" Value=".64"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Plate" Property="Opacity" Value=".38"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Caption" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Consolas"/>
+   <Setter Property="Foreground" Value="#ABB0BC"/>
+   <Setter Property="FontSize" Value="13"/>
+  </Style>
+ </Window.Resources>
+ <Grid Margin="32,18,32,20">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="52"/><RowDefinition Height="*"/><RowDefinition Height="104"/>
+   <RowDefinition Height="72"/><RowDefinition Height="70"/>
+  </Grid.RowDefinitions>
+  <DockPanel VerticalAlignment="Top">
+   <Path Fill="#FF683B" Data="M0,27 L11,0 19,0 8,27Z M13,27 L24,0 32,0 21,27Z"/>
+   <TextBlock Margin="12,1" FontSize="18" FontWeight="Black" Text="ARTIGO33"/>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+    <Ellipse Name="Dot" Width="8" Height="8" Fill="#9599A4" Margin="0,0,9,0"/>
+    <TextBlock Name="Server" VerticalAlignment="Center" Text="Consultando servidor" Foreground="#C8CCD4"/>
+   </StackPanel>
+  </DockPanel>
+  <Border Grid.Row="1" CornerRadius="14">
+   <Border.Background>
+    <LinearGradientBrush StartPoint="0,0.7" EndPoint="1,0">
+     <GradientStop Color="#1B1D24"/><GradientStop Color="#33272A" Offset=".48"/><GradientStop Color="#B44223" Offset="1"/>
+    </LinearGradientBrush>
+   </Border.Background>
+   <Grid ClipToBounds="True">
+    <Viewbox HorizontalAlignment="Right" Margin="0,8,16,8" MaxWidth="438" Stretch="Uniform">
+     <Canvas Width="372" Height="214">
+      <Path Stroke="#52FFAB83" StrokeThickness="1" Data="M0,214 L116,0 M24,214 L140,0 M184,214 L300,0 M212,214 L328,0"/>
+      <Path Fill="#FF6739" Data="M70,12 H196 L180,91 158,106 174,121 158,202 H30 L40,157 H117 L123,128 H62 L71,85 H132 L138,57 H60 Z"/>
+      <Path Fill="#FF9164" Data="M225,12 H351 L335,91 313,106 329,121 313,202 H185 L195,157 H272 L278,128 H217 L226,85 H287 L293,57 H215 Z"/>
+     </Canvas>
+    </Viewbox>
+    <StackPanel VerticalAlignment="Center" Margin="30,0,0,0">
+     <TextBlock Text="WINDOWS x64  /  STABLE" Style="{StaticResource Caption}" Foreground="#FF936C"/>
+     <TextBlock Text="ARTIGO" FontFamily="Segoe UI Black" FontSize="62" Margin="-3,0,0,2"/>
+     <TextBlock Name="VersionLabel" Text="Instalação local" Foreground="#D0D0D1"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <StackPanel Grid.Row="2" VerticalAlignment="Center">
+   <DockPanel>
+    <TextBlock Name="Rate" DockPanel.Dock="Right" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+    <TextBlock Name="Status" Text="Preparando launcher" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+   <ProgressBar Name="Bar" Height="5" Margin="0,12,0,9" Background="#303139" Foreground="#FF683B" BorderThickness="0"/>
+   <TextBlock Name="Detail" Text="Verificando a instalação" Foreground="#A9AFBA" TextTrimming="CharacterEllipsis"/>
+  </StackPanel>
+  <DockPanel Grid.Row="3" VerticalAlignment="Top" Height="50">
+   <Button Name="Play" DockPanel.Dock="Right" Content="▶   Jogar" Background="#FF713F" Foreground="#171417" FontSize="17" Width="176" Click="PlayGame"/>
+   <Button Name="Sync" Content="Instalar" Click="UpdateGame" MinWidth="128"/>
+   <Button Name="Repair" Content="Reparar" Click="RepairGame" Margin="10,0"/>
+   <Button Name="Cancel" Content="Cancelar" Visibility="Collapsed" Click="Stop"/>
+   <Border/>
+  </DockPanel>
+  <Border Grid.Row="4" BorderBrush="#30323B" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+   <DockPanel>
+    <Button Name="LauncherUpdate" DockPanel.Dock="Right" Click="SelfUpdate" Background="Transparent" Foreground="#F9A383" Padding="14,8,0,8" VerticalAlignment="Center"/>
+    <Button Name="Browse" DockPanel.Dock="Right" Click="Choose" Content="Alterar pasta" VerticalAlignment="Center"/>
+    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+     <TextBlock Style="{StaticResource Caption}" Text="PASTA DE INSTALAÇÃO"/>
+     <TextBlock Name="LocationText" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" Foreground="#D6D8DE"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+ </Grid>
+</Window>

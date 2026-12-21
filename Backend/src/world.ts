@@ -5,6 +5,7 @@ import { IncomingMessage } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { Subscription } from 'rxjs';
 import { Auth, AuthModule } from './auth';
+import type { RollResult } from './dice';
 import { Database } from './database';
 
 type Input = {
@@ -30,6 +31,7 @@ class Player {
   recoil = 0; nextRecoil = 0;
   inputs: Input[] = [];
   last = performance.now();
+  cityStart = this.last;
   check = this.last + 60000;
   checking = false;
   armed: boolean;
@@ -55,6 +57,7 @@ class Player {
     }
     this.received = cmd.seq;
     this.last = performance.now();
+    if (this.identity.hp === 0) cmd.recoil = false;
     this.inputs.push(cmd);
   }
 
@@ -107,7 +110,7 @@ class Player {
     if (reload !== this.reload) this.reloadStart = now;
     this.reload = reload;
     // Cosmetic cue only. This command cannot apply damage or consume/grant inventory.
-    if (cmd.recoil && this.armed && !this.phone && !reload && now >= this.nextRecoil) {
+    if (cmd.recoil && this.identity.hp > 0 && this.armed && !this.phone && !reload && now >= this.nextRecoil) {
       this.recoil++;
       this.nextRecoil = now + 200;
     }
@@ -119,6 +122,7 @@ class Player {
 
   snapshot(now:number) {
     return { id:this.identity.id, name:this.identity.name, ack:this.ack,
+      hp:this.identity.hp, maxHp:this.identity.maxHp, hpVersion:this.identity.hpVersion,
       x:round(this.x), z:round(this.z), yaw:round(this.yaw), vx:round(this.vx), vz:round(this.vz),
       look:round(this.look), pitch:round(this.pitch), aim:this.aim, armed:this.armed,
       phone:this.phone, phoneAge:this.phone ? round((now-this.phoneStart)/1000) : 0,
@@ -206,6 +210,11 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
         try { p.receive(data.toString()); } catch { socket.close(1008); }
       });
       socket.once('close', () => this.remove(p));
+      // Catch commits between authentication and insertion into the live player map.
+      const health = await this.db.character.findUniqueOrThrow({
+        where: { id }, select: { hp: true, maxHp: true, hpVersion: true },
+      });
+      this.health(id, health);
       this.broadcast();
     } catch (error) { socket.close(error instanceof UnauthorizedException ? 4001 : 1011); }
     finally { clearTimeout(timeout); }
@@ -213,19 +222,59 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
 
   private remove(p:Player) {
     if (this.players.get(p.identity.id)!==p) return;
+    this.checkpoint(p, performance.now());
     this.players.delete(p.identity.id);
     this.changed = true;
     this.saved.set(p.identity.id, { x:p.x,z:p.z,yaw:p.yaw,until:performance.now()+60000 });
+  }
+
+  // Serialize close/rejoin writes. A database watermark excludes overlapping
+  // sessions, duplicate flushes and retries, without charging offline gaps.
+  private readonly writes = new Map<string, Promise<void>>();
+  private checkpoint(p: Player, now: number) {
+    const id = p.identity.id;
+    const start = Math.floor(performance.timeOrigin + p.cityStart);
+    const end = Math.min(p.identity.expiry, Math.floor(performance.timeOrigin +
+      (now - p.last > 10000 ? p.last : now)));
+    if (end <= start) return;
+    p.cityStart = now;
+    const write = (this.writes.get(id) ?? Promise.resolve()).then(async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          await this.db.$executeRaw`UPDATE characters SET
+            "cityMs" = "cityMs" + ${end}::bigint - GREATEST("cityThrough", ${start}::bigint),
+            "cityThrough" = ${end}::bigint
+            WHERE id = ${id}::uuid AND "cityThrough" < ${end}::bigint`;
+          return;
+        } catch {
+          if (attempt === 2) console.error('City time checkpoint failed');
+          else await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)));
+        }
+      }
+    });
+    this.writes.set(id, write);
+    void write.then(() => { if (this.writes.get(id) === write) this.writes.delete(id); });
   }
 
   private async verify(p:Player) {
     p.checking = true;
     try {
       const identity = await this.auth.worldIdentity(p.token,p.identity.id);
+      this.health(identity.id, identity);
       this.loadout(identity.id,identity.loadoutRevision,identity.inventory.length>0);
       p.check = performance.now()+60000;
     } catch (error) { p.socket.close(error instanceof UnauthorizedException ? 4001 : 1011); }
     finally { p.checking = false; }
+  }
+
+  health(id:string, state:Pick<Identity, 'hp' | 'maxHp' | 'hpVersion'>) {
+    const p = this.players.get(id);
+    if (!p || state.hpVersion <= p.identity.hpVersion) return;
+    p.identity.hp = state.hp;
+    p.identity.maxHp = state.maxHp;
+    p.identity.hpVersion = state.hpVersion;
+    if (!state.hp) for (const input of p.inputs) input.recoil = false;
+    this.changed = true;
   }
 
   loadout(id:string, revision:number, armed:boolean) {
@@ -307,6 +356,7 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
         if (p.socket.readyState===WebSocket.OPEN) p.socket.close(Date.now()>=p.identity.expiry ? 4001 : 4000);
         continue;
       }
+      if (now - p.cityStart >= 15000) this.checkpoint(p, now);
       if (now>=p.check && !p.checking) void this.verify(p);
       if (p.inputs.length || p.vx || p.vz || (p.seat && p.seat.until <= now)) this.changed = true;
       p.advance(now, this.lights);
@@ -314,7 +364,17 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     if (++this.tick % 2 === 0 && (this.changed || this.tick % 20 === 0)) this.broadcast();
   }
 
-  private broadcast() {
+  connected(id:string, session:string) {
+    const player = this.players.get(id);
+    return player?.identity.session === session && player.identity.expiry > Date.now() &&
+      player.socket.readyState === WebSocket.OPEN;
+  }
+
+  publishRoll(roll:RollResult) {
+    this.broadcast(roll);
+  }
+
+  private broadcast(roll?:RollResult) {
     const changed = this.changed;
     this.changed = false;
     if (!this.players.size) return;
@@ -324,19 +384,23 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     }));
     const lightingChanged = changed && lights.length > 0;
     if (lightingChanged) console.info(`[PoloLighting] Snapshot inclui ${lights.length} estado(s) de iluminação.`);
-    const data = JSON.stringify({ players:Array.from(this.players.values(), p => p.snapshot(now)), lights });
-    for (const {socket} of this.players.values())
-      if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 65536) {
+    const data = JSON.stringify({ players:Array.from(this.players.values(), p => p.snapshot(now)), lights, roll });
+    for (const {socket,identity} of this.players.values()) {
+      if (socket.readyState !== WebSocket.OPEN || identity.expiry <= Date.now()) continue;
+      if (socket.bufferedAmount < 65536) {
         socket.send(data);
         if (lightingChanged) console.info('[PoloLighting] Snapshot de iluminação transmitido a cliente.');
-      }
+      } else if (roll) socket.close(1013);
+    }
   }
 
-  onModuleDestroy() {
+  async onModuleDestroy() {
     this.revocations?.unsubscribe();
     clearInterval(this.timer);
+    for (const p of this.players.values()) this.remove(p);
     this.server?.clients.forEach(s => s.terminate());
     this.server?.close();
+    await Promise.all(this.writes.values());
   }
 }
 

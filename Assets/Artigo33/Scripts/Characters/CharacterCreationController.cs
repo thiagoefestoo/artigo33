@@ -6,6 +6,7 @@ namespace Artigo33
     {
         private string characterName = "";
         private readonly Appearance appearance = new();
+        private bool saving;
 
         private void OnGUI() => DrawPanel("Criar personagem", () =>
         {
@@ -20,8 +21,14 @@ namespace Artigo33
             if (GUILayout.Button("Salvar personagem"))
                 _ = Notice.Run(async () =>
                 {
-                    await Game.Characters.Api.Create(characterName, appearance);
-                    SceneLoader.Open(SceneLoader.Selection);
+                    if (saving) return;
+                    saving = true;
+                    try
+                    {
+                        await Game.Characters.Api.Create(characterName, appearance);
+                        SceneLoader.Open(SceneLoader.Selection);
+                    }
+                    finally { saving = false; }
                 }, Expired);
             if (GUILayout.Button("Voltar")) SceneLoader.Open(SceneLoader.Selection);
         });

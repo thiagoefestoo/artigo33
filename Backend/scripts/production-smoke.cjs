@@ -79,7 +79,7 @@ async function run() {
     requireValue(profile.email === owner.email && profile.id === registeredProfile.id, 'Identidade da sessão divergente.');
     console.log('Registro, login e renovação verificados.');
 
-    const character = await call('POST', '/characters', 201, {
+    const character = await call('POST', '/characters', 201, { requestId: randomUUID(),
       name: 'Smoke ARTIGO33', appearance: { body: 1, hair: 1, outfitColor: '#334455' },
     }, access);
     requireValue(typeof character.id === 'string' && /^[a-f0-9-]{36}$/i.test(character.id), 'Personagem sem UUID válido.');
@@ -96,9 +96,9 @@ async function run() {
     for (const path of [`/characters/${id}`, `/progression/${id}`, `/economy/${id}`, `/inventory/${id}`]) {
       await call('GET', path, 404, undefined, outsider.accessToken);
     }
-    await call('PATCH', `/characters/${id}`, 404, { appearance: character.appearance }, outsider.accessToken);
+    await call('PATCH', `/characters/${id}`, 404, { appearanceVersion: character.appearanceVersion, appearance: character.appearance }, outsider.accessToken);
     await call('POST', `/characters/${id}/select`, 404, undefined, outsider.accessToken);
-    await call('PATCH', `/characters/${id}`, 400, { appearance: character.appearance, money: 1, totalXp: 1 }, access);
+    await call('PATCH', `/characters/${id}`, 400, { appearanceVersion: character.appearanceVersion, appearance: character.appearance, money: 1, totalXp: 1 }, access);
 
     await readNeon(urls.direct, async client => {
       const { rows } = await client.query(

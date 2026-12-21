@@ -27,6 +27,16 @@ Na inspeção local desta fase, `DATABASE_URL`, `DIRECT_URL`, `NEON_EXPECTED_HOS
 
 Foram revisadas as migrations `20261211000100_initial` e `20261211000200_password_recovery`. A primeira cria as sete tabelas do jogo, chaves, índices, restrições e a validação de propriedade na seleção. A segunda adiciona `password_reset_tokens`. A inspeção de produção confirma as oito tabelas e o histórico Prisma. Os arquivos SQL versionados permanecem os mesmos.
 
+A migration local `20261211000300_operations` adiciona a nona tabela, `operations`. O executor interno usa essa tabela para registrar intenções, retomar operações pendentes e devolver o resultado confirmado. Compras e recompensas compostas compartilham uma transação. Esta versão foi testada localmente. Para uma publicação futura, aplique a migration autorizada antes de iniciar a versão que contém o executor.
+
+### Contratos internos do executor
+
+- A mesma intenção com conteúdo equivalente recupera o recibo original. Reutilizar a chave com outro conteúdo retorna `409`. Um identificador malformado retorna `400`. As validações internas de valor, quantidade e motivo de XP continuam rejeitando entradas inválidas antes do registro de uma intenção nova.
+- Saldo fora do limite, estoque acumulado fora do limite e limite de XP resultam em `409`. Item, personagem ou conta ausente na execução resulta em `404`. A rejeição definitiva encerra apenas aquela intenção. Adicionar saldo depois de uma recusa não transforma o pedido anterior em uma cobrança automática.
+- Uma operação pendente mantém o UUID original e o chamador recebe `503` quando ainda não há recibo terminal. Conflitos PostgreSQL `40001` e `40P01` admitem até quatro tentativas na mesma execução. Falhas transitórias não resolvidas usam intervalos de 1, 2, 4 e 8 segundos antes da próxima execução. A quinta falha suspende a execução automática.
+- Erros inesperados também suspendem a execução automática. O registro permanece `PENDING` e pode ser retomado por um operador autorizado via serviço interno após corrigir a causa. A retomada reutiliza a mesma intenção e não altera recibos terminais. Os logs registram identificação da operação, categoria, códigos e frames técnicos sem incluir mensagens do driver ou o conteúdo da solicitação.
+- As rotas públicas de leitura e os contratos usados pelo Unity permanecem iguais. A retomada de operações não tem endpoint público.
+
 ## Publicação na Render
 
 1. Publique a branch que contém `render.yaml` na raiz, `Backend/`, os assets do Unity e a documentação. Revise os arquivos incluídos e mantenha os segredos no ambiente.
