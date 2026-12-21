@@ -106,3 +106,11 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Backend build passou; suíte final: 42 aprovados, 0 reprovados, 1 ignorado (concorrência com PostgreSQL nativo). A build Windows x64 QA 1.0.19 e catálogo local assinado (315 arquivos) estão no canal HTTPS de teste; 1.0.18 foi sucedida após correção visual e o Publisher impede republicar a mesma versão. RSA-PSS/SHA-256 e hashes foram validados.
 - O teste real de morte via gameplay, interação visual/manual, recolha com dois clientes e restart do backend ainda requer validação manual. Não existe fonte de dano de gameplay autoritativa exposta e o inventário atual não tem item droppable concedido; testes backend usam fixtures descartáveis. Nenhuma fixture persistiu na QA.
 - Produção continua bloqueada por migrations e validações anteriores. Ver `Documentation/Etapa8.11-Drops.md`.
+
+## Etapa 8.11.1 — Validação integrada (QA)
+
+- Cinco itens provisórios marcados como QA foram cadastrados e concedidos uma vez ao personagem existente `Jogadorteste1`; não foram criadas contas/personagens. As definições permanecem na QA para teste manual.
+- Contra PostgreSQL Neon QA real: 8 verificações aprovadas, 0 reprovadas. Incluem duas conexões simultâneas distintas, drop voluntário/idempotência, coleta parcial por outro personagem, concorrência com um vencedor, expiração e teste interno de morte com item documental preservado. O harness limpou suas próprias fixtures, claims, drops e evento temporários, restaurando a saúde do segundo personagem.
+- QA está em 13/13 migrations. Backend QA e HTTPS local responderam; Launcher 1.1.2 está aberto e catálogo continua em 1.0.19. Sem mudança de cliente, portanto não houve build 1.0.20.
+- A interface `Soltar`/`E`, visual do drop, reconexão e dois clientes Unity reais ainda aguardam validação manual; o serviço de morte não tem gatilho autoritativo de dano no gameplay. Produção foi consultada em modo somente leitura: 10 migrations aplicadas, 3 pendentes. Nenhuma escrita/deploy ocorreu.
+- Evidência e instruções: `Documentation/Etapa8.11.1-ValidacaoIntegrada.md`.
