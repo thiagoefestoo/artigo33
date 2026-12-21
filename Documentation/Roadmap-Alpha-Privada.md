@@ -141,3 +141,12 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - QA 1.0.22 Windows x64 compilada (5 cenas; 208.489.957 bytes), com 297 arquivos no catálogo HTTPS local. Assinatura, TLS e Range validados. Launcher 1.1.2.
 - Ficam pendentes revisão visual/manual em runtime, atualização pelo Launcher e loja/ESC/loja de teste no cliente; nenhum desses fluxos visuais foi declarado aprovado.
 - Documentação: `Arquitetura-Economia-e-Estabelecimentos.md`, `Etapa8.12-CatalogoComercial.md` e `Etapa8.12.1-CorrecaoMenuESC.md`.
+
+## Etapa 8.13 — comércio jogador-a-jogador e fullscreen (em andamento)
+
+- Implementado localmente o núcleo de API/DB para trocas bilaterais versionadas; migration `20261221000400_player_trade` aplicada somente à branch QA `qa-urban-profile` (QA agora 15 migrations). Os endpoints dependem de jogadores com sessão WebSocket ativa e posição de servidor.
+- A interface Unity ainda não existe, então trade não está disponível no jogo nem aprovado para distribuição. Teste backend automatizado cobriu uma liquidação bilateral fixture; multiplayer real, concorrência PostgreSQL nativa e ciclo de UI seguem pendentes.
+- Corrigida a restauração de modo/resolução persistidos que podia remover FullScreenWindow ao entrar na WorldScene; PlayerSettings continua nativo/fullscreen. Build QA 1.0.23 local criada; catálogo ainda não atualizado e validação de monitores/runtime pendente.
+- Produção consultada somente em leitura: 10 migrations concluídas, cinco pendentes incluindo Player Trade. Render `/health` retorna `ok`, sem prova de autenticação/allowlist/schema. Conta informada encontrada ativa em QA e Production; hashes armazenados são iguais. Não foi executada autenticação com a senha enviada nem escrita em production.
+- Não publicar até concluir UI e testes, revisar/restaurar backup independente, confirmar allowlist Alpha no Render e resolver a rotação da senha compartilhada no chat, aprovar visual/funcionalmente a versão QA e coordenar as migrations.
+- Próxima entrega: UI de solicitação/oferta/confirm bilateral, testes multi-conexão e Launcher QA 1.0.23 assinada; manter QA e Production separados.

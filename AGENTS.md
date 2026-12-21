@@ -36,3 +36,10 @@
 - Toda inicialização do executável começa na tela de login com e-mail e senha vazios. Nunca guardar senha, access token ou refresh token entre execuções; tokens podem existir somente em memória durante a sessão ativa para renovação e reconexão.
 - O retorno à seleção mantém a sessão em memória. Desconectar e sair fazem logout best-effort e limpam a sessão local; encerramentos inesperados não podem deixar credenciais locais utilizáveis no próximo processo.
 - O Launcher só instala, atualiza, verifica e inicia o executável. O backend valida credenciais e autorização; cenas de seleção, criação ou mundo não devem aceitar navegação sem sessão autenticada.
+
+## Publicação, fullscreen e negociação
+
+- O cliente inicia cada processo em fullscreen sem bordas na resolução nativa. Preferências antigas de modo janela não substituem o padrão no próximo processo; alterações manuais permanecem válidas durante a sessão.
+- QA permanece isolado. Builds QA usam somente endpoints QA; o Launcher Stable e builds Production usam somente endpoints Production. O cliente nunca acessa PostgreSQL diretamente.
+- Fluxo permanente: implementar, testar, validar QA, corrigir, obter aprovação manual quando necessária, conferir migrações/backup/rollback, migrar e publicar backend Production, validar serviços, produzir build Production, assinar/publicar catálogo Stable, validar Launcher e registrar checkpoint. Não publicar com falha crítica ou aprovação pendente.
+- Comércio direto entre jogadores é sempre servidor-autoritativo, transacional, versionado, bilateral e idempotente. Posição vem da sessão multiplayer validada pelo servidor; não aceitar posição de trade do cliente. Cada novo fluxo deve cancelar negociações ao desconectar, morrer, trocar personagem, exceder o alcance ou expirar.

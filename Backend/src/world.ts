@@ -380,6 +380,22 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     return { x:player.x, y:0, z:player.z };
   }
 
+  tradeNear(a:string,b:string,radius=5) {
+    const first=this.players.get(a), second=this.players.get(b);
+    return !!first && !!second && a!==b && first.socket.readyState===WebSocket.OPEN && second.socket.readyState===WebSocket.OPEN &&
+      first.identity.expiry>Date.now() && second.identity.expiry>Date.now() && first.identity.hp>0 && second.identity.hp>0 &&
+      !first.seat && !second.seat && Math.hypot(first.x-second.x,first.z-second.z)<=radius;
+  }
+
+  nearbyTradePlayers(id:string,radius=5) {
+    const source=this.players.get(id);
+    if(!source || source.socket.readyState!==WebSocket.OPEN || source.identity.hp<=0 || source.seat) return [];
+    return [...this.players.values()].filter(candidate=>candidate!==source && candidate.socket.readyState===WebSocket.OPEN &&
+      candidate.identity.expiry>Date.now() && candidate.identity.hp>0 && !candidate.seat &&
+      Math.hypot(source.x-candidate.x,source.z-candidate.z)<=radius)
+      .map(candidate=>({characterId:candidate.identity.id,name:candidate.identity.name}));
+  }
+
   positionForInteraction(id:string, session:string) {
     const player = this.players.get(id);
     if (!player || player.identity.session !== session || player.identity.expiry <= Date.now() ||

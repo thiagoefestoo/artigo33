@@ -16,6 +16,19 @@ enum TransactionType {
   DEBIT
 }
 
+enum PlayerTradeState {
+  REQUESTED
+  OPEN
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum PlayerTradeSide {
+  INITIATOR
+  TARGET
+}
+
 model CharacterCreation {
   userId String @map("user_id") @db.Uuid
   requestId String @map("request_id") @db.Uuid
@@ -256,6 +269,9 @@ model Character {
   xpHistory  XpHistory[]
   ledger     Transaction[]
   storeOperations StoreOperation[]
+  tradesInitiated PlayerTrade[] @relation("TradeInitiator")
+  tradesReceived PlayerTrade[] @relation("TradeTarget")
+  tradeOffers PlayerTradeOffer[]
 
   @@unique([userId, slot])
   @@map("characters")
@@ -330,6 +346,7 @@ model Item {
   worldDrops          WorldDrop[]
   storeProducts       StoreProduct[]
   storeOperations     StoreOperation[]
+  tradeOffers         PlayerTradeOffer[]
 
   @@index([category, active])
   @@map("items")
@@ -485,6 +502,60 @@ model StoreOperation {
   @@index([characterId, createdAt])
   @@index([storeId, createdAt])
   @@map("store_operations")
+}
+
+model PlayerTrade {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId              String           @map("request_id") @db.Uuid
+  initiatorCharacterId   String           @map("initiator_character_id") @db.Uuid
+  targetCharacterId      String           @map("target_character_id") @db.Uuid
+  state                  PlayerTradeState @default(REQUESTED)
+  version                Int              @default(1)
+  initiatorMoney         Int              @default(0) @map("initiator_money")
+  targetMoney            Int              @default(0) @map("target_money")
+  initiatorConfirmed     Int              @default(0) @map("initiator_confirmed_version")
+  targetConfirmed        Int              @default(0) @map("target_confirmed_version")
+  expiresAt              DateTime         @map("expires_at") @db.Timestamptz(3)
+  completedAt            DateTime?        @map("completed_at") @db.Timestamptz(3)
+  cancelReason           String?          @map("cancel_reason") @db.VarChar(64)
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  initiator              Character        @relation("TradeInitiator", fields: [initiatorCharacterId], references: [id], onDelete: Restrict)
+  target                 Character        @relation("TradeTarget", fields: [targetCharacterId], references: [id], onDelete: Restrict)
+  offers                 PlayerTradeOffer[]
+  events                 PlayerTradeEvent[]
+  @@unique([initiatorCharacterId, requestId])
+  @@index([state, expiresAt])
+  @@index([initiatorCharacterId, state])
+  @@index([targetCharacterId, state])
+  @@map("player_trades")
+}
+
+model PlayerTradeOffer {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tradeId           String          @map("trade_id") @db.Uuid
+  ownerCharacterId  String          @map("owner_character_id") @db.Uuid
+  itemId            String          @map("item_id") @db.Uuid
+  quantity          Int
+  trade             PlayerTrade     @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  owner             Character       @relation(fields: [ownerCharacterId], references: [id], onDelete: Restrict)
+  item              Item            @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  @@unique([tradeId, ownerCharacterId, itemId])
+  @@index([ownerCharacterId, itemId])
+  @@map("player_trade_offers")
+}
+
+model PlayerTradeEvent {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tradeId   String      @map("trade_id") @db.Uuid
+  event     String      @db.VarChar(24)
+  actorId   String?     @map("actor_id") @db.Uuid
+  reason    String?     @db.VarChar(64)
+  snapshot  Json        @default("{}")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  trade     PlayerTrade @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  @@index([tradeId, createdAt])
+  @@map("player_trade_events")
 }
 
 model WorldVehicle {

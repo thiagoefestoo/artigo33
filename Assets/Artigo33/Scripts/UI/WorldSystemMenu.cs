@@ -321,19 +321,10 @@ namespace Artigo33
                 QualitySettings.SetQualityLevel(quality, true);
             }
             QualitySettings.vSyncCount = PlayerPrefs.GetInt("A33.Settings.VSync", QualitySettings.vSyncCount == 0 ? 0 : 1);
-            if (resolutions.Length == 0) return;
-            int width = PlayerPrefs.GetInt("A33.Settings.Width", Screen.width);
-            int height = PlayerPrefs.GetInt("A33.Settings.Height", Screen.height);
-            bool fullscreen = PlayerPrefs.GetInt("A33.Settings.Fullscreen", Screen.fullScreenMode == FullScreenMode.Windowed ? 0 : 1) != 0;
-            for (int i = 0; i < resolutions.Length; i++)
-                if (resolutions[i].width == width && resolutions[i].height == height)
-                {
-                    resolutionIndex = i;
-                    Screen.SetResolution(width, height,
-                        fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed,
-                        resolutions[i].refreshRateRatio);
-                    return;
-                }
+            // Display mode and resolution are intentionally not restored from PlayerPrefs.
+            // Every new process starts at the native FullScreenWindow mode; in-session
+            // changes remain available through this menu and survive scene transitions.
+            resolutionIndex = FindCurrentResolution();
         }
 
         void ApplyFps()

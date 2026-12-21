@@ -736,6 +736,48 @@ test('wallet retries reuse the original credit and debit without adding ledger e
   assert.equal(transactions.filter(row => row.description === 'Repeated debit').length, 1);
 });
 
+test('player trade requires bilateral versioned confirmation and atomically transfers wallet and inventory', async t => {
+  const db=app.get(Database), world=app.get(World);
+  const remote=await call('POST','/characters',201,{requestId:randomUUID(),name:'TradePeer',appearance},outsider.accessToken);
+  await call('POST','/characters/'+character.id+'/select',200,undefined,owner.accessToken);
+  await call('POST','/characters/'+remote.id+'/select',200,undefined,outsider.accessToken);
+  const item=await db.item.create({data:{code:'test.trade.'+tag,assetKey:'test.trade.'+tag,name:'Trade test '+tag,
+    category:'material',description:'Isolated trade fixture',stackLimit:10,tradable:true,transferable:true}});
+  const ownerBefore=await db.character.findUniqueOrThrow({where:{id:character.id},select:{money:true}});
+  const peerBefore=await db.character.findUniqueOrThrow({where:{id:remote.id},select:{money:true}});
+  t.mock.method(world,'tradeNear',()=>true);
+  try{
+    await app.get(Inventory).acquire(profile.id,character.id,item.id,2,operationId());
+    await db.character.update({where:{id:character.id},data:{money:100}});
+    await db.character.update({where:{id:remote.id},data:{money:100}});
+    const created=await call('POST','/characters/'+character.id+'/trades',201,{requestId:randomUUID(),targetCharacterId:remote.id},owner.accessToken);
+    assert.equal(created.state,'REQUESTED');
+    const opened=await call('POST','/trades/'+created.id+'/respond',201,{characterId:remote.id,accept:true,version:created.version},outsider.accessToken);
+    assert.equal(opened.state,'OPEN');
+    const offered=await call('POST','/characters/'+character.id+'/trades/'+created.id+'/offer',201,
+      {version:opened.version,money:10,items:[{itemCode:item.code,quantity:2}]},owner.accessToken);
+    const version=offered.version;
+    const counter=await call('POST','/characters/'+remote.id+'/trades/'+created.id+'/offer',201,
+      {version,money:15,items:[]},outsider.accessToken);
+    await call('POST','/characters/'+character.id+'/trades/'+created.id+'/confirm',201,{version:counter.version},owner.accessToken);
+    const complete=await call('POST','/characters/'+remote.id+'/trades/'+created.id+'/confirm',201,{version:counter.version},outsider.accessToken);
+    assert.equal(complete.state,'COMPLETED');
+    assert.equal((await db.character.findUniqueOrThrow({where:{id:character.id}})).money,105);
+    assert.equal((await db.character.findUniqueOrThrow({where:{id:remote.id}})).money,95);
+    assert.equal(await db.inventory.findUnique({where:{characterId_itemId:{characterId:character.id,itemId:item.id}}}),null);
+    assert.equal((await db.inventory.findUniqueOrThrow({where:{characterId_itemId:{characterId:remote.id,itemId:item.id}}})).quantity,2);
+    assert.equal(await db.playerTradeEvent.count({where:{tradeId:created.id,event:'COMPLETED'}}),1);
+  }finally{
+    await db.playerTrade.deleteMany({where:{OR:[{initiatorCharacterId:character.id},{targetCharacterId:character.id},{initiatorCharacterId:remote.id},{targetCharacterId:remote.id}]}});
+    await db.inventory.deleteMany({where:{itemId:item.id}});
+    await db.item.delete({where:{id:item.id}});
+    await db.character.update({where:{id:character.id},data:{money:ownerBefore.money}});
+    await db.character.update({where:{id:remote.id},data:{money:peerBefore.money}});
+    await db.character.delete({where:{id:remote.id}});
+    await call('POST','/characters/'+character.id+'/select',200,undefined,owner.accessToken);
+  }
+});
+
 test('item grants ignore repeated operation IDs but apply a new grant', async () => {
   const db = app.get(Database);
   const inventory = app.get(Inventory);

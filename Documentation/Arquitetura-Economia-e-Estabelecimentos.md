@@ -23,3 +23,7 @@ Possíveis sistemas futuros, ainda não implementados: abertura e aquisição de
 - Lojas inicialmente administradas pelo sistema não impedem futura propriedade de jogadores. Novas colunas/migrações só entram quando a etapa correspondente definir requisitos e validar QA.
 
 Consulte `Etapa8.12-CatalogoComercial.md` para o estado implementado e seus limites; a classe Empresário e administração por jogadores continuam no roadmap.
+
+## Comércio direto entre jogadores — Etapa 8.13
+
+A arquitetura local usa `PlayerTrade`, `PlayerTradeOffer` e `PlayerTradeEvent`; o backend valida propriedade e elegibilidade do catálogo, oferta de saldo, personagens selecionados, saúde e posição server-authoritative. Ofertas têm revisão e reiniciam confirmações; a transferência financeira e de inventário ocorre em transação serializable. Negociações ativas expiram ou cancelam quando a sessão, estado ou proximidade deixam de ser elegíveis. A migration está somente em QA. A interface Unity não foi implementada ainda; até ela e os testes multiplayer serem aprovados, o comércio não é utilizável por jogadores nem publicável.

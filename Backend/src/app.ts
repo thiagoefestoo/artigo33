@@ -23,6 +23,7 @@ import { OperationsModule } from './operations';
 import { AlphaAccess } from './alpha-access';
 import { DropsModule } from './drops';
 import { StoresModule } from './stores';
+import { PlayerTradesModule } from './player-trades';
 
 @Controller('health')
 @SkipThrottle()
@@ -87,7 +88,7 @@ class ApiErrors implements ExceptionFilter {
   imports: [
     DatabaseModule, AuthModule, CharactersModule, OperationsModule, GameOperationsModule,
     EconomyModule, BankModule, InventoryModule, ProgressionModule, ProfileModule, VehiclesModule, WorldModule,
-    DropsModule, StoresModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    DropsModule, StoresModule, PlayerTradesModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
