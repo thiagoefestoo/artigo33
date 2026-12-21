@@ -62,6 +62,19 @@ namespace Artigo33
 
         private void Awake()
         {
+            Artigo33UiTheme.ApplyCanvas(transform.root.gameObject);
+            Artigo33UiTheme.StylePanel(detailPanel ? detailPanel.GetComponent<RectTransform>() : null);
+            Artigo33UiTheme.StylePanel(statusPanel ? statusPanel.GetComponent<RectTransform>() : null);
+            Artigo33UiTheme.StylePanel(deleteConfirmation ? deleteConfirmation.GetComponent<RectTransform>() : null);
+            Artigo33UiTheme.StyleButton(previousButton);
+            Artigo33UiTheme.StyleButton(nextButton);
+            Artigo33UiTheme.StyleButton(confirmButton, primary: true);
+            Artigo33UiTheme.StyleButton(createButton);
+            Artigo33UiTheme.StyleButton(deleteButton, destructive: true);
+            Artigo33UiTheme.StyleButton(deleteConfirmButton, destructive: true);
+            Artigo33UiTheme.StyleButton(deleteCancelButton);
+            Artigo33UiTheme.StyleButton(refreshButton);
+            Artigo33UiTheme.StyleButton(backButton);
             previousButton.onClick.AddListener(() => PreviousClicked?.Invoke());
             nextButton.onClick.AddListener(() => NextClicked?.Invoke());
             confirmButton.onClick.AddListener(() => ConfirmClicked?.Invoke());
@@ -134,7 +147,7 @@ namespace Artigo33
             {
                 bool active = i < count;
                 selectionPips[i].gameObject.SetActive(active);
-                selectionPips[i].color = i == index ? new Color32(75, 177, 247, 255) : new Color32(74, 91, 108, 255);
+                selectionPips[i].color = i == index ? Artigo33UiTheme.Accent : Artigo33UiTheme.Muted;
             }
 
             ApplyControlState();
@@ -143,7 +156,7 @@ namespace Artigo33
         public void SetStatus(string message, bool error)
         {
             statusText.text = message ?? string.Empty;
-            statusText.color = error ? new Color32(255, 128, 119, 255) : new Color32(152, 190, 220, 255);
+            statusText.color = error ? Artigo33UiTheme.Error : Artigo33UiTheme.Positive;
             statusPanel.SetActive(!string.IsNullOrWhiteSpace(message));
         }
 

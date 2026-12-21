@@ -30,7 +30,7 @@ namespace Artigo33
                     }
                     finally { saving = false; }
                 }, Expired);
-            if (GUILayout.Button("Voltar")) SceneLoader.Open(SceneLoader.Selection);
+            if (SecondaryButton("Voltar")) SceneLoader.Open(SceneLoader.Selection);
         });
     }
 }

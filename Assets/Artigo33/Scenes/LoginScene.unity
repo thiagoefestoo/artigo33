@@ -7352,7 +7352,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 2
-  m_Text: "Explore, encontre outros jogadores e construa sua pr\xF3pria hist\xF3ria."
+  m_Text: "Explore a cidade. Encontre sua pr\xF3pria rota."
 --- !u!222 &1804921184
 CanvasRenderer:
   m_ObjectHideFlags: 0

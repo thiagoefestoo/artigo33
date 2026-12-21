@@ -45,6 +45,9 @@ namespace Artigo33
         private GUIStyle titleStyle;
         private GUIStyle bodyStyle;
         private GUIStyle errorStyle;
+        private GUIStyle secondaryButtonStyle;
+
+        protected bool SecondaryButton(string label) => GUILayout.Button(label, secondaryButtonStyle);
 
         protected void Expired()
         {
@@ -106,16 +109,18 @@ namespace Artigo33
             if (themedSkin) return;
 
             themedSkin = Instantiate(GUI.skin);
-            backgroundTexture = SolidTexture(new Color(0.035f, 0.047f, 0.06f, 1f));
-            panelTexture = SolidTexture(new Color(0.055f, 0.071f, 0.09f, 0.92f));
-            accentTexture = SolidTexture(new Color(0.83f, 0.58f, 0.27f, 0.85f));
-            buttonHoverTexture = SolidTexture(new Color(0.94f, 0.69f, 0.36f));
-            buttonActiveTexture = SolidTexture(new Color(0.68f, 0.43f, 0.18f));
-            inputTexture = SolidTexture(new Color(0.11f, 0.14f, 0.17f));
+            backgroundTexture = SolidTexture(Artigo33UiTheme.Background);
+            panelTexture = SolidTexture(new Color(Artigo33UiTheme.Panel.r, Artigo33UiTheme.Panel.g,
+                Artigo33UiTheme.Panel.b, 0.96f));
+            accentTexture = SolidTexture(new Color(Artigo33UiTheme.Accent.r, Artigo33UiTheme.Accent.g,
+                Artigo33UiTheme.Accent.b, 0.96f));
+            buttonHoverTexture = SolidTexture(Artigo33UiTheme.AccentSoft);
+            buttonActiveTexture = SolidTexture(new Color(.78f, .29f, .15f));
+            inputTexture = SolidTexture(Artigo33UiTheme.Input);
 
             panelStyle = new GUIStyle(themedSkin.box)
             {
-                normal = { background = panelTexture, textColor = Color.white },
+                normal = { background = panelTexture, textColor = Artigo33UiTheme.Text },
                 border = new RectOffset(1, 1, 1, 1),
                 padding = new RectOffset(0, 0, 0, 0)
             };
@@ -126,51 +131,57 @@ namespace Artigo33
             {
                 fontSize = Mathf.RoundToInt(19f * scale),
                 wordWrap = true,
-                normal = { textColor = new Color(0.82f, 0.86f, 0.89f) }
+                normal = { textColor = Artigo33UiTheme.Muted }
             };
             themedSkin.button = new GUIStyle(themedSkin.button)
             {
                 fontSize = Mathf.RoundToInt(17f * scale),
                 fixedHeight = 44f * scale,
                 padding = new RectOffset(12, 12, 6, 6),
-                normal = { background = accentTexture, textColor = new Color(0.07f, 0.08f, 0.09f) },
-                hover = { background = buttonHoverTexture, textColor = Color.black },
-                active = { background = buttonActiveTexture, textColor = Color.white }
+                normal = { background = accentTexture, textColor = Artigo33UiTheme.Background },
+                hover = { background = buttonHoverTexture, textColor = Artigo33UiTheme.Background },
+                active = { background = buttonActiveTexture, textColor = Artigo33UiTheme.Text }
+            };
+            secondaryButtonStyle = new GUIStyle(themedSkin.button)
+            {
+                normal = { background = inputTexture, textColor = Artigo33UiTheme.Text },
+                hover = { background = buttonHoverTexture, textColor = Artigo33UiTheme.Background },
+                active = { background = buttonActiveTexture, textColor = Artigo33UiTheme.Text }
             };
             themedSkin.textField = new GUIStyle(themedSkin.textField)
             {
                 fontSize = Mathf.RoundToInt(18f * scale),
                 fixedHeight = 42f * scale,
                 padding = new RectOffset(12, 12, 8, 8),
-                normal = { textColor = Color.white, background = inputTexture }
+                normal = { textColor = Artigo33UiTheme.Text, background = inputTexture }
             };
 
             brandStyle = new GUIStyle(themedSkin.label)
             {
                 fontSize = Mathf.RoundToInt(29f * scale),
                 fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.91f, 0.65f, 0.31f) }
+                normal = { textColor = Artigo33UiTheme.Accent }
             };
             eyebrowStyle = new GUIStyle(themedSkin.label)
             {
                 fontSize = Mathf.RoundToInt(12f * scale),
                 fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.50f, 0.61f, 0.69f) }
+                normal = { textColor = Artigo33UiTheme.Muted }
             };
             titleStyle = new GUIStyle(themedSkin.label)
             {
                 fontSize = Mathf.RoundToInt(26f * scale),
                 fontStyle = FontStyle.Bold,
-                normal = { textColor = Color.white }
+                normal = { textColor = Artigo33UiTheme.Text }
             };
             bodyStyle = new GUIStyle(themedSkin.label)
             {
                 fontSize = Mathf.RoundToInt(15f * scale),
-                normal = { textColor = new Color(0.64f, 0.72f, 0.77f) }
+                normal = { textColor = Artigo33UiTheme.Muted }
             };
             errorStyle = new GUIStyle(bodyStyle)
             {
-                normal = { textColor = new Color(1f, 0.43f, 0.35f) }
+                normal = { textColor = Artigo33UiTheme.Error }
             };
         }
 

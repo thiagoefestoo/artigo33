@@ -42,6 +42,14 @@ namespace Artigo33
 
         private void Awake()
         {
+            Artigo33UiTheme.ApplyCanvas(transform.root.gameObject);
+            Artigo33UiTheme.StylePanel(formPanel);
+            Artigo33UiTheme.StyleInput(emailInput);
+            Artigo33UiTheme.StyleInput(usernameInput);
+            Artigo33UiTheme.StyleInput(passwordInput);
+            Artigo33UiTheme.StyleButton(submitButton, primary: true);
+            Artigo33UiTheme.StyleButton(modeButton);
+            Artigo33UiTheme.StyleButton(passwordVisibilityButton);
             submitButton.onClick.AddListener(() => SubmitClicked?.Invoke());
             modeButton.onClick.AddListener(() => ModeClicked?.Invoke());
             passwordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);
@@ -87,9 +95,7 @@ namespace Artigo33
         public void SetStatus(string message, bool isError)
         {
             statusLabel.text = message ?? string.Empty;
-            statusLabel.color = isError
-                ? new Color32(255, 126, 118, 255)
-                : new Color32(127, 202, 255, 255);
+            statusLabel.color = isError ? Artigo33UiTheme.Error : Artigo33UiTheme.Positive;
             statusLabel.transform.parent.gameObject.SetActive(!string.IsNullOrWhiteSpace(message));
         }
 
