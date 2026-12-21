@@ -124,7 +124,9 @@ namespace Artigo33
             Artigo33UiTheme.StyleButton(submitButton, primary: true);
             Artigo33UiTheme.StyleButton(modeButton);
             Artigo33UiTheme.StyleButton(passwordVisibilityButton);
-            submitLabel.color = Artigo33UiTheme.Background;
+            // Keep the approved high-contrast white, bold CTA label over the orange button.
+            submitLabel.color = Artigo33UiTheme.Text;
+            submitLabel.fontStyle = FontStyles.Bold;
             modeLabel.color = Artigo33UiTheme.Text;
             passwordVisibilityLabel.color = Artigo33UiTheme.Text;
             var statement = brandPanel.GetComponentsInChildren<TMP_Text>(true)
@@ -134,6 +136,10 @@ namespace Artigo33
                 var rect = statement.rectTransform;
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, 130f);
                 statement.overflowMode = TextOverflowModes.Overflow;
+                // The legacy UGUI label used lineSpacing=3. TMP's line spacing is additive,
+                // so use paragraph spacing in font units to retain the original visual gap.
+                statement.paragraphSpacing = 230f;
+                statement.fontStyle = FontStyles.Bold;
             }
             ApplyMode();
         }

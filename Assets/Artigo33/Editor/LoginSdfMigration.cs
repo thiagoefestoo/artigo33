@@ -108,10 +108,27 @@ namespace Artigo33.EditorTools
                 throw new InvalidOperationException("Login canvas rendering mode or reference dimensions changed unexpectedly.");
             if (roots.SelectMany(root => root.GetComponentsInChildren<Text>(true)).Any())
                 throw new InvalidOperationException("Legacy UGUI Text remains in LoginScene.");
+            var underline = roots.SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                .Where(item => item.name == "Brand underline").Select(item => item.GetComponent<Image>())
+                .FirstOrDefault(image => image != null);
+            if (!underline || underline.raycastTarget || underline.rectTransform.sizeDelta.y < 3f ||
+                underline.rectTransform.sizeDelta.y > 5f ||
+                ColorUtility.ToHtmlStringRGB(underline.color) != "FF683B")
+                throw new InvalidOperationException("Brand underline must be a 4 px non-interactive UI Image in #FF683B.");
+            var statement = roots.SelectMany(root => root.GetComponentsInChildren<TMP_Text>(true))
+                .FirstOrDefault(label => label.name == "Brand statement");
+            if (!statement || statement.paragraphSpacing < 200f || statement.fontStyle != FontStyles.Bold)
+                throw new InvalidOperationException("Brand statement spacing or bold weight regressed.");
+            var submitLabel = serialized.FindProperty("submitLabel").objectReferenceValue as TMP_Text;
+            if (!submitLabel || submitLabel.fontStyle != FontStyles.Bold ||
+                ColorUtility.ToHtmlStringRGB(submitLabel.color) != "F4F4F0")
+                throw new InvalidOperationException("Submit label must remain bold and white.");
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
             if (!font) throw new InvalidOperationException("SDF atlas is missing.");
-            var missingGlyphs = new[] { 'A', 'ç', 'ã', 'Á', '•' }
-                .Where(character => !font.HasCharacter(character, true)).Select(character => $"U+{(int)character:X4}").ToArray();
+            var glyphs = new[] { 'A', (char)0x00E7, (char)0x00E3, (char)0x00C1, (char)0x00E9, (char)0x00ED, (char)0x00F3, (char)0x00FA, (char)0x2022, (char)0x00B7 }
+                .Select(character => (uint)character).ToHashSet();
+            var availableGlyphs = font.characterTable.Select(character => character.unicode).ToHashSet();
+            var missingGlyphs = glyphs.Except(availableGlyphs).Select(codePoint => $"U+{codePoint:X4}").ToArray();
             if (missingGlyphs.Length > 0)
                 throw new InvalidOperationException("SDF atlas is missing login glyphs: " + string.Join(",", missingGlyphs));
             var cameras = roots.SelectMany(root => root.GetComponentsInChildren<Camera>(true)).ToArray();
@@ -119,6 +136,40 @@ namespace Artigo33.EditorTools
                 throw new InvalidOperationException("Login camera renders through a texture or dynamic resolution.");
             Debug.Log($"Login SDF scene validated: display-independent Canvas Overlay; scale reference {scaler.referenceResolution}; " +
                 $"font atlas={font.atlasWidth}x{font.atlasHeight}; sampling={font.faceInfo.pointSize}; text components={roots.SelectMany(root => root.GetComponentsInChildren<TMP_Text>(true)).Count()}; cameras={cameras.Length}.");
+        }
+
+        [MenuItem("ARTIGO33/Build/Restore approved login details")]
+        public static void RestoreApprovedLoginDetails()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var roots = scene.GetRootGameObjects();
+            var underlineText = roots.SelectMany(root => root.GetComponentsInChildren<TMP_Text>(true))
+                .SingleOrDefault(label => label.name == "Brand underline");
+            if (!underlineText) throw new InvalidOperationException("The SDF underline text was not found uniquely.");
+            var rect = underlineText.rectTransform;
+            rect.sizeDelta = new Vector2(590f, 4f);
+            var target = underlineText.gameObject;
+            Undo.DestroyObjectImmediate(underlineText);
+            var image = Undo.AddComponent<Image>(target);
+            image.sprite = null;
+            image.type = Image.Type.Simple;
+            image.color = new Color(1f, 104f / 255f, 59f / 255f, 1f);
+            image.raycastTarget = false;
+
+            var statement = roots.SelectMany(root => root.GetComponentsInChildren<TMP_Text>(true))
+                .SingleOrDefault(label => label.name == "Brand statement");
+            if (!statement) throw new InvalidOperationException("The brand statement was not found uniquely.");
+            statement.paragraphSpacing = 230f;
+            statement.fontStyle = FontStyles.Bold;
+            var view = roots.SelectMany(root => root.GetComponentsInChildren<LoginSceneView>(true)).Single();
+            var serialized = new SerializedObject(view);
+            var submit = serialized.FindProperty("submitLabel").objectReferenceValue as TMP_Text;
+            if (!submit) throw new InvalidOperationException("The submit label binding is missing.");
+            submit.color = new Color(244f / 255f, 244f / 255f, 240f / 255f, 1f);
+            submit.fontStyle = FontStyles.Bold;
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save LoginScene.");
+            Debug.Log("Restored approved login underline, brand line spacing, and white bold submit label while retaining SDF text.");
         }
 
         private static TMP_InputField ConvertInput(Transform root, string objectName,

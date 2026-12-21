@@ -27,3 +27,13 @@ Data: 2026-12-21. Base: `ae88309`.
 ## Produção
 
 Nenhuma migration, banco, backend, Render, Neon ou catálogo oficial foi alterado. A correção é QA 1.0.27 e não constitui uma build Production. A publicação Stable continua dependente de resolver os bloqueios previamente documentados: validação da autenticação/allowlist, backup restaurável, compatibilidade das migrations e infraestrutura/chaves oficiais de distribuição.
+
+
+## Correção visual final — QA 1.0.30
+
+- Comparadas capturas sem redimensionamento da versão 1.0.27 (referência de layout), 1.0.29 (regressão SDF) e 1.0.30. Causa da linha em quadrados: o underline era texto repetido U+2501, ausente do atlas. Foi substituído por UnityEngine.UI.Image com #FF683B, largura original de 590 unidades e espessura de 4 unidades.
+- O texto institucional manteve a fonte Liberation Sans SDF, tamanho 24, peso bold e alinhamento central; o espaçamento de parágrafo foi ajustado para recuperar o afastamento original. O botão ENTRAR usa texto #F4F4F0 bold; a aplicação de tema em runtime que o escurecia foi removida.
+- A captura efetiva da 1.0.30 confirma visualmente linha sólida, espaçamento restaurado e CTA branco. Arquivos: Builds/LauncherStable/Test/VisualReview/login-before-1.0.27.png, login-after-sdf-before-final-1.0.29.png e login-after-final-1.0.30.png, todas 1920x1080 PNG.
+- Player.log da sessão QA: display e screen 1920x1080, FullScreenWindow, DPI 96, Canvas ScreenSpaceOverlay, scale 1, pixelPerfect true, sem RenderTexture nem dynamic resolution, URP scale 1, Direct3D12. Validação de Editor confirmou atlas SDF 1024x1024 e codepoints latinos/portugueses e pontuação efetivamente presentes na tabela do atlas.
+- QA 1.0.30 Windows x64 compilada (5 cenas; 208,499,621 bytes). Publisher QA assinou 297 arquivos. Verificador: assinatura RSA-PSS/SHA-256 válida, TLS local validado, HTTP Range 206. O catálogo está apenas na origem HTTPS local de teste; não foi publicado em produção. Launcher continua 1.1.2. Nenhum login foi feito.
+- A validação visual realizada foi em 1920x1080 no monitor disponível; 1600x900, 2560x1440 e 3840x2160 não foram executados nesta correção.

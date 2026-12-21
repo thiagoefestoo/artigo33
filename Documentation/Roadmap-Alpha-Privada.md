@@ -171,3 +171,9 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - A 1.0.27 foi reprovada pelo proprietário. A tela usava `UnityEngine.UI.Text`/`LegacyRuntime.ttf`; 27 textos e três entradas agora usam TMP SDF Liberation Sans, atlas 1024²/sampling 86. A validação estrutural do Editor passou, com Canvas Overlay pixel-perfect, campos/referências TMP e glifos verificados, sem RenderTexture ou dynamic resolution.
 - Adicionado log de resolução/DPI/Canvas/URP somente em Editor/Development Build para obter medições de runtime. O proprietário recusou que abríssemos/capturássemos o cliente QA neste turno; sem PNG comparativo ou leitura do log não se declara aprovação visual nem confirmação da resolução efetiva do framebuffer.
 - QA 1.0.29 compilada e no catálogo HTTPS local assinado (297 arquivos; RSA-PSS, TLS e Range 206 validados). A máquina informa 1600×900; FHD/QHD/4K não foram testados. Produção e bancos permanecem intactos.
+
+
+### Correção visual final do login — QA 1.0.30
+
+- Layout SDF comparado com 1.0.27: underline convertido de caracteres para UI Image, espaçamento institucional restaurado e ENTRAR branco/bold. Capturas PNG e medições runtime em Documentation/CorrecaoNitidezLogin.md e Builds/LauncherStable/Test/VisualReview/.
+- Build e catálogo assinado disponíveis somente no HTTPS QA local. Nenhuma alteração de banco, backend ou publicação oficial; QA não é Production.
