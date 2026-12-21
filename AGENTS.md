@@ -14,3 +14,12 @@
 - Não crie contas ou personagens para cada execução, não exclua fixtures existentes e não use contas do Neon oficial em testes locais. Justifique e obtenha autorização antes de criar outro fixture.
 - Mantenha perfis de cliente separados por instância durante testes simultâneos e confirme que cada sessão usa conta e personagem distintos.
 - Conta adicional de QA autorizada em 21/12/2026: reutilize `%TEMP%\Artigo33LauncherTestSecrets\qa-account-8.6.1.json` para testes de autenticação. Ela ainda não tem personagem; não crie um sem autorização explícita. Não crie outra conta em execuções futuras sem justificativa e autorização.
+
+## Ambientes e publicação
+
+- Development é para Unity Editor, backend local e banco PostgreSQL isolado ou uma branch Neon de desenvolvimento identificada e confirmada. Nunca permita que testes locais escrevam no Neon oficial. Antes de operações com dados, confirme o destino efetivo do processo e não confie apenas na URL do cliente.
+- Stable é o canal Windows x64 dos jogadores: backend público autorizado, Neon oficial, HTTPS/WSS e atualizações assinadas. Só configurações Release podem usar os endpoints Stable; builds de QA/Development não podem ser publicadas nesse canal.
+- O projeto Unity principal em `Assets/` é a fonte oficial de código, cenas e interfaces. Builds/clones servem apenas como artefatos derivados de teste ou publicação.
+- Construção de ruas, casas, prédios e demais partes da cidade é manual pelo proprietário usando ProBuilder. Não gerar a cidade automaticamente nem editar os 18 agrupamentos sem solicitação.
+- Atualizações Stable são preparadas pelo Publisher e consumidas pelo Launcher. Preserve hashes SHA-256, assinatura RSA-PSS/SHA-256, HTTPS e a publicação atômica do índice; nunca distribuir chaves privadas.
+- O acesso privado da Alpha deve ser ativado por configuração segura no backend e incluir somente convidados. Nunca colocar listas privadas ou credenciais no Git, cliente ou chat.

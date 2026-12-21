@@ -8,13 +8,16 @@ Atualizado em 21/12/2026. A Alpha online continua bloqueada até os itens de seg
 - O Plane antes criado durante `HUDController.SpawnLocalPlayer()` agora é persistente na `WorldScene`, em `(0,0,0)`, escala `(12,1,12)`, com MeshRenderer e MeshCollider. A criação runtime foi removida para impedir duplicação.
 - Unity 6.6 recompilou os scripts sem erro reportado. A WorldScene está aberta, fora do Play Mode, enquadrada na Scene View.
 - `GET https://artigo33.onrender.com/health` respondeu `ok`; esse endpoint consulta conexão e acesso básico à tabela de usuários.
+- O backend tem agora `ALPHA_PRIVATE_MODE` e `ALPHA_ALLOWED_EMAILS`. Com modo privado ligado, só e-mails convidados podem registrar ou autenticar; modo ligado sem allowlist impede a inicialização. A configuração ainda não foi ativada no Render.
+- Build do backend e suíte PGlite passaram: 39 aprovados, 0 reprovados, 1 ignorado (teste que exige PostgreSQL descartável nativo).
+- Uma tentativa WSS sem credenciais expirou em 12 s; WSS permanece sem confirmação. Não foi criada sessão, nem transmitido dado de usuário.
 
 ## Bloqueadores da Alpha privada
 
 1. Rotacionar a credencial PostgreSQL anteriormente exposta no Neon e atualizar `DATABASE_URL`/`DIRECT_URL` no Render. O proprietário precisa acessar o painel; não repetir o valor da credencial.
 2. Confirmar a identidade da branch apontada pelo `Backend/.env` e o estado da migração `20261220000900_urban_profile`. A chave de gestão Neon disponível falhou autenticação; nenhum dado foi alterado.
 3. Fazer backup do banco oficial, testar a restauração isolada e validar as migrações antes de qualquer deploy.
-4. Restringir cadastro/entrada aos convidados da Alpha. Hoje `/auth/register` é público e possui rate limit, sem allowlist ou convite.
+4. Configurar `ALPHA_PRIVATE_MODE=true` e uma lista restrita de `ALPHA_ALLOWED_EMAILS` no Render, incluindo apenas convidados aprovados. Confirmar a recusa de cadastro e login de endereços fora da lista antes de convidar jogadores.
 5. Validar com dois clientes reais movimento, rotação, desconexão, reconexão e persistência. Presença recíproca anterior não prova sincronização de movimento.
 6. Preparar distribuição Stable segura: origem HTTPS permanente, chaves RSA de produção, assinatura Authenticode e validação de atualização/rollback em catálogo da Alpha.
 
@@ -22,4 +25,13 @@ Atualizado em 21/12/2026. A Alpha online continua bloqueada até os itens de seg
 
 - Docker e o teste PostgreSQL nativo ignorado permanecem pendentes. Docker é necessário para validar deploy reprodutível se Render usar o Dockerfile; o health atual não revela o método de build.
 - Inno Setup não está instalado. Um Launcher portátil assinado pode servir em uma entrega privada controlada, mas o instalador tradicional continua pendente.
+- Development e Stable compartilham o código Unity, mas o Development local não está efetivamente isolado enquanto o seu `Backend/.env` apontar para um Neon remoto sem branch identificada. Não usar o processo atual para testes de escrita até o destino ser esclarecido e um banco isolado estar disponível.
+
+## Distribuição de arquivos recomendada
+
+Cloudflare R2 é compatível com o fluxo do Publisher/Launcher: objeto estático HTTPS, blobs por SHA-256, manifesto/índice assinado e GET por faixa para retomar downloads. Use bucket privado durante preparação; depois conecte um domínio próprio e exponha somente leitura pública. Evite `r2.dev` para produção, pois é URL de desenvolvimento e sofre rate limit. O Launcher atual não envia token de acesso ao host; portanto, links de distribuição serão acessíveis a qualquer pessoa que os obtenha. Allowlist do backend protege contas/jogabilidade, não downloads. Para proteger os próprios arquivos da Alpha, será necessária autenticação de downloads no Launcher ou entrega manual controlada.
+
+Preço R2 Standard em 21/12/2026: 10 GB-mês, 1 milhão de operações Class A e 10 milhões Class B grátis por mês; egress direto é gratuito. Acima da franquia: $0,015/GB-mês, $4,50/milhão Class A e $0,36/milhão Class B. Nova assinatura pay-as-you-go iniciada a partir de 01/01/2027 terá armazenamento a $0,0185/GB-mês. Não inclui eventual custo de domínio. Nenhum serviço foi contratado.
+
+Procedimento após autorizações: (1) proprietário confirma domínio e configura bucket/domínio HTTPS/TLS; (2) Publisher recebe credencial de escrita limitada ao bucket em armazenamento local seguro e envia blobs imutáveis e manifesto assinado; (3) valida downloads e HTTP Range pelo domínio HTTPS; (4) publica `stable/game.json` atomicamente por último; (5) Launcher verifica assinatura e hashes; (6) rollback aponta para índice/versão anterior sem remover blobs históricos.
 - Não publicar no Render, alterar o Neon, aplicar migrações, distribuir o Launcher ou realizar push sem autorização final específica.

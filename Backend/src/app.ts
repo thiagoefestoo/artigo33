@@ -20,6 +20,7 @@ import { ProfileModule } from './profile';
 import { ProgressionModule } from './progression';
 import { neonUrls } from './neon-config';
 import { OperationsModule } from './operations';
+import { AlphaAccess } from './alpha-access';
 
 @Controller('health')
 @SkipThrottle()
@@ -92,6 +93,8 @@ class ApiErrors implements ExceptionFilter {
 class AppModule {}
 
 export async function createApp() {
+  // Fail closed if private Alpha mode is enabled without a valid invitation allowlist.
+  new AlphaAccess(process.env);
   if (process.env.NODE_ENV === 'production') neonUrls();
   const { DATABASE_URL, DIRECT_URL, JWT_SECRET, JWT_REFRESH_SECRET } = process.env;
   if (!DATABASE_URL || !DIRECT_URL || !JWT_SECRET || !JWT_REFRESH_SECRET ||

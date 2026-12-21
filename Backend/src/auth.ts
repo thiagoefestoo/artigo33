@@ -8,6 +8,7 @@ import { Throttle } from '@nestjs/throttler';
 import { IsEmail, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { Prisma } from '@prisma/client';
+import { AlphaAccess } from './alpha-access';
 import { Accounts, AccountsModule } from './accounts';
 import { Database } from './database';
 import { digest, emailKey, hashPassword, PasswordRecovery, verifyPassword } from './passwords';
@@ -33,10 +34,12 @@ const invalidSession = () => new UnauthorizedException('Sessão inválida ou exp
 export class Auth {
   readonly revoked = new Subject<string>();
   private readonly dummyHash = hashPassword(randomUUID());
+  private readonly alpha = new AlphaAccess();
 
   constructor(private readonly db: Database, private readonly jwt: JwtService, private readonly accounts: Accounts) {}
 
   async register(input: RegisterInput) {
+    this.alpha.assertRegistrationAllowed(input.email);
     const passwordHash = await hashPassword(input.password);
     try {
       return await this.db.$transaction(async tx => {
@@ -55,6 +58,10 @@ export class Auth {
   }
 
   async login(input: LoginInput) {
+    if (!this.alpha.isAllowed(input.email)) {
+      await verifyPassword(await this.dummyHash, input.password);
+      throw new UnauthorizedException('Credenciais invÃ¡lidas.');
+    }
     const user = await this.db.user.findUnique({ where: { email: emailKey(input.email) } });
     const matches = await verifyPassword(user?.passwordHash ?? await this.dummyHash, input.password);
     if (!matches || user?.status !== 'ACTIVE') throw new UnauthorizedException('Credenciais inválidas.');
