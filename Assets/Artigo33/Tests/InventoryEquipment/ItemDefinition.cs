@@ -113,7 +113,7 @@ namespace Artigo33.Tests.InventoryEquipment
             definitionVersion = Mathf.Max(1, version);
             if (!string.IsNullOrWhiteSpace(iconResource)) iconKey = iconResource;
             if (!string.IsNullOrWhiteSpace(prefabResource)) prefabKey = prefabResource;
-            if (!icon && !string.IsNullOrWhiteSpace(iconResource)) icon = Resources.Load<Sprite>("InventoryIcons/" + iconResource);
+            if (!icon && !string.IsNullOrWhiteSpace(iconResource)) icon = Resources.Load<Sprite>(Artigo33UiTheme.ItemIconResourcePath + iconResource);
             if (!prefab && !string.IsNullOrWhiteSpace(prefabResource)) prefab = Resources.Load<GameObject>("InventoryModels/" + prefabResource);
         }
 

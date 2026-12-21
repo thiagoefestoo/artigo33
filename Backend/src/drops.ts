@@ -30,8 +30,8 @@ export class DropsService {
   async refresh() {
     const now = new Date();
     await this.db.worldDrop.updateMany({ where:{state:'ACTIVE',expiresAt:{lte:now}}, data:{state:'EXPIRED'} });
-    const rows = await this.db.worldDrop.findMany({ where:{state:'ACTIVE',expiresAt:{gt:now}}, include:{item:{select:{code:true,name:true,iconKey:true,prefabKey:true}}} });
-    this.world.updateDrops(rows.map(row=>({id:row.id,itemCode:row.item.code,itemName:row.item.name,iconKey:row.item.iconKey,prefabKey:row.item.prefabKey,quantity:row.quantity,x:row.x,y:row.y,z:row.z,expiresAt:row.expiresAt.toISOString()})));
+    const rows = await this.db.worldDrop.findMany({ where:{state:'ACTIVE',expiresAt:{gt:now}}, include:{item:{select:{code:true,name:true,category:true,iconKey:true,prefabKey:true}}} });
+    this.world.updateDrops(rows.map(row=>({id:row.id,itemCode:row.item.code,itemName:row.item.name,category:row.item.category,iconKey:row.item.iconKey,prefabKey:row.item.prefabKey,quantity:row.quantity,x:row.x,y:row.y,z:row.z,expiresAt:row.expiresAt.toISOString()})));
   }
 
   async syncWorldLoadout(characterId:string) {

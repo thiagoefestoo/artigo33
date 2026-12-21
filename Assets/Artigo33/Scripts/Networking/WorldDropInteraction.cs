@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Artigo33.Combat;
 using Artigo33.Tests.InventoryEquipment;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,15 +14,24 @@ namespace Artigo33
         readonly Dictionary<string, GameObject> visuals = new();
         readonly List<string> stale = new();
         WorldPresence world;
+        PlayerController movement;
+        PlayerCameraController cameraController;
+        LocalPistol pistol;
+        PhoneInventoryTest phone;
         bool open, busy;
         string message;
         WorldPresence.WorldDropData nearest;
         internal bool IsOpen => open;
         internal bool HasNearby => FindNearest() != null;
 
-        internal void Bind(WorldPresence presence)
+        internal void Bind(WorldPresence presence, PlayerController owner, PlayerCameraController camera,
+            LocalPistol weapon, PhoneInventoryTest handset)
         {
             world = presence;
+            movement = owner;
+            cameraController = camera;
+            pistol = weapon;
+            phone = handset;
             if (world) world.DropsChanged += RefreshVisuals;
             RefreshVisuals();
         }
@@ -47,6 +57,11 @@ namespace Artigo33
             open = true;
             message = null;
             GameplayInput.SetWorldInteractionOpen(true);
+            movement?.SetInputSuspended(true);
+            if (phone) phone.MenuBlocked = true;
+            if (pistol) pistol.MenuOpen = true;
+            if (cameraController) cameraController.SetMenuOpen(true);
+            else { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
             return true;
         }
 
@@ -56,49 +71,135 @@ namespace Artigo33
             open = false;
             busy = false;
             GameplayInput.SetWorldInteractionOpen(false);
+            movement?.SetInputSuspended(false);
+            if (phone) phone.MenuBlocked = false;
+            if (pistol) pistol.MenuOpen = false;
+            if (cameraController) cameraController.SetMenuOpen(false);
+            else { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         }
 
         void Update()
         {
+            if (!Application.isFocused && open) { Close(); return; }
             if (!open) nearest = FindNearest();
-            if (open && !Application.isFocused) Close();
+            else if (world && world.HasWorldSnapshot && CountNearby() == 0) Close();
         }
 
         void OnGUI()
         {
-            if (!open)
+            using (Artigo33WorldUi.Begin())
             {
-                if (nearest == null) return;
-                var camera = Camera.main;
-                if (!camera) return;
-                var screen = camera.WorldToScreenPoint(nearest.Position + Vector3.up * .45f);
-                if (screen.z <= 0) return;
-                var rect = new Rect(screen.x - 125, Screen.height - screen.y - 52, 250, 48);
-                GUI.Box(rect, nearest.itemName + "  × " + nearest.quantity + "\n[E] Recolher item");
-                return;
-            }
-            float width = Mathf.Min(520, Screen.width - 32), height = Mathf.Min(340, Screen.height - 32);
-            var panel = new Rect((Screen.width-width)*.5f, (Screen.height-height)*.5f, width, height);
-            GUI.Box(panel, "Itens próximos");
-            GUILayout.BeginArea(new Rect(panel.x+16, panel.y+36, panel.width-32, panel.height-50));
-            if (!string.IsNullOrEmpty(message)) GUILayout.Label(message);
-            bool any = false;
-            foreach (var drop in world.Drops)
-            {
-                if (drop == null || drop.quantity < 1 || Vector2.Distance(new Vector2(transform.position.x,transform.position.z),new Vector2(drop.x,drop.z)) > 4f) continue;
-                any = true;
-                GUILayout.BeginHorizontal("box");
-                GUILayout.Label(drop.itemName + "  × " + drop.quantity, GUILayout.ExpandWidth(true));
-                GUI.enabled = !busy;
-                if (GUILayout.Button("Recolher 1", GUILayout.Width(100))) _ = Claim(drop, 1);
-                if (GUILayout.Button("Todos", GUILayout.Width(80))) _ = Claim(drop, drop.quantity);
-                GUI.enabled = true;
+                if (!open)
+                {
+                    if (nearest == null || phone && phone.OwnsInput || GameplayInput.Blocked) return;
+                    var camera = Camera.main;
+                    if (!camera) return;
+                    var screen = camera.WorldToScreenPoint(nearest.Position + Vector3.up * .45f);
+                    if (screen.z <= 0) return;
+                    float scale = Mathf.Clamp(Screen.height / 900f, .72f, 1.15f);
+                    var rect = new Rect(screen.x - 150f * scale, Screen.height - screen.y - 37f * scale,
+                        300f * scale, 62f * scale);
+                    Artigo33WorldUi.DrawPrompt(rect, "E", nearest.itemName + " × " + nearest.quantity, "Recolher item");
+                    return;
+                }
+
+                float scaleUi = Mathf.Clamp(Screen.height / 900f, .72f, 1.12f);
+                float width = Mathf.Min(700f * scaleUi, Screen.width - 24f);
+                float height = Mathf.Min(610f * scaleUi, Screen.height - 24f);
+                var panel = new Rect((Screen.width - width) * .5f, (Screen.height - height) * .5f, width, height);
+                var dim = new Color(Artigo33UiTheme.Background.r, Artigo33UiTheme.Background.g,
+                    Artigo33UiTheme.Background.b, .62f);
+                Artigo33WorldUi.DrawOverlay(dim);
+                GUI.Box(panel, GUIContent.none, Artigo33WorldUi.Panel);
+                GUILayout.BeginArea(new Rect(panel.x + 22f * scaleUi, panel.y + 18f * scaleUi,
+                    panel.width - 44f * scaleUi, panel.height - 36f * scaleUi));
+                GUILayout.Label("ITENS PRÓXIMOS", Artigo33WorldUi.Title, GUILayout.Height(38f * scaleUi));
+                GUILayout.Label("Itens confirmados pelo servidor ao alcance de recolhimento.",
+                    GUI.skin.label, GUILayout.MinHeight(24f * scaleUi));
+                if (!string.IsNullOrEmpty(message))
+                    Artigo33WorldUi.DrawStatus(new Rect(panel.x + 22f * scaleUi, panel.y + 81f * scaleUi,
+                        panel.width - 44f * scaleUi, 42f * scaleUi), message, message.StartsWith("Falha", StringComparison.Ordinal));
+
+                float statusHeight = string.IsNullOrEmpty(message) ? 0 : 50f * scaleUi;
+                float listHeight = Mathf.Max(100f * scaleUi, panel.height - (177f * scaleUi) - statusHeight);
+                scroll = GUILayout.BeginScrollView(scroll, false, true,
+                    GUILayout.Height(listHeight), GUILayout.ExpandWidth(true));
+                var drops = world && world.Drops != null ? world.Drops : Array.Empty<WorldPresence.WorldDropData>();
+                int shown = 0;
+                foreach (var drop in drops)
+                {
+                    if (drop == null || drop.quantity < 1 ||
+                        Vector2.Distance(new Vector2(transform.position.x, transform.position.z), new Vector2(drop.x, drop.z)) > 4f) continue;
+                    shown++;
+                    GUILayout.BeginVertical(Artigo33WorldUi.Card, GUILayout.ExpandWidth(true));
+                    GUILayout.BeginHorizontal();
+                    DrawBadge(drop, scaleUi);
+                    GUILayout.BeginVertical(GUILayout.ExpandWidth(true));
+                    GUILayout.Label(drop.itemName, Artigo33WorldUi.Title);
+                    GUILayout.Label(FormatCategory(drop.category) + "  ·  Disponível: " + drop.quantity,
+                        GUI.skin.label, GUILayout.MinHeight(20f * scaleUi));
+                    GUILayout.EndVertical();
+                    GUILayout.EndHorizontal();
+                    GUILayout.Space(8f * scaleUi);
+                    GUILayout.BeginHorizontal();
+                    GUILayout.FlexibleSpace();
+                    if (Artigo33WorldUi.Button(busy ? "Processando…" : "Recolher 1", false, false, !busy,
+                            GUILayout.Width(145f * scaleUi))) _ = Claim(drop, 1);
+                    GUILayout.Space(8f * scaleUi);
+                    if (Artigo33WorldUi.Button("Recolher todos", true, false, !busy,
+                            GUILayout.Width(160f * scaleUi))) _ = Claim(drop, drop.quantity);
+                    GUILayout.EndHorizontal();
+                    GUILayout.EndVertical();
+                    GUILayout.Space(8f * scaleUi);
+                }
+                GUILayout.EndScrollView();
+                if (shown == 0) Artigo33WorldUi.DrawStatus(new Rect(panel.x + 22f * scaleUi,
+                    panel.y + panel.height - 112f * scaleUi, panel.width - 44f * scaleUi, 34f * scaleUi),
+                    "Os itens próximos foram recolhidos por outro jogador.");
+                GUILayout.FlexibleSpace();
+                GUILayout.BeginHorizontal();
+                GUILayout.FlexibleSpace();
+                if (Artigo33WorldUi.Button("Fechar", false, false, !busy, GUILayout.Width(150f * scaleUi))) Close();
                 GUILayout.EndHorizontal();
+                GUILayout.EndArea();
             }
-            if (!any) GUILayout.Label("Nenhum item disponível ao alcance.");
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Cancelar", GUILayout.Height(34))) Close();
-            GUILayout.EndArea();
+        }
+
+        Vector2 scroll;
+        int CountNearby()
+        {
+            if (!world || world.Drops == null) return 0;
+            int count = 0;
+            foreach (var drop in world.Drops)
+                if (drop != null && drop.quantity > 0 && Vector2.Distance(new Vector2(transform.position.x, transform.position.z), new Vector2(drop.x, drop.z)) <= 4f) count++;
+            return count;
+        }
+
+        static string FormatCategory(string category) => string.IsNullOrWhiteSpace(category)
+            ? "Item" : char.ToUpperInvariant(category[0]) + category.Substring(1);
+
+        static string CategoryGlyph(string category) => (category ?? string.Empty).ToLowerInvariant() switch
+        {
+            "drink" or "beverage" => "ÁG",
+            "food" => "AL",
+            "backpack" or "equipment" => "EQ",
+            "clothing" or "clothes" => "VE",
+            "material" => "MT",
+            _ => "◆"
+        };
+
+        static void DrawBadge(WorldPresence.WorldDropData drop, float scale)
+        {
+            var rect = GUILayoutUtility.GetRect(44f * scale, 44f * scale,
+                GUILayout.Width(44f * scale), GUILayout.Height(44f * scale));
+            GUI.Box(rect, GUIContent.none, Artigo33WorldUi.Key);
+            var icon = string.IsNullOrWhiteSpace(drop.iconKey)
+                ? null : Resources.Load<Sprite>(Artigo33UiTheme.ItemIconResourcePath + drop.iconKey);
+            if (icon && icon.texture)
+                GUI.DrawTexture(new Rect(rect.x + 5f * scale, rect.y + 5f * scale,
+                    rect.width - 10f * scale, rect.height - 10f * scale), icon.texture, ScaleMode.ScaleToFit, true);
+            else
+                GUI.Label(rect, CategoryGlyph(drop.category), Artigo33WorldUi.Key);
         }
 
         async Task Claim(WorldPresence.WorldDropData drop, int quantity)

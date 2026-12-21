@@ -17,7 +17,7 @@ type Lighting = {
   exits:Map<string,{lease:string; at:number}>;
 };
 type Position = { x:number; z:number };
-export type PublicWorldDrop = { id:string; itemCode:string; itemName:string; iconKey:string|null; prefabKey:string|null; quantity:number; x:number; y:number; z:number; expiresAt:string };
+export type PublicWorldDrop = { id:string; itemCode:string; itemName:string; category:string; iconKey:string|null; prefabKey:string|null; quantity:number; x:number; y:number; z:number; expiresAt:string };
 type Seat = { vehicle:string; seat:string; lease:string; until:number };
 type Identity = Awaited<ReturnType<Auth['worldIdentity']>>;
 const step = 50;

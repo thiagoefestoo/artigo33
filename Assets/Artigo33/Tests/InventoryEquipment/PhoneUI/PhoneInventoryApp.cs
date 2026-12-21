@@ -13,6 +13,7 @@ namespace Artigo33.Tests.InventoryEquipment
         readonly InventoryController inventory;
         readonly EquipmentController equipment;
         readonly List<InventoryEntry> entries = new();
+        readonly List<RectTransform> pendingCardLayouts = new();
         readonly Stack<Section> history = new();
         Section section;
         Transform page;
@@ -21,6 +22,7 @@ namespace Artigo33.Tests.InventoryEquipment
         ItemDefinition noticeItem;
         ItemDefinition pendingDrop;
         int dropQuantity = 1;
+        bool dropBusy;
 
         internal PhoneInventoryApp(InventoryController inventory, EquipmentController equipment)
         {
@@ -74,6 +76,7 @@ namespace Artigo33.Tests.InventoryEquipment
 
         void Refresh()
         {
+            pendingCardLayouts.Clear();
             if (content)
             {
                 content.gameObject.SetActive(false);
@@ -98,13 +101,15 @@ namespace Artigo33.Tests.InventoryEquipment
 
             if (!string.IsNullOrWhiteSpace(notice))
             {
-                var toast = Panel(content, "Resultado da operação", 0, 259, 372, 40, 12, Hex(0x303655));
+                var toast = Panel(content, "Resultado da operação", 0, 263, 372, 54, 12, Hex(0x303655));
                 if (noticeItem) DrawNoticeIcon(toast, noticeItem);
-                var text = Label(toast, notice, noticeItem ? -12 : 0, 20, noticeItem ? 300 : 340, 14,
+                var text = Label(toast, notice, noticeItem ? 20 : 0, 27, noticeItem ? 282 : 340, 14,
                     notice.StartsWith("O servidor", System.StringComparison.Ordinal)
                         ? Hex(0xff9b91) : Hex(0x91dfaa), TextAlignmentOptions.Left, true);
-                text.textWrappingMode = TextWrappingModes.NoWrap;
+                text.textWrappingMode = TextWrappingModes.Normal;
                 text.overflowMode = TextOverflowModes.Truncate;
+                text.maxVisibleLines = 2;
+                text.rectTransform.sizeDelta = new Vector2(text.rectTransform.sizeDelta.x, 42f);
             }
 
             if (pendingDrop)
@@ -123,7 +128,7 @@ namespace Artigo33.Tests.InventoryEquipment
             }
 
             bool hasNotice = !string.IsNullOrWhiteSpace(notice);
-            float listTop = hasNotice ? 309f : 259f;
+            float listTop = hasNotice ? 326f : 259f;
             float listHeight = 780f - listTop;
             var viewport = Rect(content, "Lista rolável", 0, listTop + listHeight * .5f, 390, listHeight);
             viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
@@ -167,6 +172,7 @@ namespace Artigo33.Tests.InventoryEquipment
             if (section == Section.Equipment)
             {
                 BuildEquipment(list.transform, entries);
+                ResolveCardLayouts();
                 return;
             }
             if (filtered.Count == 0)
@@ -175,6 +181,7 @@ namespace Artigo33.Tests.InventoryEquipment
                 return;
             }
             foreach (var entry in filtered) BuildItemCard(list.transform, entry);
+            ResolveCardLayouts();
         }
 
         void BuildItemCard(Transform parent, InventoryEntry entry)
@@ -219,30 +226,43 @@ namespace Artigo33.Tests.InventoryEquipment
                         else if (inventory.SetStored(item, false)) { SetNotice(item, "Item retirado."); Select(Section.Available); }
                     });
             }
+            FinalizeCard(card);
         }
 
         void BuildDropConfirmation()
         {
-            var panel = Panel(content, "Confirmar drop", 0, 468, 350, 278, 22, Hex(0x25262c), Hex(0x1b1c21));
-            Label(panel, "Soltar item", 0, 34, 300, 21, Hex(0xf4f4f0), TextAlignmentOptions.Center, true);
-            Label(panel, pendingDrop.DisplayName, 0, 78, 300, 17, Hex(0xabb0bc), TextAlignmentOptions.Center);
-            Label(panel, "Quantidade: " + dropQuantity, 0, 122, 280, 17, Hex(0xf4f4f0), TextAlignmentOptions.Center, true);
+            var panel = Panel(content, "Confirmar drop", 0, 457, 366, 302, 22, Hex(0x25262c), Hex(0x1b1c21));
+            Label(panel, "Soltar item", 0, 34, 318, 21, Hex(0xf4f4f0), TextAlignmentOptions.Center, true);
+            var itemName = Label(panel, pendingDrop.DisplayName, 0, 80, 318, 17, Hex(0xabb0bc), TextAlignmentOptions.Center);
+            itemName.textWrappingMode = TextWrappingModes.Normal;
+            itemName.maxVisibleLines = 2;
+            itemName.rectTransform.sizeDelta = new Vector2(itemName.rectTransform.sizeDelta.x, 40f);
+            Label(panel, "Quantidade: " + dropQuantity, 0, 127, 300, 17, Hex(0xf4f4f0), TextAlignmentOptions.Center, true);
             var adjust = CreateActionRow(panel);
-            PositionActionRow(adjust, 0, 158);
-            AddAction(adjust, "−", Hex(0x444d74), () => { dropQuantity = Mathf.Max(1, dropQuantity - 1); Refresh(); });
-            AddAction(adjust, "+", Hex(0x444d74), () => { dropQuantity = Mathf.Min(inventory.Available(pendingDrop), dropQuantity + 1); Refresh(); });
+            PositionActionRow(adjust, 0, 169);
+            AddAction(adjust, "−", Hex(0x444d74), () => { if (!dropBusy) { dropQuantity = Mathf.Max(1, dropQuantity - 1); Refresh(); } });
+            AddAction(adjust, "+", Hex(0x444d74), () => { if (!dropBusy) { dropQuantity = Mathf.Min(inventory.Available(pendingDrop), dropQuantity + 1); Refresh(); } });
             var actions = CreateActionRow(panel);
-            PositionActionRow(actions, 0, 214);
-            AddAction(actions, "Confirmar", Hex(0xa34a3d), () => _ = ConfirmDrop());
-            AddAction(actions, "Cancelar", Hex(0x444d74), () => { pendingDrop = null; Refresh(); });
+            PositionActionRow(actions, 0, 229);
+            AddAction(actions, dropBusy ? "Enviando…" : "Confirmar", Hex(0xa34a3d), () => { if (!dropBusy) _ = ConfirmDrop(); });
+            AddAction(actions, "Cancelar", Hex(0x444d74), () => { if (!dropBusy) { pendingDrop = null; Refresh(); } });
         }
 
         async System.Threading.Tasks.Task ConfirmDrop()
         {
             var item = pendingDrop;
-            if (!item || !inventory.Online) return;
-            bool accepted = await inventory.Online.Drop(item, dropQuantity);
-            if (item) SetNotice(item, accepted ? item.DisplayName + " solto no mundo." : "O servidor recusou o descarte.");
+            if (!item || !inventory.Online || dropBusy) return;
+            dropBusy = true;
+            Refresh();
+            string result;
+            try
+            {
+                bool accepted = await inventory.Online.Drop(item, dropQuantity);
+                result = accepted ? item.DisplayName + " solto no mundo." : "O servidor recusou o descarte.";
+            }
+            catch (System.Exception error) { result = "Falha ao soltar: " + error.GetType().Name; }
+            finally { dropBusy = false; }
+            if (item) SetNotice(item, result);
             pendingDrop = null;
             Refresh();
         }
@@ -261,6 +281,7 @@ namespace Artigo33.Tests.InventoryEquipment
                     if (inventory.Online) _ = Change("unequip", slot, Section.Equipment);
                     else if (equipment.Unequip()) { SetNotice(slot, "Equipamento desequipado."); Refresh(); }
                 });
+                FinalizeCard(card);
                 return;
             }
 
@@ -280,6 +301,7 @@ namespace Artigo33.Tests.InventoryEquipment
                 if (inventory.Online) _ = Change("equip", candidate.Item, Section.Equipment);
                 else if (equipment.Equip(candidate.Item)) { SetNotice(candidate.Item, "Item equipado."); Refresh(); }
             });
+            FinalizeCard(available);
         }
 
         static RectTransform CreateCard(Transform parent, string objectName)
@@ -297,6 +319,10 @@ namespace Artigo33.Tests.InventoryEquipment
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
+            var size = card.gameObject.AddComponent<LayoutElement>();
+            size.minHeight = 100;
+            size.preferredHeight = -1;
+            size.flexibleHeight = 0;
             return card;
         }
 
@@ -311,6 +337,9 @@ namespace Artigo33.Tests.InventoryEquipment
             row.childControlHeight = true;
             row.childForceExpandWidth = false;
             row.childForceExpandHeight = false;
+            var rowSize = rowObject.AddComponent<LayoutElement>();
+            rowSize.minHeight = 64;
+            rowSize.preferredHeight = -1;
 
             var icon = Panel(rowObject.transform, "Ícone", 0, 0, 64, 64, 14, Hex(0x444d74));
             var iconLayout = icon.gameObject.AddComponent<LayoutElement>();
@@ -330,11 +359,11 @@ namespace Artigo33.Tests.InventoryEquipment
             var flexible = detailsObject.AddComponent<LayoutElement>();
             flexible.flexibleWidth = 1;
 
-            AddListLabel(detailsObject.transform, item ? item.DisplayName : "Item", 17, Color.white, 23, true, 2);
-            AddListLabel(detailsObject.transform, item ? item.Description : "", 14, Hex(0xc3c9df), 20, false, 4);
+            AddListLabel(detailsObject.transform, item ? item.DisplayName : "Item", 17, Color.white, 23, true, 3);
+            AddListLabel(detailsObject.transform, item ? item.Description : "", 14, Hex(0xc3c9df), 20, false, 5);
             string category = item ? item.CategoryLabel : "Item";
             AddListLabel(detailsObject.transform, $"{category}  ·  Quantidade {Mathf.Max(0, quantity)}  ·  {state}",
-                13, Hex(0xb0b6d4), 19, false, 2);
+                13, Hex(0xb0b6d4), 19, false, 3);
         }
 
         static void DrawIcon(Transform parent, ItemDefinition item)
@@ -379,6 +408,7 @@ namespace Artigo33.Tests.InventoryEquipment
             row.anchorMin = row.anchorMax = new Vector2(.5f, 1);
             row.pivot = new Vector2(.5f, 1);
             row.anchoredPosition = new Vector2(x, -y);
+            row.sizeDelta = new Vector2(Mathf.Min(320f, row.parent.GetComponent<RectTransform>().rect.width - 24f), 46f);
         }
 
         static void AddAction(Transform parent, string label, Color tint, System.Action action)
@@ -407,6 +437,34 @@ namespace Artigo33.Tests.InventoryEquipment
             element.minHeight = minimumHeight;
             element.flexibleWidth = 1;
             return label;
+        }
+
+        void FinalizeCard(RectTransform card)
+        {
+            var element = card.GetComponent<LayoutElement>();
+            if (!element) element = card.gameObject.AddComponent<LayoutElement>();
+            element.minHeight = 100;
+            element.preferredHeight = -1;
+            element.flexibleHeight = 0;
+            pendingCardLayouts.Add(card);
+        }
+
+        void ResolveCardLayouts()
+        {
+            // Resolve once after the full list is built so every item measures against its final width.
+            Canvas.ForceUpdateCanvases();
+            foreach (var card in pendingCardLayouts)
+            {
+                if (!card) continue;
+                LayoutRebuilder.ForceRebuildLayoutImmediate(card);
+                var element = card.GetComponent<LayoutElement>();
+                float preferred = LayoutUtility.GetPreferredHeight(card);
+                if (float.IsNaN(preferred) || float.IsInfinity(preferred)) preferred = 0;
+                element.minHeight = element.preferredHeight = Mathf.Max(116f, preferred);
+                LayoutRebuilder.MarkLayoutForRebuild(card);
+            }
+            Canvas.ForceUpdateCanvases();
+            pendingCardLayouts.Clear();
         }
 
         void SetNotice(ItemDefinition item, string text)

@@ -23,7 +23,7 @@ namespace Artigo33
         }
 
         [Serializable] sealed class Frame { public State[] players; public Lighting[] lights; public WorldDropData[] drops; public RollResult roll = null; }
-        [Serializable] public sealed class WorldDropData { public string id,itemCode,itemName,iconKey,prefabKey,expiresAt; public int quantity; public float x,y,z; public Vector3 Position => new(x,y,z); }
+        [Serializable] public sealed class WorldDropData { public string id,itemCode,itemName,category,iconKey,prefabKey,expiresAt; public int quantity; public float x,y,z; public Vector3 Position => new(x,y,z); }
         [Serializable] sealed class ClaimInput { public string requestId; public int quantity; }
         [Serializable] sealed class ClaimResult { public bool accepted; public int quantity; }
         [Serializable] sealed class RollInput { public string requestId; public int count, faces, modifier; }
@@ -486,7 +486,12 @@ namespace Artigo33
         void OnGUI()
         {
             if (ready && view) view.DrawNameTags(transform);
-            else GUI.Label(new Rect(12, Screen.height - 42, 450, 30), status);
+            else if (!string.IsNullOrEmpty(status))
+            {
+                using (Artigo33WorldUi.Begin())
+                    Artigo33WorldUi.DrawStatus(new Rect(14, Screen.height - 54, Mathf.Min(460, Screen.width - 28), 38), status,
+                        status.IndexOf("falh", StringComparison.OrdinalIgnoreCase) >= 0);
+            }
         }
 
         void ResetSession()

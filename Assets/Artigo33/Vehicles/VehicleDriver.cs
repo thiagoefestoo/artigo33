@@ -52,8 +52,14 @@ namespace Artigo33
         void OnGUI()
         {
             if (!near || active || equipment.MenuOpen) return;
-            GUI.Box(new Rect(Screen.width * .5f - 130, Screen.height * .8f, 260, 32),
-                "[ E ] " + near.Label);
+            if (GameplayInput.Blocked || phone && phone.OwnsInput) return;
+            using (Artigo33WorldUi.Begin())
+            {
+                float scale = Mathf.Clamp(Screen.height / 900f, .72f, 1.15f);
+                Artigo33WorldUi.DrawPrompt(new Rect(Screen.width * .5f - 165f * scale,
+                    Screen.height * .79f, 330f * scale, 54f * scale), "E", near.Label,
+                    near.IsDriver ? "Entrar como motorista" : "Entrar como passageiro");
+            }
         }
         void Update()
         {

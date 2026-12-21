@@ -114,3 +114,12 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - QA está em 13/13 migrations. Backend QA e HTTPS local responderam; Launcher 1.1.2 está aberto e catálogo continua em 1.0.19. Sem mudança de cliente, portanto não houve build 1.0.20.
 - A interface `Soltar`/`E`, visual do drop, reconexão e dois clientes Unity reais ainda aguardam validação manual; o serviço de morte não tem gatilho autoritativo de dano no gameplay. Produção foi consultada em modo somente leitura: 10 migrations aplicadas, 3 pendentes. Nenhuma escrita/deploy ocorreu.
 - Evidência e instruções: `Documentation/Etapa8.11.1-ValidacaoIntegrada.md`.
+
+## Etapa 8.11.2 — Design System, cursor e interfaces de itens (QA)
+
+- Centralizado o tema de gameplay em `Artigo33UiTheme`/`Artigo33WorldUi` e aplicado às interações existentes de veículo, drops, estados do HUD e menu ESC. Futuras interfaces externas ao smartphone devem reutilizar o tema; o smartphone preserva sua identidade roxa.
+- A janela de recolhimento agora libera o cursor via câmera e bloqueia controles locais sem pausar multiplayer. Cards do Inventário medem altura após composição; modal Soltar e notificações têm separação e áreas maiores.
+- Backend compilado; suíte `npm test`: 42 aprovados, 0 reprovados, 1 ignorado. QA Neon conferido somente leitura em 13/13 migrations; backend QA `/health` e catálogo HTTPS responderam.
+- Build Windows QA 1.0.20 compilada em cinco cenas. Publisher QA publicou localmente manifesto assinado (315 arquivos, SHA-256) no canal HTTPS; Launcher 1.1.2 não foi modificado. A instalação/atualização pelo botão Jogar e a revisão visual no cliente ainda aguardam validação manual.
+- Não houve migração, escrita, deploy ou push em produção. Último estado somente leitura: 10 migrations aplicadas e 3 pendentes (Urban Profile, Item Catalog e World Item Drops). A correção não está aprovada para produção até avaliação visual/funcional do proprietário.
+- Detalhes, limites e passos manuais: `Documentation/Etapa8.11.2-DesignSystem-e-Cursor.md`.

@@ -22,8 +22,8 @@ namespace Artigo33
 
         public void Draw()
         {
-            if (Busy) GUILayout.Label("Carregando…");
-            else if (!string.IsNullOrEmpty(Message)) GUILayout.Label(Message);
+            if (Busy) Artigo33WorldUi.DrawInlineStatus("Carregando…", false);
+            else if (!string.IsNullOrEmpty(Message)) Artigo33WorldUi.DrawInlineStatus(Message, true);
         }
     }
 

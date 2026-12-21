@@ -350,7 +350,7 @@ namespace Artigo33
             var presence = player.AddComponent<WorldPresence>();
             presence.Bind(api, characterId, template, cameraController);
             dropInteraction = player.AddComponent<WorldDropInteraction>();
-            dropInteraction.Bind(presence);
+            dropInteraction.Bind(presence, movement, cameraController, pistol, phoneInventory);
             systemMenu = GetComponent<WorldSystemMenu>();
             if (!systemMenu) systemMenu = gameObject.AddComponent<WorldSystemMenu>();
             systemMenu.Bind(movement, cameraController, phoneInventory, pistol, presence);

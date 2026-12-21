@@ -8,13 +8,28 @@ namespace Artigo33
     {
         public static readonly Color Background = Hex("#121317");
         public static readonly Color Panel = Hex("#202126");
+        public static readonly Color Card = Hex("#272930");
         public static readonly Color Input = Hex("#272930");
+        public static readonly Color Border = Hex("#3A3C44");
         public static readonly Color Accent = Hex("#FF683B");
         public static readonly Color AccentSoft = Hex("#FF9164");
+        public static readonly Color AccentPressed = Hex("#C74324");
+        public static readonly Color AccentDisabled = Hex("#4A3430");
         public static readonly Color Text = Hex("#F4F4F0");
         public static readonly Color Muted = Hex("#ABB0BC");
         public static readonly Color Positive = Hex("#63C98A");
         public static readonly Color Error = Hex("#FF7E76");
+        public static readonly Color Warning = Hex("#F2C46D");
+        public static readonly Color SecondaryHover = Hex("#3B3D45");
+        public const string RuntimeFontResource = "LegacyRuntime.ttf";
+        public const string ItemIconResourcePath = "InventoryIcons/";
+        public const float SpaceExtraSmall = 4f;
+        public const float SpaceSmall = 8f;
+        public const float SpaceMedium = 12f;
+        public const float SpaceLarge = 20f;
+        public const float RadiusSmall = 8f;
+        public const float RadiusMedium = 14f;
+        public const float RadiusLarge = 22f;
 
         public static void ApplyCanvas(GameObject root)
         {
