@@ -12,6 +12,8 @@ const { Client, Pool } = require('pg');
 const { PGlite } = require('@electric-sql/pglite');
 const { PGLiteSocketServer } = require('@electric-sql/pglite-socket');
 const { createApp } = require('../dist/app');
+const { AlphaAccess } = require('../dist/alpha-access');
+const { Auth } = require('../dist/auth');
 const { Database } = require('../dist/database');
 const { databaseDiagnostics } = require('../dist/database-diagnostics');
 const { Economy } = require('../dist/economy');
@@ -131,6 +133,36 @@ test('health, registration, validation and Argon2id persistence', async () => {
   assert.equal(profile.passwordHash, undefined);
   const row = await app.get(Database).user.findUniqueOrThrow({ where: { id: profile.id } });
   assert.match(row.passwordHash, /^\$argon2id\$/);
+});
+
+test('private Alpha gates registration, existing login, access tokens and refresh sessions', async () => {
+  const auth = app.get(Auth);
+  const previous = auth.alpha;
+  const uninvitedEmail = email('private-uninvited');
+  const uninvited = await auth.register({
+    email: uninvitedEmail, username: 'uninvited_' + tag, password,
+  });
+  auth.alpha = new AlphaAccess({
+    ALPHA_PRIVATE_MODE: 'true',
+    ALPHA_ALLOWED_EMAILS: email('owner'),
+  });
+  try {
+    await assert.rejects(
+      auth.register({ email: email('blocked'), username: 'blocked_' + tag, password }),
+      error => error.getStatus?.() === 403,
+    );
+    await call('POST', '/auth/login', 401, { email: uninvitedEmail, password });
+    await call('GET', '/auth/me', 401, undefined, uninvited.accessToken);
+    await call('POST', '/auth/refresh', 401, { refreshToken: uninvited.refreshToken });
+    const tokens = await call('POST', '/auth/login', 200, { email: email('owner'), password });
+    assert.ok(tokens.accessToken);
+    const db = app.get(Database);
+    const uninvitedRecord = await db.user.findUniqueOrThrow({ where: { email: uninvitedEmail } });
+    const uninvitedSessions = await db.refreshToken.findMany({ where: { userId: uninvitedRecord.id } });
+    assert.ok(uninvitedSessions.every(session => session.revokedAt));
+  } finally {
+    auth.alpha = previous;
+  }
 });
 
 test('login, refresh rotation, replay detection, logout and access revocation', async () => {

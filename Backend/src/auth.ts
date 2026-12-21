@@ -106,14 +106,14 @@ export class Auth {
     const active = await this.db.refreshToken.findFirst({
       where: { userId: claims.sub, familyId: claims.sid, revokedAt: null, expiresAt: { gt: new Date() },
         user: { status: 'ACTIVE', selectedCharacterId: id, selectedCharacter: { userId: claims.sub } } },
-      select: { user: { select: { selectedCharacter: { select: {
+      select: { user: { select: { email: true, selectedCharacter: { select: {
         id: true, name: true, hp: true, maxHp: true, hpVersion: true, loadoutRevision: true,
         inventory: { where: { equipped: true, stored: false, quantity: { gt: 0 },
           item: { assetKey: 'test.44c.pistol_compact_east' } }, select: { id: true }, take: 1 },
       } } } } },
     });
     const character = active?.user.selectedCharacter;
-    if (!character || !Number.isFinite(claims.exp)) throw invalidSession();
+    if (!active || !character || !this.alpha.isAllowed(active.user.email) || !Number.isFinite(claims.exp)) throw invalidSession();
     return { ...character, account: claims.sub, session: claims.sid, expiry: claims.exp * 1000 };
   }
 
@@ -121,19 +121,23 @@ export class Auth {
     const claims = this.decode(token, 'access');
     const active = await this.db.refreshToken.findFirst({
       where: { userId: claims.sub, familyId: claims.sid, revokedAt: null, expiresAt: { gt: new Date() }, user: { status: 'ACTIVE' } },
-      select: { id: true },
+      select: { id: true, user: { select: { email: true } } },
     });
-    if (!active) throw invalidSession();
+    if (!active || !this.alpha.isAllowed(active.user.email)) throw invalidSession();
     return claims.sub;
   }
 
   async refresh(token: string) {
     const claims = this.decode(token, 'refresh');
     const tokens = await this.db.atomic(async tx => {
-      const row = await tx.refreshToken.findUnique({ where: { id: claims.jti }, include: { user: { select: { status: true } } } });
+      const row = await tx.refreshToken.findUnique({ where: { id: claims.jti }, include: { user: { select: { status: true, email: true } } } });
       if (!row || row.userId !== claims.sub || row.familyId !== claims.sid ||
           !timingSafeEqual(Buffer.from(row.tokenHash), Buffer.from(digest(token)))) return null;
       if (row.revokedAt) {
+        await tx.refreshToken.updateMany({ where: { userId: claims.sub, familyId: claims.sid, revokedAt: null }, data: { revokedAt: new Date() } });
+        return null;
+      }
+      if (!this.alpha.isAllowed(row.user.email)) {
         await tx.refreshToken.updateMany({ where: { userId: claims.sub, familyId: claims.sid, revokedAt: null }, data: { revokedAt: new Date() } });
         return null;
       }

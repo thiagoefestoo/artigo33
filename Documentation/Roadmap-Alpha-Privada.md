@@ -8,8 +8,8 @@ Atualizado em 21/12/2026. A Alpha online continua bloqueada até os itens de seg
 - O Plane antes criado durante `HUDController.SpawnLocalPlayer()` agora é persistente na `WorldScene`, em `(0,0,0)`, escala `(12,1,12)`, com MeshRenderer e MeshCollider. A criação runtime foi removida para impedir duplicação.
 - Unity 6.6 recompilou os scripts sem erro reportado. A WorldScene está aberta, fora do Play Mode, enquadrada na Scene View.
 - `GET https://artigo33.onrender.com/health` respondeu `ok`; esse endpoint consulta conexão e acesso básico à tabela de usuários.
-- O backend tem agora `ALPHA_PRIVATE_MODE` e `ALPHA_ALLOWED_EMAILS`. Com modo privado ligado, só e-mails convidados podem registrar ou autenticar; modo ligado sem allowlist impede a inicialização. A configuração ainda não foi ativada no Render.
-- Build do backend e suíte PGlite passaram: 39 aprovados, 0 reprovados, 1 ignorado (teste que exige PostgreSQL descartável nativo).
+- O backend tem agora `ALPHA_PRIVATE_MODE` e `ALPHA_ALLOWED_EMAILS`. Com modo privado ligado, só e-mails convidados podem registrar/autenticar; access tokens e refresh tokens também são verificados e famílias de sessão não autorizadas são revogadas. Sem allowlist, o servidor não inicia. A configuração ainda não foi ativada no Render.
+- Build do backend e suíte PGlite passaram: 40 aprovados, 0 reprovados, 1 ignorado (teste que exige PostgreSQL descartável nativo).
 - Uma tentativa WSS sem credenciais expirou em 12 s; WSS permanece sem confirmação. Não foi criada sessão, nem transmitido dado de usuário.
 
 ## Bloqueadores da Alpha privada
