@@ -293,9 +293,6 @@ namespace Artigo33
             if (!visual)
                 throw new System.InvalidOperationException("LocalPlayerVisual ausente na WorldScene.");
 
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Terreno de teste";
-            ground.transform.localScale = new Vector3(12f, 1f, 12f);
             player = new GameObject("Personagem");
             player.transform.position = new Vector3(0, 1, 0);
             var movement = player.AddComponent<PlayerController>();

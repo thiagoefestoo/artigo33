@@ -50,6 +50,8 @@ namespace Artigo33
 #if UNITY_EDITOR
             if (UnityEditor.SessionState.GetBool("Artigo33.AnimationPreview.Active", false)) return;
 #endif
+            // Only a character returned by the server may show the selection preview.
+            preview.Show(null);
             Render();
             await LoadCharacters();
         }
@@ -73,7 +75,7 @@ namespace Artigo33
                     ? CharacterSelectionState.NoCharacters
                     : CharacterSelectionState.CharacterAvailable;
                 view.SetStatus(characters.Length == 0
-                    ? "Sua conta ainda não possui personagens. Crie um para começar."
+                    ? "Você ainda não possui um personagem"
                     : string.Empty, false);
                 UpdatePreview();
             }
@@ -295,7 +297,7 @@ namespace Artigo33
                 state == CharacterSelectionState.CharacterAvailable && characters.Length >= 3);
         }
 
-        private void UpdatePreview() => preview.Show(Current);
+        private void UpdatePreview() => preview.Show(state == CharacterSelectionState.CharacterAvailable ? Current : null);
 
         private CharacterData Current => characters.Length > 0 && selectedIndex >= 0 && selectedIndex < characters.Length
             ? characters[selectedIndex]

@@ -32,8 +32,10 @@ namespace Artigo33
         public void Show(CharacterData character)
         {
             if (!avatarRoot) return;
+            avatarRoot.gameObject.SetActive(character != null);
+            if (character == null) return;
 
-            var appearance = character != null ? character.appearance : null;
+            var appearance = character.appearance;
             var outfit = DefaultOutfit;
             if (appearance != null && !string.IsNullOrWhiteSpace(appearance.outfitColor) &&
                 ColorUtility.TryParseHtmlString(appearance.outfitColor, out var parsed))
