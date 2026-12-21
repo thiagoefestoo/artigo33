@@ -44,3 +44,7 @@ Implementação QA local. Nenhuma migration, configuração ou dado de produçã
 3. Entre com uma conta QA já existente e carregue o personagem; aproxime-se da posição de teste `(3.5, 0, 0)` (raio 5 m).
 4. Pressione E, confirme cursor, foco, abas Comprar/Vender e fechamento por botão/ESC. Uma compra requer saldo em mãos e uma venda requer um item comercial elegível no inventário.
 5. Confirme saldo e inventário depois da resposta do servidor. Não use saldo de produção nem considere preços QA como definitivos.
+
+## Diretriz econômica permanente — Empresário
+
+As lojas podem começar administradas pelo sistema e, em etapa futura, passar para Empresários autorizados sem perder identificadores, posição, catálogo, histórico ou estoque aplicáveis. A carreira poderá contemplar abertura/aquisição, licenciamento, estoque/reposição, preços, contratação e salários, receitas/despesas/lucros, bancos, fornecedores/distribuição, progressão, permissões e transferência de propriedade. Lojas de armas virtuais e demais categorias especiais deverão obedecer licenças/restrições próprias. Nada disso foi implementado nesta etapa. Detalhes permanentes em `Arquitetura-Economia-e-Estabelecimentos.md`.

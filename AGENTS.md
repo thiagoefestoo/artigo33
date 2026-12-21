@@ -13,6 +13,7 @@
 
 - O ARTIGO33 é um RPG online de mundo aberto com identidade, regras e sistemas próprios. Desenvolva uma cidade persistente e integrada com economia, progressão, profissões, estabelecimentos, veículos, propriedades, inventário, comércio, organizações, territórios e interações sociais; não copie marcas, interfaces, assets ou sistemas proprietários de outros jogos.
 - Estabelecimentos, itens, saldos, lojas e demais dados compartilhados devem usar definições centrais e validação autoritativa do servidor. Toda interface nova fora do smartphone reutiliza `Artigo33UiTheme` e `Artigo33WorldUi`; o smartphone conserva sua identidade visual aprovada.
+- Interfaces e sistemas já aprovados não devem receber reformulação visual ou funcional sem autorização expressa. Novos recursos devem se integrar aos componentes existentes sem mudar sua apresentação aprovada; qualquer correção visual deve ficar limitada ao componente autorizado e manter seu comportamento.
 
 ## Contas fixas de teste
 

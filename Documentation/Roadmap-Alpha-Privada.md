@@ -132,3 +132,12 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Suíte padrão: 43 aprovados, 0 falhas, 1 skip por worker nativo. Suíte integral em PostgreSQL local isolado: 44 aprovados, 0 falhas, 0 skips, incluindo concorrência e idempotência de compra/venda. Prisma validate/build passaram.
 - Aguardam teste manual do proprietário: atualização pelo Launcher, alcance/prompt, cursor e ESC, compra/venda no Unity e reflexo no inventário/saldo. Não tratar como aprovado visual ou multiplayer real. Smartphone e menu ESC não foram alterados.
 - Produção não foi tocada; referência anterior era 10 migrations aplicadas/3 pendentes, e esta migration QA cria mais um requisito pendente. Ver `Documentation/Etapa8.12-CatalogoComercial.md`.
+
+## Etapa 8.12.1 — regressão do menu ESC e arquitetura Empresário
+
+- Histórico comparado: menu visual inicial em `272212d`; commit `2dcc94c` trocou painel sólido e tintagem antiga pelos estilos globais `Artigo33WorldUi`, cujo botão Danger usava preenchimento vermelho opaco. Causa: adaptação compartilhada alterou apresentação e estados do menu.
+- Restaurado somente o render do menu ESC conforme a implementação histórica, mantendo cursor, foco, confirmação, configurações, sessão e multiplayer. O tema global não mudou; outras interações e smartphone permanecem sem alteração.
+- Diretriz permanente registrada: lojas inicialmente administradas pelo sistema poderão evoluir para administração por Empresários autorizados, preservando registros e histórico. Propriedade, licenças, funcionários, salários, estoque, fornecedores, distribuição, gestão bancária e transferência ainda não foram implementados.
+- QA 1.0.22 Windows x64 compilada (5 cenas; 208.489.957 bytes), com 297 arquivos no catálogo HTTPS local. Assinatura, TLS e Range validados. Launcher 1.1.2.
+- Ficam pendentes revisão visual/manual em runtime, atualização pelo Launcher e loja/ESC/loja de teste no cliente; nenhum desses fluxos visuais foi declarado aprovado.
+- Documentação: `Arquitetura-Economia-e-Estabelecimentos.md`, `Etapa8.12-CatalogoComercial.md` e `Etapa8.12.1-CorrecaoMenuESC.md`.

@@ -82,14 +82,12 @@ namespace Artigo33
         {
             if (!open) return;
             EnsureTextures();
-            using (Artigo33WorldUi.Begin())
-            {
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), shade, ScaleMode.StretchToFill);
             float scale = Mathf.Clamp(Screen.height / 900f, .72f, 1.15f);
             float width = Mathf.Min(620f * scale, Screen.width - 28f);
             float height = Mathf.Min((page == Page.Settings ? 650f : 565f) * scale, Screen.height - 28f);
             var rect = new Rect((Screen.width - width) * .5f, (Screen.height - height) * .5f, width, height);
-            Artigo33WorldUi.DrawPanel(rect);
+            GUI.DrawTexture(rect, panel, ScaleMode.StretchToFill);
 
             var oldColor = GUI.color;
             var oldBackground = GUI.backgroundColor;
@@ -116,7 +114,6 @@ namespace Artigo33
                 GUI.color = oldColor;
                 GUI.backgroundColor = oldBackground;
                 GUI.contentColor = oldContent;
-            }
             }
         }
 
@@ -362,8 +359,12 @@ namespace Artigo33
 
         static bool Button(string label, float scale, bool primary = false, bool destructive = false, bool enabled = true)
         {
-            return Artigo33WorldUi.Button(label, primary, destructive, enabled,
-                GUILayout.Height(46f * scale), GUILayout.ExpandWidth(true));
+            var oldEnabled = GUI.enabled;
+            var oldBackground = GUI.backgroundColor;
+            GUI.enabled = oldEnabled && enabled;
+            GUI.backgroundColor = destructive ? Artigo33UiTheme.Error : primary ? Artigo33UiTheme.Accent : Artigo33UiTheme.Input;
+            try { return GUILayout.Button(label, GUILayout.Height(46f * scale), GUILayout.ExpandWidth(true)); }
+            finally { GUI.enabled = oldEnabled; GUI.backgroundColor = oldBackground; }
         }
 
         static GUIStyle HeaderStyle(float scale) => new GUIStyle(GUI.skin.label)
