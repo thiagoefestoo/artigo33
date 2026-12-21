@@ -84,7 +84,7 @@ export class DropsService {
         SELECT d.id,d.quantity,d.x,d.y,d.z,d.item_id,i.stack_limit,d.expires_at FROM world_drops d JOIN items i ON i.id=d.item_id
         WHERE d.id=${dropId}::uuid AND d.state='ACTIVE' AND d.expires_at>now() AND i.active FOR UPDATE OF d`;
       const drop=rows[0];
-      if(!drop || Math.hypot(drop.x-pos.x,drop.z-pos.z)>2.5 || input.quantity>drop.quantity) throw new ConflictException('Drop indisponível ou fora de alcance.');
+      if(!drop || Math.hypot(drop.x-pos.x,drop.z-pos.z)>4 || input.quantity>drop.quantity) throw new ConflictException('Drop indisponível ou fora de alcance.');
       const slot=await tx.$queryRaw<{quantity:number}[]>`SELECT quantity FROM inventory WHERE character_id=${actor.id}::uuid AND item_id=${drop.item_id}::uuid FOR UPDATE`;
       if((slot[0]?.quantity??0)+input.quantity>drop.stack_limit) throw new ConflictException('Capacidade do empilhamento excedida.');
       await tx.inventory.upsert({where:{characterId_itemId:{characterId:actor.id,itemId:drop.item_id}},create:{characterId:actor.id,itemId:drop.item_id,quantity:input.quantity},update:{quantity:{increment:input.quantity}}});

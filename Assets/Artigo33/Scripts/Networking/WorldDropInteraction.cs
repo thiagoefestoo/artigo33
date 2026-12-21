@@ -148,15 +148,39 @@ namespace Artigo33
                 var renderer = go.GetComponent<Renderer>();
                 if (renderer)
                 {
-                    var hash = Mathf.Abs(drop.itemCode.GetHashCode());
+                    var hash = StableHash(drop.itemCode);
                     renderer.material.color = Color.HSVToRGB((hash % 1000) / 1000f, .62f, .9f);
                 }
                 go.transform.localScale = new Vector3(.18f,.14f,.18f);
             }
             go.name = "Drop · " + drop.itemName;
-            go.transform.position = drop.Position + Vector3.up * .13f;
+            if (definition && definition.Prefab)
+            {
+                var renderers = go.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length > 0)
+                {
+                    var bounds = renderers[0].bounds;
+                    for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                    float largest = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+                    if (largest > .25f) go.transform.localScale *= .25f / largest;
+                }
+            }
+            int idHash = StableHash(drop.id);
+            float angle = (idHash % 6283) / 1000f;
+            float radius = .10f + (idHash % 3) * .07f;
+            go.transform.position = drop.Position + new Vector3(Mathf.Cos(angle) * radius, .13f, Mathf.Sin(angle) * radius);
             go.transform.rotation = Quaternion.identity;
             return go;
+        }
+
+        static int StableHash(string value)
+        {
+            unchecked
+            {
+                int hash = 17;
+                for (int i = 0; i < value.Length; i++) hash = hash * 31 + value[i];
+                return hash & 0x7fffffff;
+            }
         }
 
         void OnDestroy()
