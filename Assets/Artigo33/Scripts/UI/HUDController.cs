@@ -312,6 +312,9 @@ namespace Artigo33
             player.transform.position = new Vector3(0, 1, 0);
             var movement = player.AddComponent<PlayerController>();
             var motor = player.GetComponent<CharacterController>();
+            motor.height = CharacterScaleProfile.AdultHeightMeters;
+            motor.radius = CharacterScaleProfile.CapsuleRadiusMeters;
+            motor.center = Vector3.up * (CharacterScaleProfile.AdultHeightMeters * 0.5f);
             visual.transform.SetParent(player.transform, false);
             visual.transform.localPosition = motor.center - Vector3.up * (motor.height * 0.5f);
             // Undo the presentation turn baked into the selection prefab.

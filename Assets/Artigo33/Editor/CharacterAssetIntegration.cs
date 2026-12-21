@@ -209,7 +209,7 @@ namespace Artigo33Editor
                 animator.applyRootMotion = false;
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
-                NormalizeHeight(modelInstance, 1.8f);
+                NormalizeHeight(modelInstance, CharacterScaleProfile.AdultHeightMeters);
                 modelInstance.transform.localEulerAngles = new Vector3(0f, 180f, 0f);
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }

@@ -82,3 +82,10 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Desconectar já fazia logout e limpeza; Sair agora também tenta revogar a sessão no servidor e sempre limpa a memória antes de fechar.
 - Estado read-only confirmado em Neon: QA `qa-urban-profile`, 11 migrations e Urban Profile aplicado; production, 10 migrations e Urban Profile ausente. Nenhuma migration ou publicação em produção foi feita. Contagens e testes estão em `Documentation/Etapa8.9.2-Continuidade.md`.
 - Build QA 1.0.15 compilada e catálogo local HTTPS assinado; atualização interativa pelo Launcher ainda depende do teste manual.
+
+## 8.9.3 — escala realista do personagem (QA local)
+
+- Normalização adulta centralizada em 1,78 m; capsule local acompanha a mesma altura e raio 0,30 m. A escala uniforme do modelo reduziu 1,11%, de 1,80 m para 1,78 m. Não foi detectada escala duplicada e o Polo não foi redimensionado.
+- Build QA 1.0.16 compilada em cinco cenas e pacote assinado (315 arquivos) publicado apenas no catálogo HTTPS de teste; Launcher 1.1.2 e backend QA preservados.
+- Auditoria Unity registrou personagem `1,067×1,780×0,446 m` e Polo `1,964×1,590×4,079 m`. Play Mode, entrada no veículo e avaliações multiplayer aguardam teste manual; detalhes em `Documentation/Etapa8.9.3-Continuidade.md`.
+- Próxima evolução: Etapa 8.10 — Catálogo Central de Itens, bloqueada até aprovação visual do proprietário. Não iniciada.
