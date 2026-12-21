@@ -1,6 +1,6 @@
 # Etapa 8.9 — continuidade e validação QA
 
-Base local: checkpoint `1ae1365`. Nenhuma migration, alteração Neon/Render, publicação oficial ou push foi realizada. `Launcher/App/public.pem` já estava vazio e não rastreado; foi deixado intacto e fora do checkpoint.
+Base local: checkpoint `1ae1365`. Checkpoint de implementação: `272212d`. Nenhuma migration, alteração Neon/Render, publicação oficial ou push foi realizada. `Launcher/App/public.pem` já estava vazio e não rastreado; foi deixado intacto e fora do checkpoint.
 
 ## Implementação local
 
