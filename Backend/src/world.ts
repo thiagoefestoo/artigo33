@@ -17,6 +17,7 @@ type Lighting = {
   exits:Map<string,{lease:string; at:number}>;
 };
 type Position = { x:number; z:number };
+export type PublicWorldDrop = { id:string; itemCode:string; itemName:string; iconKey:string|null; prefabKey:string|null; quantity:number; x:number; y:number; z:number; expiresAt:string };
 type Seat = { vehicle:string; seat:string; lease:string; until:number };
 type Identity = Awaited<ReturnType<Auth['worldIdentity']>>;
 const step = 50;
@@ -139,6 +140,7 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
   private players = new Map<string,Player>();
   // Vehicle state survives player disconnects. Never include private leases in a snapshot.
   private lights = new Map<string,Lighting>();
+  private drops: PublicWorldDrop[] = [];
   private saved = new Map<string,Position & { yaw:number; until:number }>();
   private tick = 0;
   private nextStep = 0;
@@ -370,6 +372,25 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
       player.socket.readyState === WebSocket.OPEN;
   }
 
+  positionForInteraction(id:string, session:string) {
+    const player = this.players.get(id);
+    if (!player || player.identity.session !== session || player.identity.expiry <= Date.now() ||
+        player.socket.readyState !== WebSocket.OPEN || player.seat || player.identity.hp <= 0) return null;
+    return { x:player.x, y:0, z:player.z };
+  }
+
+  positionForDeath(id:string) {
+    const player=this.players.get(id);
+    return player && player.socket.readyState===WebSocket.OPEN && !player.seat
+      ? {x:player.x,y:0,z:player.z} : null;
+  }
+
+  updateDrops(drops:PublicWorldDrop[]) {
+    this.drops = drops;
+    this.changed = true;
+    this.broadcast();
+  }
+
   publishRoll(roll:RollResult) {
     this.broadcast(roll);
   }
@@ -384,10 +405,12 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     }));
     const lightingChanged = changed && lights.length > 0;
     if (lightingChanged) console.info(`[PoloLighting] Snapshot inclui ${lights.length} estado(s) de iluminação.`);
-    const data = JSON.stringify({ players:Array.from(this.players.values(), p => p.snapshot(now)), lights, roll });
     for (const {socket,identity} of this.players.values()) {
       if (socket.readyState !== WebSocket.OPEN || identity.expiry <= Date.now()) continue;
       if (socket.bufferedAmount < 65536) {
+        const observer = this.players.get(identity.id)!;
+        const data = JSON.stringify({ players:Array.from(this.players.values(), p => p.snapshot(now)), lights, roll,
+          drops:this.drops.filter(drop => Math.hypot(drop.x-observer.x, drop.z-observer.z) <= 24) });
         socket.send(data);
         if (lightingChanged) console.info('[PoloLighting] Snapshot de iluminação transmitido a cliente.');
       } else if (roll) socket.close(1013);

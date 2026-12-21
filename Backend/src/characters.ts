@@ -10,6 +10,7 @@ import { Database } from './database';
 import { CharacterHealthController, HealthService } from './health';
 import { DiceController, DiceService } from './dice';
 import { World } from './world';
+import { DropsModule } from './drops';
 
 class Appearance {
   @IsInt() @Min(0) @Max(31) body!: number;
@@ -143,5 +144,5 @@ class CharactersController {
   }
 }
 
-@Module({ imports: [AuthModule], providers: [Characters, DiceService, HealthService], controllers: [CharactersController, DiceController, CharacterHealthController], exports: [Characters, DiceService, HealthService] })
+@Module({ imports: [AuthModule, DropsModule], providers: [Characters, DiceService, HealthService], controllers: [CharactersController, DiceController, CharacterHealthController], exports: [Characters, DiceService, HealthService] })
 export class CharactersModule {}

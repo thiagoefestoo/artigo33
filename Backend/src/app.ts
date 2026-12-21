@@ -21,6 +21,7 @@ import { ProgressionModule } from './progression';
 import { neonUrls } from './neon-config';
 import { OperationsModule } from './operations';
 import { AlphaAccess } from './alpha-access';
+import { DropsModule } from './drops';
 
 @Controller('health')
 @SkipThrottle()
@@ -85,7 +86,7 @@ class ApiErrors implements ExceptionFilter {
   imports: [
     DatabaseModule, AuthModule, CharactersModule, OperationsModule, GameOperationsModule,
     EconomyModule, BankModule, InventoryModule, ProgressionModule, ProfileModule, VehiclesModule, WorldModule,
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    DropsModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

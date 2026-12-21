@@ -98,3 +98,11 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Produção permanece intacta em 10/12 migrations; Urban Profile e catálogo pendem. Nenhum deploy ou push foi feito.
 - Acesso autenticado ao catálogo na QA aguarda credenciais de QA válidas: fixtures locais retornaram 401; nenhuma conta foi criada. PostgreSQL nativo multi-conexão permanece ignorado.
 - Detalhes e limites: Documentation/Etapa8.10-CatalogoCentral.md.
+
+## Etapa 8.11 — Drops e recolhimento (QA)
+
+- Backend e cliente QA implementam drops persistentes autoritativos, perda transacional somente na transição de morte confirmada no `HealthService`, proteção de itens, coleta parcial/total e idempotência. A interação `E` precede entrada em veículo quando há drop próximo; `Soltar` usa confirmação no app Inventário existente.
+- QA `qa-urban-profile/neondb` está em 13/13 migrations. Produção foi consultada apenas em leitura: 10 migrations aplicadas e 3 pendentes (Urban Profile, catálogo e drops); não houve alteração de produção.
+- Backend build passou; suíte final: 42 aprovados, 0 reprovados, 1 ignorado (concorrência com PostgreSQL nativo). A build Windows x64 QA 1.0.18 e catálogo local assinado (315 arquivos) estão no canal HTTPS de teste; Publisher confirmou RSA-PSS/SHA-256 e os hashes.
+- O teste real de morte via gameplay, interação visual/manual, recolha com dois clientes e restart do backend ainda requer validação manual. Não existe fonte de dano de gameplay autoritativa exposta e o inventário atual não tem item droppable concedido; testes backend usam fixtures descartáveis. Nenhuma fixture persistiu na QA.
+- Produção continua bloqueada por migrations e validações anteriores. Ver `Documentation/Etapa8.11-Drops.md`.

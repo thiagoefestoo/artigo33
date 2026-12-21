@@ -248,6 +248,31 @@ test('authenticated central item catalog preserves stable codes and enforces sta
   }
 });
 
+test('voluntary drops are server-owned, protected-item safe, and idempotent', async t => {
+  const db=app.get(Database), world=app.get(require('../dist/world').World);
+  const drops=app.get(require('../dist/drops').DropsService);
+  const actor=await app.get(Auth).worldIdentity(owner.accessToken,character.id);
+  t.mock.method(world,'positionForInteraction',()=>({x:1,y:0,z:1}));
+  t.mock.method(world,'connected',()=>true);
+  const code='test.voluntary.'+tag;
+  const item=await db.item.create({data:{code,assetKey:code,name:'Voluntary QA',category:'material',description:'temporary fixture',stackLimit:5,droppable:true,metadata:{testOnly:true}}});
+  const protectedCode='test.protected.'+tag;
+  const protectedDef=await db.item.create({data:{code:protectedCode,assetKey:protectedCode,name:'Document QA',category:'document',description:'protected fixture',stackLimit:1,droppable:true}});
+  await db.inventory.create({data:{characterId:character.id,itemId:item.id,quantity:4}});
+  await db.inventory.create({data:{characterId:character.id,itemId:protectedDef.id,quantity:1}});
+  t.after(async()=>{await db.worldDropClaim.deleteMany({where:{drop:{itemId:{in:[item.id,protectedDef.id]}}}});await db.worldDrop.deleteMany({where:{itemId:{in:[item.id,protectedDef.id]}}});await db.inventory.deleteMany({where:{itemId:{in:[item.id,protectedDef.id]}}});await db.item.deleteMany({where:{id:{in:[item.id,protectedDef.id]}}});});
+  await call('GET','/characters/'+character.id+'/drops',401);
+  const requestId=randomUUID();
+  const first=await drops.voluntary(actor,{requestId,itemCode:code,quantity:2});
+  const retry=await drops.voluntary(actor,{requestId,itemCode:code,quantity:2});
+  assert.equal(first.id,retry.id);
+  await assert.rejects(drops.voluntary(actor,{requestId,itemCode:protectedCode,quantity:1}),e=>e.getStatus?.()===409);
+  await assert.rejects(drops.voluntary(actor,{requestId:randomUUID(),itemCode:code,quantity:3}),e=>e.getStatus?.()===409);
+  assert.equal((await db.inventory.findUniqueOrThrow({where:{characterId_itemId:{characterId:character.id,itemId:item.id}}})).quantity,2);
+  assert.equal((await db.inventory.findUniqueOrThrow({where:{characterId_itemId:{characterId:character.id,itemId:protectedDef.id}}})).quantity,1);
+  assert.equal(await db.worldDrop.count({where:{itemId:item.id}}),1);
+});
+
 test('private urban profile, authorized transitions, persistence and bounds', async () => {
   const db = app.get(Database);
   const service = app.get(require('../dist/profile').UrbanProgress);
@@ -502,6 +527,9 @@ test('HP atomic changes, limits, incapacity, respawn, two clients and reconnect'
     await app.get(Database).bankAccount.update({ where: { characterId: peer.id }, data: { balance: 0n } });
     await call('DELETE', '/characters/' + peer.id, 204, undefined, outsider.accessToken);
   });
+  const dropItem = await db.item.create({data:{code:'test.drop.'+tag,assetKey:'test.drop.'+tag,name:'Drop QA',category:'material',description:'temporary fixture',stackLimit:5,droppable:true,discardable:true,active:true,metadata:{testOnly:true}}});
+  await db.inventory.create({data:{characterId:id,itemId:dropItem.id,quantity:3}});
+  t.after(async()=>{ await db.worldDropClaim.deleteMany({where:{drop:{itemId:dropItem.id}}}); await db.worldDrop.deleteMany({where:{itemId:dropItem.id}}); await db.inventory.deleteMany({where:{itemId:dropItem.id}}); await db.item.delete({where:{id:dropItem.id}}); });
   await db.character.update({ where: { id }, data: { maxHp: 130 } });
   let a = await joinWorld(t, id, token);
   const b = await joinWorld(t, peer.id, outsider.accessToken);
@@ -523,6 +551,24 @@ test('HP atomic changes, limits, incapacity, respawn, two clients and reconnect'
   assert.equal((await health.heal(id, randomUUID(), 999)).hp, 130);
   const down = await health.damage(id, randomUUID(), 999);
   assert.equal(down.hp, 0);
+  assert.equal(await db.inventory.count({where:{characterId:id,itemId:dropItem.id}}),0,'confirmed death transfers eligible carried items');
+  const createdDrop=await db.worldDrop.findFirstOrThrow({where:{itemId:dropItem.id,state:'ACTIVE'}});
+  assert.equal(createdDrop.quantity,3);
+  await health.damage(id,createdDrop.requestId,999);
+  assert.equal(await db.worldDrop.count({where:{itemId:dropItem.id}}),1,'repeated death event cannot duplicate drops');
+  const authService=app.get(Auth);
+  const peerActor=await authService.worldIdentity(outsider.accessToken,peer.id);
+  const drops=app.get(require('../dist/drops').DropsService);
+  const claimRequest=randomUUID();
+  const claims=await Promise.all([drops.claim(peerActor,createdDrop.id,{requestId:claimRequest,quantity:2}),drops.claim(peerActor,createdDrop.id,{requestId:claimRequest,quantity:2})]);
+  assert.deepEqual(claims,[{accepted:true,quantity:2},{accepted:true,quantity:2}]);
+  assert.equal(await db.inventory.findUniqueOrThrow({where:{characterId_itemId:{characterId:peer.id,itemId:dropItem.id}}}).then(row=>row.quantity),2);
+  assert.equal((await db.worldDrop.findUniqueOrThrow({where:{id:createdDrop.id}})).quantity,1);
+  const competition=await Promise.allSettled([
+    drops.claim(peerActor,createdDrop.id,{requestId:randomUUID(),quantity:1}),
+    drops.claim(peerActor,createdDrop.id,{requestId:randomUUID(),quantity:1}),
+  ]);
+  assert.equal(competition.filter(result=>result.status==='fulfilled').length,1,'only the remaining server quantity can be claimed');
   await synced(0);
   assert.equal((await call('GET', route + '/profile', 200, undefined, token)).health, 0);
   const blocked = randomUUID();
@@ -531,7 +577,7 @@ test('HP atomic changes, limits, incapacity, respawn, two clients and reconnect'
   a = await joinWorld(t, id, token);
   await synced(0);
   const world = app.get(require('../dist/world').World);
-  world.loadout(id, 1, true);
+  world.loadout(id, (await db.character.findUniqueOrThrow({where:{id},select:{loadoutRevision:true}})).loadoutRevision + 1, true);
   a.socket.send(JSON.stringify({ seq: 1, x: 0, z: 0, look: 0, pitch: 0, aim: true, phone: 0,
     reload: false, recoil: true, hp: 130 }));
   for (let i = 0; i < 100 && b.states.get(id)?.ack !== 1; i++) await new Promise(r => setTimeout(r, 10));

@@ -22,7 +22,10 @@ namespace Artigo33
             public string lightLease, exitLease;
         }
 
-        [Serializable] sealed class Frame { public State[] players; public Lighting[] lights; public RollResult roll = null; }
+        [Serializable] sealed class Frame { public State[] players; public Lighting[] lights; public WorldDropData[] drops; public RollResult roll = null; }
+        [Serializable] public sealed class WorldDropData { public string id,itemCode,itemName,iconKey,prefabKey,expiresAt; public int quantity; public float x,y,z; public Vector3 Position => new(x,y,z); }
+        [Serializable] sealed class ClaimInput { public string requestId; public int quantity; }
+        [Serializable] sealed class ClaimResult { public bool accepted; public int quantity; }
         [Serializable] sealed class RollInput { public string requestId; public int count, faces, modifier; }
         [Serializable] public sealed class RollResult
         {
@@ -59,6 +62,9 @@ namespace Artigo33
 
         [Serializable] sealed class RespawnInput { public string requestId; public int hpVersion; }
         State ownerState;
+        readonly List<WorldDropData> worldDrops = new();
+        internal IReadOnlyList<WorldDropData> Drops => worldDrops;
+        internal event Action DropsChanged;
 
         public bool TryGetHealth(string characterId, out float current, out float maximum)
         {
@@ -138,6 +144,14 @@ namespace Artigo33
             }
             movement.WorldReady = false;
             _ = Connect(lifetime.Token);
+        }
+
+        internal async Task<bool> ClaimDropAsync(string dropId, int quantity)
+        {
+            if (!HasWorldSnapshot || string.IsNullOrEmpty(dropId) || quantity < 1) return false;
+            var result = await api.Send<ClaimResult>("POST", "/characters/" + character + "/drops/" + dropId + "/claim",
+                new ClaimInput { requestId = Guid.NewGuid().ToString(), quantity = quantity });
+            return result != null && result.accepted;
         }
 
         internal void RequestLights(string lease, bool exiting)
@@ -244,6 +258,9 @@ namespace Artigo33
             retries = 0;
             frame++;
             ownerState = owner;
+            worldDrops.Clear();
+            if (update.drops != null) worldDrops.AddRange(update.drops);
+            DropsChanged?.Invoke();
             var selected = GameManager.Instance.Characters.Selected;
             if (owner.hpVersion >= selected.hpVersion)
             {

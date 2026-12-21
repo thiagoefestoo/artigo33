@@ -15,6 +15,7 @@ namespace Artigo33
         private PlayerCameraController cameraController;
         private LocalPistol pistol;
         private WorldSystemMenu systemMenu;
+        private WorldDropInteraction dropInteraction;
         private bool menuOpen;
         private bool waitForAimRelease;
         private bool reportedMissingServices;
@@ -44,6 +45,11 @@ namespace Artigo33
         {
             if (!player) return;
             var rawKeyboard = Keyboard.current;
+            if (dropInteraction && dropInteraction.IsOpen)
+            {
+                if (rawKeyboard?.escapeKey.wasPressedThisFrame == true) dropInteraction.Close();
+                return;
+            }
             if (systemMenu && systemMenu.IsOpen)
             {
                 if (rawKeyboard?.escapeKey.wasPressedThisFrame == true) systemMenu.Close();
@@ -343,6 +349,8 @@ namespace Artigo33
             SetupPhoneInventory(visual, movement, camera);
             var presence = player.AddComponent<WorldPresence>();
             presence.Bind(api, characterId, template, cameraController);
+            dropInteraction = player.AddComponent<WorldDropInteraction>();
+            dropInteraction.Bind(presence);
             systemMenu = GetComponent<WorldSystemMenu>();
             if (!systemMenu) systemMenu = gameObject.AddComponent<WorldSystemMenu>();
             systemMenu.Bind(movement, cameraController, phoneInventory, pistol, presence);

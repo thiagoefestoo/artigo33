@@ -28,6 +28,8 @@ namespace Artigo33.Tests.InventoryEquipment
             public string action, key;
             public int revision;
         }
+        [Serializable] sealed class DropInput { public string requestId, itemCode; public int quantity; }
+        [Serializable] sealed class DropResult { public bool accepted; public string id; }
 
         ApiClient api;
         string character;
@@ -126,6 +128,24 @@ namespace Artigo33.Tests.InventoryEquipment
                 return false;
             }
             finally { busy=false; }
+        }
+
+        internal async Task<bool> Drop(ItemDefinition item, int quantity)
+        {
+            if (busy || !isActiveAndEnabled || !item || !item.Droppable || quantity < 1 || quantity > inventory.Available(item)) return false;
+            busy = true;
+            try
+            {
+                var result = await api.Send<DropResult>("POST", "/characters/" + character + "/drops",
+                    new DropInput { requestId = Guid.NewGuid().ToString(), itemCode = item.Code, quantity = quantity });
+                if (!this || !isActiveAndEnabled || !GameManager.Instance || GameManager.Instance.Characters.Selected?.id != character) return false;
+                if (result == null || !result.accepted) return false;
+                var state = await Request(api, character, new Command { action = "sync", key = "", revision = revision });
+                Apply(state);
+                return true;
+            }
+            catch (ApiException e) { Debug.LogWarning("Falha ao soltar item: " + e.Message); return false; }
+            finally { busy = false; }
         }
     }
 }

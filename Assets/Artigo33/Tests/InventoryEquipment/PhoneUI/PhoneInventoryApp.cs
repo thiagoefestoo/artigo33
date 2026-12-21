@@ -19,6 +19,8 @@ namespace Artigo33.Tests.InventoryEquipment
         RectTransform content;
         string notice;
         ItemDefinition noticeItem;
+        ItemDefinition pendingDrop;
+        int dropQuantity = 1;
 
         internal PhoneInventoryApp(InventoryController inventory, EquipmentController equipment)
         {
@@ -103,6 +105,12 @@ namespace Artigo33.Tests.InventoryEquipment
                         ? Hex(0xff9b91) : Hex(0x91dfaa), TextAlignmentOptions.Left, true);
                 text.textWrappingMode = TextWrappingModes.NoWrap;
                 text.overflowMode = TextOverflowModes.Truncate;
+            }
+
+            if (pendingDrop)
+            {
+                BuildDropConfirmation();
+                return;
             }
 
             inventory.GetEntries(entries);
@@ -191,6 +199,8 @@ namespace Artigo33.Tests.InventoryEquipment
                     if (inventory.Online) _ = Change("store", item, Section.Stored);
                     else if (inventory.SetStored(item, true)) { SetNotice(item, "Item guardado."); Select(Section.Stored); }
                 });
+                if (item && item.Droppable && inventory.Online)
+                    AddAction(actions, "Soltar", Hex(0xa34a3d), () => { pendingDrop = item; dropQuantity = 1; Refresh(); });
             }
             else
             {
@@ -209,6 +219,32 @@ namespace Artigo33.Tests.InventoryEquipment
                         else if (inventory.SetStored(item, false)) { SetNotice(item, "Item retirado."); Select(Section.Available); }
                     });
             }
+        }
+
+        void BuildDropConfirmation()
+        {
+            var panel = Panel(content, "Confirmar drop", 0, 468, 350, 278, 22, Hex(0x25262c), Hex(0x1b1c21));
+            Label(panel, "Soltar item", 0, 34, 300, 21, Hex(0xf4f4f0), TextAlignmentOptions.Center, true);
+            Label(panel, pendingDrop.DisplayName, 0, 78, 300, 17, Hex(0xabb0bc), TextAlignmentOptions.Center);
+            Label(panel, "Quantidade: " + dropQuantity, 0, 122, 280, 17, Hex(0xf4f4f0), TextAlignmentOptions.Center, true);
+            var adjust = CreateActionRow(panel);
+            PositionActionRow(adjust, 0, 158);
+            AddAction(adjust, "−", Hex(0x444d74), () => { dropQuantity = Mathf.Max(1, dropQuantity - 1); Refresh(); });
+            AddAction(adjust, "+", Hex(0x444d74), () => { dropQuantity = Mathf.Min(inventory.Available(pendingDrop), dropQuantity + 1); Refresh(); });
+            var actions = CreateActionRow(panel);
+            PositionActionRow(actions, 0, 214);
+            AddAction(actions, "Confirmar", Hex(0xa34a3d), () => _ = ConfirmDrop());
+            AddAction(actions, "Cancelar", Hex(0x444d74), () => { pendingDrop = null; Refresh(); });
+        }
+
+        async System.Threading.Tasks.Task ConfirmDrop()
+        {
+            var item = pendingDrop;
+            if (!item || !inventory.Online) return;
+            bool accepted = await inventory.Online.Drop(item, dropQuantity);
+            if (item) SetNotice(item, accepted ? item.DisplayName + " solto no mundo." : "O servidor recusou o descarte.");
+            pendingDrop = null;
+            Refresh();
         }
 
         void BuildEquipment(Transform parent, List<InventoryEntry> all)
@@ -336,6 +372,13 @@ namespace Artigo33.Tests.InventoryEquipment
             var element = row.AddComponent<LayoutElement>();
             element.minHeight = element.preferredHeight = 46;
             return row.GetComponent<RectTransform>();
+        }
+
+        static void PositionActionRow(RectTransform row, float x, float y)
+        {
+            row.anchorMin = row.anchorMax = new Vector2(.5f, 1);
+            row.pivot = new Vector2(.5f, 1);
+            row.anchoredPosition = new Vector2(x, -y);
         }
 
         static void AddAction(Transform parent, string label, Color tint, System.Action action)

@@ -63,6 +63,8 @@ namespace Artigo33
             if (riding && (!active || !active.Car || !active.Car.Owns(active.seatId))) { Release(); return; }
             if (!active)
             {
+                var dropPanel = GetComponent<WorldDropInteraction>();
+                if (request && !(phone && phone.OwnsInput) && dropPanel && dropPanel.HasNearby && dropPanel.TryOpen()) return;
                 near = null;
                 if (blocked || (phone && phone.OwnsInput) || equipment.Ammo?.Reloading == true || !motor.isGrounded) return;
                 float best = float.MaxValue;

@@ -6,6 +6,7 @@ import { IsInt, IsUUID, isUUID, Max, Min } from 'class-validator';
 import { Auth } from './auth';
 import { Database } from './database';
 import { World } from './world';
+import { DropsService } from './drops';
 
 const fields = { hp: true, maxHp: true, hpVersion: true } as const;
 type Actor = Awaited<ReturnType<Auth['worldIdentity']>>;
@@ -16,7 +17,7 @@ class RespawnInput {
 
 @Injectable()
 export class HealthService {
-  constructor(private readonly db: Database, private readonly world: World) {}
+  constructor(private readonly db: Database, private readonly world: World, private readonly drops: DropsService) {}
 
   // Internal only. The server rule producing an effect owns its amount and event ID.
   damage(characterId: string, eventId: string, amount: number) {
@@ -35,6 +36,8 @@ export class HealthService {
                       argument: number, actor?: Actor) {
     if (!isUUID(requestId, '4') || !Number.isInteger(argument) || argument > 2147483647 ||
         argument < (kind === 'respawn' ? 0 : 1)) throw new RangeError('Invalid health event');
+    const position = kind === 'damage' ? this.world.positionForDeath(characterId) : null;
+    let createdDrops = false;
     const result = await this.db.$transaction(async tx => {
       if (actor) {
         const owner = await tx.$queryRaw<{ id: string }[]>`
@@ -63,9 +66,13 @@ export class HealthService {
         where: { id: characterId }, data: { hp, hpVersion: { increment: 1 } }, select: fields,
       });
       await tx.healthEvent.create({ data: { characterId, requestId, kind, argument, ...saved } });
+      if (kind === 'damage' && current.hp > 0 && hp === 0 && position) {
+        createdDrops = (await this.drops.dropOnDeath(tx, characterId, requestId, position)) > 0;
+      }
       return saved;
     }, { isolationLevel: 'ReadCommitted' });
     this.world.health(characterId, result);
+    if (createdDrops) { await this.drops.syncWorldLoadout(characterId); await this.drops.refresh(); }
     return result;
   }
 }

@@ -16,6 +16,7 @@ namespace Artigo33
         static TMP_InputField tmp;
         static int selectedAt, blockedAt;
         static bool systemMenuOpen;
+        static bool worldInteractionOpen;
         static readonly HashSet<ButtonControl> held = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -26,6 +27,7 @@ namespace Artigo33
             tmp = null;
             selectedAt = blockedAt = -1;
             systemMenuOpen = false;
+            worldInteractionOpen = false;
             held.Clear();
         }
 
@@ -84,7 +86,7 @@ namespace Artigo33
         {
             get
             {
-                if (systemMenuOpen) return true;
+                if (systemMenuOpen || worldInteractionOpen) return true;
                 if (Editing && blockedAt != Time.frameCount) Capture();
                 if (held.Count > 0) held.RemoveWhere(b => !b.device.added || !b.isPressed);
                 return blockedAt == Time.frameCount;
@@ -95,6 +97,13 @@ namespace Artigo33
         {
             if (systemMenuOpen == open) return;
             systemMenuOpen = open;
+            Capture();
+        }
+
+        internal static void SetWorldInteractionOpen(bool open)
+        {
+            if (worldInteractionOpen == open) return;
+            worldInteractionOpen = open;
             Capture();
         }
 
