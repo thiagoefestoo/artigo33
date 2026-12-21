@@ -153,3 +153,9 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Produção não recebeu alterações; mantém último estado confirmado de 10 migrations, cinco pendentes (Urban Profile, Item Catalog, World Item Drops, Central Stores, Player Trade). Render health anterior ok, mas allowlist/logs/schema runtime não verificados. A senha enviada no chat precisa ser rotacionada. Conta existe e está ativa; não foi feito login com a senha compartilhada. Como `Auth.login` verifica allowlist primeiro e devolve a mesma resposta genérica, o erro pode ser allowlist, credencial ou configuração; sem acesso ao env/log do Render não há causa conclusiva.
 - Publicação bloqueada até: backup independente e restauração validada, allowlist confirmada/atualizada no Render, senha rotacionada, testes dois-clientes/concorrência, compatibilidade das migrations e aprovação manual. Não foi feito push, deploy ou catálogo Stable oficial.
 - Próximo: testar dois clientes e native PostgreSQL QA; após validação, revisão/approval, backup restaurável, rotação/allowlist, publicar backend/schema Production e então build/catálogo Stable.
+
+### Continuidade 8.13.1 — QA 1.0.26
+
+- Integração cliente da negociação compilada; backend validado com PostgreSQL nativo descartável: 45 testes aprovados, 0 reprovados e 0 ignorados. Banco temporário de testes removido. A troca ainda requer validação manual com dois clientes Unity.
+- Launcher local QA atualizou e abriu 1.0.26; foi observada tela de login vazia em FullScreenWindow a 1920×1080. Não comprova outras resoluções nem autenticação de produção.
+- Produção não foi alterada. A autenticação segue inconclusiva até conferir a allowlist no Render e rotacionar a senha previamente exposta. Cinco migrations continuam pendentes conforme último estado confirmado. Backup/restauração independente, deploy, build Production e catálogo Stable permanecem bloqueados.

@@ -7,7 +7,7 @@ Data: 2026-12-21. Base: checkpoint `36403de`. Esta continuação não alterou pr
 - Reutilizado o backend existente de trade. O serviço mantém estado e posição pelo WebSocket do servidor, ofertas versionadas e confirmação bilateral; a liquidação é transacional e usa inventário/ledger existentes.
 - Adicionada a integração Unity `PlayerTradeInteraction` ao HUD e interação de mundo E. A interface mostra solicitação, aceitar/recusar, participantes, oferta bilateral, ícone/nome/categoria/descrição/quantidade, valor oferecido, ajuste de itens, envio, confirmação e cancelamento. Mudança de oferta retorna à revisão do servidor, que zera confirmações. ESC fecha a modal antes do menu; input/câmera são suspensos sem pausar o mundo.
 - `ApiClient` trata as respostas de arrays de nearby, active e inventário. Backend agora oferece leitura autenticada do estado de uma negociação encerrada, para propagar resultado terminal ao cliente que mantinha a modal aberta.
-- Backend `npm run build`: passou. `npm test`: 45 testes, 44 aprovados, 0 reprovados, 1 ignorado por exigir servidor PostgreSQL nativo com múltiplas conexões. O teste PGlite de confirmação bilateral/transferência atômica passou; o teste nativo não rodou porque não havia PostgreSQL local em escuta.
+- Backend `npm run build`: passou. A suíte foi executada contra um banco descartável no PostgreSQL local com conexões nativas: 45 testes, 45 aprovados, 0 reprovados, 0 ignorados. Incluiu o teste de múltiplas conexões; o banco temporário criado para essa execução foi removido ao final. O teste PGlite de confirmação bilateral/transferência atômica também passou.
 - Unity 6000.6.1f1 compilou cinco cenas em Windows x64 QA 1.0.26 (build Development, endpoint QA). Launcher local de teste instalou e verificou a transição 1.0.22 → 1.0.24 → 1.0.25 → 1.0.26. O PublisherQA usou a chave temporária protegida fora do repo e gerou catálogo local de 297 arquivos. A verificação confirmou assinatura RSA-PSS/SHA-256, TLS local, SHA-256 e HTTP Range 206.
 - O botão Jogar iniciou a build 1.0.26. Captura `Builds/LauncherStable/Test/qa-fullscreen-1.0.26.png`: tela Login em 1920×1080, sem borda, modo fullscreen, campos de email e senha vazios, rótulo QA/Development Build. A captura não demonstra autenticação.
 
@@ -20,7 +20,7 @@ Data: 2026-12-21. Base: checkpoint `36403de`. Esta continuação não alterou pr
 
 ## Limites e passos pendentes
 
-1. Executar casos de rejeição, timeout, concorrência, desconexão, distância e troca com duas instâncias Unity reais. A suíte atual não cobre testes nativos multi-conexão neste host.
+1. Executar casos de rejeição, timeout, concorrência, desconexão, distância e troca com duas instâncias Unity reais. O backend passou com PostgreSQL nativo isolado, mas a interface ainda não foi validada com dois clientes Unity.
 2. Proprietário rotaciona a senha exposta e confirma no painel Render a allowlist privada com o convite desejado (não desligar o gate global). Digitar a senha nova somente na tela do jogo Production.
 3. Criar backup independente atual e testar restauração isolada; confirmar destinos e históricos Neon outra vez.
 4. Aprovar visual/funcionalmente QA; então aplicar as migrations em ordem, publicar backend, validar auth e só depois criar build Production e catálogo Stable.
