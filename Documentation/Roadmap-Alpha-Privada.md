@@ -159,3 +159,9 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Integração cliente da negociação compilada; backend validado com PostgreSQL nativo descartável: 45 testes aprovados, 0 reprovados e 0 ignorados. Banco temporário de testes removido. A troca ainda requer validação manual com dois clientes Unity.
 - Launcher local QA atualizou e abriu 1.0.26; foi observada tela de login vazia em FullScreenWindow a 1920×1080. Não comprova outras resoluções nem autenticação de produção.
 - Produção não foi alterada. A autenticação segue inconclusiva até conferir a allowlist no Render e rotacionar a senha previamente exposta. Cinco migrations continuam pendentes conforme último estado confirmado. Backup/restauração independente, deploy, build Production e catálogo Stable permanecem bloqueados.
+
+### Correção pontual de nitidez do login — QA 1.0.27
+
+- O startup agora solicita explicitamente as dimensões nativas do display ao entrar em FullScreenWindow. Auditoria local encontrou Canvas pixel-perfect com referência 1920×1080, câmera sem dynamic resolution e URP PC em escala 1.0; o perfil Mobile em 0.8 não é usado no Standalone Windows.
+- Build QA 1.0.27 compilada e pacote local assinado/verificado (297 arquivos, RSA-PSS/SHA-256, TLS local e Range 206). Launcher local de teste e servidor HTTPS QA estão operacionais. A máquina atual tem monitor 1600×900; FHD/QHD/4K e a inspeção visual da nova build permanecem pendentes.
+- Nenhuma alteração de layout, paleta, gameplay, bancos, Render, Neon ou catálogo Stable oficial. Produção não foi publicada; os bloqueios de autenticação/allowlist, backup e migrations anteriores permanecem.

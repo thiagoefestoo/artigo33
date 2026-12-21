@@ -8,10 +8,26 @@ namespace Artigo33
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
         private static void ApplyNativeFullscreen()
         {
-            // ProjectSettings uses native resolution. Ignore old windowed preferences here;
-            // the in-session Video settings remain free to change display mode afterwards.
+            // Explicitly request the active display's native pixel dimensions before the
+            // first scene. FullScreenWindow alone can otherwise keep a stale player size.
+            // Ignore old windowed preferences here; in-session Video settings may still
+            // change display mode after startup.
+            var display = Display.main;
+            int width = display != null ? display.systemWidth : 0;
+            int height = display != null ? display.systemHeight : 0;
+            var nativeResolution = Screen.currentResolution;
+            if (width <= 0 || height <= 0)
+            {
+                width = nativeResolution.width;
+                height = nativeResolution.height;
+            }
+
             Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
-            Screen.fullScreen = true;
+            if (width > 0 && height > 0)
+                Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow,
+                    nativeResolution.refreshRateRatio);
+            else
+                Screen.fullScreen = true;
         }
     }
 }
