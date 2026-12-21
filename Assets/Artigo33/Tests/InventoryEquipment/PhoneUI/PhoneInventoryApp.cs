@@ -9,22 +9,21 @@ namespace Artigo33.Tests.InventoryEquipment
     internal sealed class PhoneInventoryApp
     {
         enum Section { Available, Equipped, Stored, Equipment }
-        static readonly string[] Titles={"Dispon\u00edveis","Equipados","Guardados","Equip."};
+        static readonly string[] Titles = { "Disponíveis", "Equipados", "Guardados", "Equip." };
         readonly InventoryController inventory;
         readonly EquipmentController equipment;
-        readonly List<InventoryEntry> entries=new();
-        readonly Stack<Section> history=new();
+        readonly List<InventoryEntry> entries = new();
+        readonly Stack<Section> history = new();
         Section section;
         Transform page;
         RectTransform content;
-        int first;
         string notice;
         ItemDefinition noticeItem;
 
-        internal PhoneInventoryApp(InventoryController inventory,EquipmentController equipment)
+        internal PhoneInventoryApp(InventoryController inventory, EquipmentController equipment)
         {
-            this.inventory=inventory;
-            this.equipment=equipment;
+            this.inventory = inventory;
+            this.equipment = equipment;
             if (inventory.Online) inventory.Online.Changed += Reconcile;
         }
 
@@ -33,193 +32,357 @@ namespace Artigo33.Tests.InventoryEquipment
             if (page && page.gameObject.activeInHierarchy) Refresh();
         }
 
-        async System.Threading.Tasks.Task Change(string action,ItemDefinition item,Section next)
+        async System.Threading.Tasks.Task Change(string action, ItemDefinition item, Section next)
         {
-            var before=section;
-            var current=page;
-            bool accepted=await inventory.Online.Change(action,item);
-            if (!current || current!=page || !current.gameObject.activeInHierarchy || section!=before) return;
-            noticeItem=item;
-            notice=accepted ? ActionMessage(action,item) : "O servidor não confirmou a alteração.";
-            if(accepted && section!=next) Select(next); else Refresh();
+            var before = section;
+            var current = page;
+            bool accepted = await inventory.Online.Change(action, item);
+            if (!current || current != page || !current.gameObject.activeInHierarchy || section != before) return;
+            noticeItem = item;
+            notice = accepted ? ActionMessage(action, item) : "O servidor não confirmou a alteração.";
+            if (accepted && section != next) Select(next); else Refresh();
         }
 
         internal void Build(Transform parent)
         {
-            page=parent;
-            Icon(page,Glyph.Bag,Hex(0x6854fd),-155,108,64);
-            Label(page,"Inventário",34,107,288,38,null,TextAlignmentOptions.Left,true);
+            page = parent;
+            Icon(page, Glyph.Bag, Hex(0x6854fd), -155, 108, 64);
+            var heading = Label(page, "Inventário", 34, 107, 288, 38, null, TextAlignmentOptions.Left, true);
+            heading.overflowMode = TextOverflowModes.Truncate;
             history.Clear();
-            section=Section.Available;
-            first=0;
+            section = Section.Available;
             Refresh();
         }
 
         internal bool Back()
         {
-            if(history.Count==0) return false;
-            section=history.Pop();
-            first=0;
+            if (history.Count == 0) return false;
+            section = history.Pop();
             Refresh();
             return true;
         }
 
         void Select(Section next)
         {
-            if(section==next) return;
+            if (section == next) return;
             history.Push(section);
-            section=next;
-            first=0;
+            section = next;
             Refresh();
         }
 
         void Refresh()
         {
-            if(content)
+            if (content)
             {
                 content.gameObject.SetActive(false);
                 Object.Destroy(content.gameObject);
             }
-            content=Rect(page,"Conteúdo",0,425,420,850);
-            var tabs=Panel(content,"Abas",0,197,394,62,23,Hex(0x0b1029,.82f));
-            for(int i=0;i<Titles.Length;i++)
+
+            content = Rect(page, "Conteúdo", 0, 425, 420, 850);
+            var tabs = Panel(content, "Abas", 0, 197, 394, 62, 23, Hex(0x0b1029, .82f));
+            const float tabWidth = 95f;
+            const float tabStride = 98f;
+            for (int i = 0; i < Titles.Length; i++)
             {
-                var tab=(Section)i;
-                const float tabWidth=98;
-                var tile=Panel(tabs,(string)Titles[i],(i-1.5f)*tabWidth,31,tabWidth,52,16,tab==section?Hex(0x6956ed):Color.clear);
-                Label(tile,Titles[i],0,26,tabWidth-4,16,tab==section?Color.white:Hex(0xc0c7e5));
-                Bind(tile,()=>Select(tab));
+                var tab = (Section)i;
+                var tile = Panel(tabs, Titles[i], (i - 1.5f) * tabStride, 31, tabWidth, 52, 16,
+                    tab == section ? Hex(0x6956ed) : Color.clear);
+                var title = Label(tile, Titles[i], 0, 26, tabWidth - 8, 14,
+                    tab == section ? Color.white : Hex(0xc0c7e5));
+                title.textWrappingMode = TextWrappingModes.NoWrap;
+                title.overflowMode = TextOverflowModes.Truncate;
+                Bind(tile, () => Select(tab));
             }
-            if(!string.IsNullOrWhiteSpace(notice))
+
+            if (!string.IsNullOrWhiteSpace(notice))
             {
-                var toast=Panel(content,"Resultado da operação",0,278,372,48,15,Hex(0x303655));
-                if(noticeItem) ItemIcon(toast,noticeItem,-157,24,34);
-                Label(toast,notice,noticeItem?-20:0,24,noticeItem?300:340,16,
-                    notice.StartsWith("O servidor",System.StringComparison.Ordinal)?Hex(0xff9b91):Hex(0x91dfaa),
-                    TextAlignmentOptions.Left,true);
+                var toast = Panel(content, "Resultado da operação", 0, 259, 372, 40, 12, Hex(0x303655));
+                if (noticeItem) DrawNoticeIcon(toast, noticeItem);
+                var text = Label(toast, notice, noticeItem ? -12 : 0, 20, noticeItem ? 300 : 340, 14,
+                    notice.StartsWith("O servidor", System.StringComparison.Ordinal)
+                        ? Hex(0xff9b91) : Hex(0x91dfaa), TextAlignmentOptions.Left, true);
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                text.overflowMode = TextOverflowModes.Truncate;
             }
+
             inventory.GetEntries(entries);
-            if(section==Section.Equipment)
+            var filtered = new List<InventoryEntry>();
+            if (section != Section.Equipment)
             {
-                EquipmentSlot(content);
+                foreach (var entry in entries)
+                    if ((entry.Equipped ? Section.Equipped : entry.Stored ? Section.Stored : Section.Available) == section)
+                        filtered.Add(entry);
+            }
+
+            bool hasNotice = !string.IsNullOrWhiteSpace(notice);
+            float listTop = hasNotice ? 309f : 259f;
+            float listHeight = 780f - listTop;
+            var viewport = Rect(content, "Lista rolável", 0, listTop + listHeight * .5f, 390, listHeight);
+            viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.inertia = true;
+            scroll.decelerationRate = .12f;
+
+            var list = new GameObject("Conteúdo da lista", typeof(RectTransform), typeof(VerticalLayoutGroup),
+                typeof(ContentSizeFitter));
+            list.layer = viewport.gameObject.layer;
+            list.transform.SetParent(viewport, false);
+            var listRect = (RectTransform)list.transform;
+            listRect.anchorMin = new Vector2(0, 1);
+            listRect.anchorMax = new Vector2(1, 1);
+            listRect.pivot = new Vector2(.5f, 1);
+            listRect.anchoredPosition = Vector2.zero;
+            listRect.sizeDelta = Vector2.zero;
+
+            var layout = list.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(7, 7, 8, 8);
+            layout.spacing = 9;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            var fitter = list.GetComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.viewport = viewport;
+            scroll.content = listRect;
+
+            AddListLabel(list.transform, section == Section.Equipment
+                ? "EQUIPAMENTO ATUAL" : section == Section.Available
+                    ? $"DISPONÍVEIS  ·  {filtered.Count}" : $"{Titles[(int)section].ToUpperInvariant()}  ·  {filtered.Count}",
+                16, Hex(0xb0b6d4), 22, true);
+
+            if (section == Section.Equipment)
+            {
+                BuildEquipment(list.transform, entries);
                 return;
             }
-            entries.RemoveAll(e=>(e.Equipped?Section.Equipped:e.Stored?Section.Stored:Section.Available)!=section);
-            const int capacity=3;
-            if(first>=entries.Count) first=0;
-            Label(content,entries.Count==1?"1 ITEM":entries.Count+" ITENS",0,269,366,16,Hex(0xb0b6d4),TextAlignmentOptions.Left,true);
-            for(int i=first;i<Mathf.Min(first+capacity,entries.Count);i++)
-                Card(entries[i],368+(i-first)*146);
-            if(entries.Count==0) Label(content,"Nenhum item",0,419,390,23,Hex(0xc3c9df));
-            if(first>0) Button(content,"Anterior",-93,759,175,Hex(0x323956),()=>{first-=capacity;Refresh();});
-            if(first+capacity<entries.Count)
-                Button(content,"Próxima",93,759,175,Hex(0x323956),()=>{first+=capacity;Refresh();});
-        }
-
-        void Card(InventoryEntry entry,float y)
-        {
-            var selected=entry.Item;
-            var card=Panel(content,selected.DisplayName,0,y,380,140,23,Hex(0x303655),Hex(0x242a45));
-            ItemIcon(card,selected,-148,39,52);
-            Label(card,selected.DisplayName,-63,27,225,23,null,TextAlignmentOptions.Left,true);
-            Label(card,selected.Description,-63,55,225,17,Hex(0xc3c9df),TextAlignmentOptions.Left);
-            Label(card,(selected.Kind==Category.Weapon?"Arma":"Item")+"  •  Quantidade "+entry.Owned,
-                -63,79,225,15,Hex(0xb0b6d4),TextAlignmentOptions.Left);
-            bool canEquip=entry.Equipped || (!entry.Stored && selected.Kind==Category.Weapon);
-            if(canEquip)
-                Button(card,entry.Equipped?"Desequipar":"Equipar",entry.Equipped?0:-89,110,
-                    entry.Equipped?346:168,Hex(0x6956ed),()=>
-                    {
-                        if(inventory.Online)
-                        {
-                            _ = entry.Equipped ? Change("unequip",selected,Section.Available)
-                                : Change("equip",selected,Section.Equipped);
-                        }
-                        else if(equipment.Equipped==selected)
-                        {
-                            if(equipment.Unequip()) { SetNotice(selected,"Equipamento desequipado."); Select(Section.Available); }
-                        }
-                        else if(equipment.Equip(selected)) { SetNotice(selected,"Item equipado."); Select(Section.Equipped); }
-                    });
-            if(!entry.Equipped)
-                Button(card,entry.Stored?"Retirar":"Guardar",canEquip?89:0,110,canEquip?168:346,
-                    Hex(0x444d74),()=>
-                    {
-                        if(inventory.Online)
-                            _ = entry.Stored ? Change("retrieve",selected,Section.Available)
-                                : Change("store",selected,Section.Stored);
-                        else if(inventory.SetStored(selected,!entry.Stored))
-                        {
-                            SetNotice(selected,entry.Stored?"Item retirado.":"Item guardado.");
-                            Select(entry.Stored?Section.Available:Section.Stored);
-                        }
-                    });
-        }
-
-        void EquipmentSlot(Transform root)
-        {
-            var slot=equipment ? equipment.Equipped : null;
-            var card=Panel(root,"Slot arma",0,424,370,212,25,Hex(0x303655),Hex(0x242a45));
-            Label(card,"MÃO DIREITA  •  ARMA",0,30,330,17,Hex(0xb0b6d4),TextAlignmentOptions.Left,true);
-            if(slot)
+            if (filtered.Count == 0)
             {
-                ItemIcon(card,slot,-132,94,72);
-                Label(card,slot.DisplayName,-22,70,185,22,null,TextAlignmentOptions.Left,true);
-                Label(card,slot.Description,-22,101,185,17,Hex(0xc3c9df),TextAlignmentOptions.Left);
-                Label(card,"Equipamento ativo",-22,129,185,16,Hex(0x85d6a5),TextAlignmentOptions.Left);
-                Button(card,"Desequipar",0,177,326,Hex(0x6956ed),()=>
+                AddListLabel(list.transform, "Nenhum item nesta categoria", 15, Hex(0xc3c9df), 52);
+                return;
+            }
+            foreach (var entry in filtered) BuildItemCard(list.transform, entry);
+        }
+
+        void BuildItemCard(Transform parent, InventoryEntry entry)
+        {
+            var item = entry.Item;
+            var card = CreateCard(parent, item ? item.DisplayName : "Item");
+            AddItemInformation(card, item, entry.Owned,
+                entry.Equipped ? "Equipado" : entry.Stored ? "Guardado" : "Disponível");
+
+            bool canEquip = item && (entry.Equipped || (!entry.Stored && item.Kind == Category.Weapon));
+            if (!entry.Equipped && !entry.Stored)
+            {
+                var actions = CreateActionRow(card);
+                if (canEquip)
+                    AddAction(actions, "Equipar", Hex(0x6956ed), () =>
+                    {
+                        if (inventory.Online) _ = Change("equip", item, Section.Equipped);
+                        else if (equipment.Equip(item)) { SetNotice(item, "Item equipado."); Select(Section.Equipped); }
+                    });
+                AddAction(actions, "Guardar", Hex(0x444d74), () =>
                 {
-                    if(inventory.Online) _=Change("unequip",slot,Section.Equipment);
-                    else if(equipment.Unequip()) Refresh();
+                    if (inventory.Online) _ = Change("store", item, Section.Stored);
+                    else if (inventory.SetStored(item, true)) { SetNotice(item, "Item guardado."); Select(Section.Stored); }
+                });
+            }
+            else
+            {
+                var actions = CreateActionRow(card);
+                if (entry.Equipped)
+                    AddAction(actions, "Desequipar", Hex(0x6956ed), () =>
+                    {
+                        if (inventory.Online) _ = Change("unequip", item, Section.Available);
+                        else if (equipment.Equipped == item && equipment.Unequip())
+                        { SetNotice(item, "Equipamento desequipado."); Select(Section.Available); }
+                    });
+                else
+                    AddAction(actions, "Retirar", Hex(0x444d74), () =>
+                    {
+                        if (inventory.Online) _ = Change("retrieve", item, Section.Available);
+                        else if (inventory.SetStored(item, false)) { SetNotice(item, "Item retirado."); Select(Section.Available); }
+                    });
+            }
+        }
+
+        void BuildEquipment(Transform parent, List<InventoryEntry> all)
+        {
+            var slot = equipment ? equipment.Equipped : null;
+            if (slot)
+            {
+                var equippedEntry = all.Find(e => e.Item == slot && e.Equipped);
+                var card = CreateCard(parent, "Mão direita — arma");
+                AddItemInformation(card, slot, equippedEntry.Item ? equippedEntry.Owned : 1, "Equipamento ativo");
+                var actions = CreateActionRow(card);
+                AddAction(actions, "Desequipar", Hex(0x6956ed), () =>
+                {
+                    if (inventory.Online) _ = Change("unequip", slot, Section.Equipment);
+                    else if (equipment.Unequip()) { SetNotice(slot, "Equipamento desequipado."); Refresh(); }
                 });
                 return;
             }
 
-            var candidate=entries.Find(e=>!e.Stored && e.Available>0 && e.Item &&
-                e.Item.Kind==Category.Weapon && e.Item.Prefab);
-            if(candidate.Item)
+            var candidate = all.Find(e => !e.Stored && e.Available > 0 && e.Item &&
+                e.Item.Kind == Category.Weapon && e.Item.Prefab);
+            if (!candidate.Item)
             {
-                ItemIcon(card,candidate.Item,-132,94,72);
-                Label(card,candidate.Item.DisplayName,-22,70,185,22,null,TextAlignmentOptions.Left,true);
-                Label(card,candidate.Item.Description,-22,101,185,17,Hex(0xc3c9df),TextAlignmentOptions.Left);
-                Button(card,"Equipar",0,177,326,Hex(0x6956ed),()=>
-                {
-                    if(inventory.Online) _=Change("equip",candidate.Item,Section.Equipment);
-                    else if(equipment.Equip(candidate.Item)) Refresh();
-                });
+                AddListLabel(parent, "Nenhum equipamento disponível", 15, Hex(0xc3c9df), 52);
+                return;
             }
-            else Label(card,"Nenhuma arma disponível para equipar",0,112,320,18,Hex(0xc3c9df));
-            Label(root,"Slots apresentados conforme os tipos de item implementados.",0,620,370,16,
-                Hex(0xb0b6d4),TextAlignmentOptions.Center);
+
+            var available = CreateCard(parent, "Mão direita — arma");
+            AddItemInformation(available, candidate.Item, candidate.Owned, "Slot disponível");
+            var equipAction = CreateActionRow(available);
+            AddAction(equipAction, "Equipar", Hex(0x6956ed), () =>
+            {
+                if (inventory.Online) _ = Change("equip", candidate.Item, Section.Equipment);
+                else if (equipment.Equip(candidate.Item)) { SetNotice(candidate.Item, "Item equipado."); Refresh(); }
+            });
         }
 
-        static void ItemIcon(Transform parent,ItemDefinition item,float x,float y,float size)
+        static RectTransform CreateCard(Transform parent, string objectName)
         {
-            var tile=Panel(parent,"Ícone do item",x,y,size,size,14,Hex(0x444d74));
-            var image=Rect(tile,"Imagem individual",0,size*.5f,size*.72f,size*.72f).gameObject.AddComponent<Image>();
-            image.sprite=item ? item.Icon : null;
-            image.preserveAspect=true;
-            image.color=Color.white;
-            image.raycastTarget=false;
-            if(!image.sprite) Symbol(tile,Glyph.Bag,0,size*.5f,size*.48f,Hex(0xc0c7e5));
-        }
-        void SetNotice(ItemDefinition item,string text)
-        {
-            noticeItem=item;
-            notice=text;
+            var card = Panel(parent, "Item " + objectName, 0, 0, 376, 100, 18, Hex(0x303655), Hex(0x242a45));
+            card.anchorMin = new Vector2(0, 1);
+            card.anchorMax = new Vector2(1, 1);
+            card.pivot = new Vector2(.5f, 1);
+            card.anchoredPosition = Vector2.zero;
+            card.sizeDelta = new Vector2(0, 0);
+            var layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(13, 13, 12, 12);
+            layout.spacing = 9;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            return card;
         }
 
-        static string ActionMessage(string action,ItemDefinition item)
+        static void AddItemInformation(Transform card, ItemDefinition item, int quantity, string state)
         {
-            string name=item ? item.DisplayName : "item";
+            var rowObject = new GameObject("Ícone e informações", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            rowObject.layer = card.gameObject.layer;
+            rowObject.transform.SetParent(card, false);
+            var row = rowObject.GetComponent<HorizontalLayoutGroup>();
+            row.spacing = 12;
+            row.childControlWidth = true;
+            row.childControlHeight = true;
+            row.childForceExpandWidth = false;
+            row.childForceExpandHeight = false;
+
+            var icon = Panel(rowObject.transform, "Ícone", 0, 0, 64, 64, 14, Hex(0x444d74));
+            var iconLayout = icon.gameObject.AddComponent<LayoutElement>();
+            iconLayout.minWidth = iconLayout.preferredWidth = 64;
+            iconLayout.minHeight = iconLayout.preferredHeight = 64;
+            DrawIcon(icon, item);
+
+            var detailsObject = new GameObject("Detalhes do item", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            detailsObject.layer = card.gameObject.layer;
+            detailsObject.transform.SetParent(rowObject.transform, false);
+            var detailsLayout = detailsObject.GetComponent<VerticalLayoutGroup>();
+            detailsLayout.spacing = 2;
+            detailsLayout.childControlWidth = true;
+            detailsLayout.childControlHeight = true;
+            detailsLayout.childForceExpandWidth = true;
+            detailsLayout.childForceExpandHeight = false;
+            var flexible = detailsObject.AddComponent<LayoutElement>();
+            flexible.flexibleWidth = 1;
+
+            AddListLabel(detailsObject.transform, item ? item.DisplayName : "Item", 17, Color.white, 23, true, 2);
+            AddListLabel(detailsObject.transform, item ? item.Description : "", 14, Hex(0xc3c9df), 20, false, 4);
+            string category = item && item.Kind == Category.Weapon ? "Arma" : "Item";
+            AddListLabel(detailsObject.transform, $"{category}  ·  Quantidade {Mathf.Max(0, quantity)}  ·  {state}",
+                13, Hex(0xb0b6d4), 19, false, 2);
+        }
+
+        static void DrawIcon(Transform parent, ItemDefinition item)
+        {
+            var rect = Rect(parent, "Ícone individual", 0, 32, 50, 50);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = item ? item.Icon : null;
+            image.preserveAspect = true;
+            image.color = Color.white;
+            image.raycastTarget = false;
+            if (!image.sprite) Symbol(parent, Glyph.Bag, 0, 32, 40, Hex(0xc0c7e5));
+        }
+
+        static void DrawNoticeIcon(Transform parent, ItemDefinition item)
+        {
+            var icon = Rect(parent, "Ícone da notificação", -157, 20, 28, 28);
+            var image = icon.gameObject.AddComponent<Image>();
+            image.sprite = item ? item.Icon : null;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            if (!image.sprite) Symbol(parent, Glyph.Bag, -157, 20, 24, Hex(0xc0c7e5));
+        }
+
+        static RectTransform CreateActionRow(Transform parent)
+        {
+            var row = new GameObject("Ações do item", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            row.layer = parent.gameObject.layer;
+            row.transform.SetParent(parent, false);
+            var layout = row.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing = 8;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            var element = row.AddComponent<LayoutElement>();
+            element.minHeight = element.preferredHeight = 46;
+            return row.GetComponent<RectTransform>();
+        }
+
+        static void AddAction(Transform parent, string label, Color tint, System.Action action)
+        {
+            var rect = Panel(parent, label, 0, 0, 120, 46, 13, tint);
+            var element = rect.gameObject.AddComponent<LayoutElement>();
+            element.minHeight = element.preferredHeight = 46;
+            element.flexibleWidth = 1;
+            Bind(rect, action);
+            var text = Label(rect, label, 0, 23, 112, 15, Color.white, TextAlignmentOptions.Center, true);
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Truncate;
+        }
+
+        static TextMeshProUGUI AddListLabel(Transform parent, string value, float fontSize, Color color,
+            float minimumHeight, bool bold = false, int maxLines = 3)
+        {
+            var label = Label(parent, value, 0, 0, 340, fontSize, color, TextAlignmentOptions.Left, bold);
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.overflowMode = TextOverflowModes.Truncate;
+            label.maxVisibleLines = maxLines;
+            var fitter = label.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var element = label.gameObject.AddComponent<LayoutElement>();
+            element.minHeight = minimumHeight;
+            element.flexibleWidth = 1;
+            return label;
+        }
+
+        void SetNotice(ItemDefinition item, string text)
+        {
+            noticeItem = item;
+            notice = text;
+        }
+
+        static string ActionMessage(string action, ItemDefinition item)
+        {
+            string name = item ? item.DisplayName : "item";
             return action switch
             {
-                "equip" => name+" equipado.",
-                "unequip" => name+" desequipado.",
-                "store" => name+" guardado.",
-                "retrieve" => name+" retirado.",
-                _ => name+" atualizado."
+                "equip" => name + " equipado.",
+                "unequip" => name + " desequipado.",
+                "store" => name + " guardado.",
+                "retrieve" => name + " retirado.",
+                _ => name + " atualizado."
             };
         }
-}
+    }
 }

@@ -65,3 +65,12 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - O shell/home e os demais apps do smartphone não foram alterados. A tela existente de Inventário recebeu uma seção de equipamentos limitada ao único slot real (arma na mão direita), ícone vindo do `ItemDefinition` quando existe e mensagens após confirmação do loadout já existente.
 - Build QA candidata 1.0.12 em validação pelo Launcher local; ver `Documentation/Etapa8.9-Continuidade.md` para os resultados efetivos e bloqueios.
 - Lojas, catálogo comercial e drops/recolhimento online permanecem fora do escopo implementado: não foram encontrados endpoints/regras de servidor ou dados de preço/objetos compartilhados que autorizem operações confiáveis. Não apresentar UI que simule compra, drop ou coleta.
+
+## 8.9.1 — organização visual do Inventário
+
+- Os cards internos agora usam `VerticalLayoutGroup`, `HorizontalLayoutGroup`, `LayoutElement`, `ContentSizeFitter`, `ScrollRect` e `RectMask2D`; ícone e detalhes ficam em colunas separadas e os botões em uma linha inferior. A lista não limita a três itens por página.
+- Nomes e descrições quebram linha dentro de limites; texto que exceda o limite é truncado. As abas usam largura ajustada e truncamento compatível com a fonte TMP existente (sem depender do caractere Ellipsis ausente).
+- Probe in-memory no Unity QA passou com 12 itens temporários: 9 disponíveis, 3 guardados, nomes/descrições curtos e longos, scroll, abas e verificação de sobreposição das linhas. Fixtures e chaves de PlayerPrefs únicas foram removidas no `finally`.
+- Build QA 1.0.14 compilada; catálogo HTTPS local assinado. O hash do `Artigo33.exe` atual coincide com o registro do manifesto e os blobs do catálogo estão disponíveis.
+- Ainda não foi feita atualização/interação manual pelo Launcher nem validação visual do app em janela/tela cheia nas resoluções solicitadas. O teste de geometria do smartphone que falhou anteriormente permanece uma falha preexistente e não foi alterado.
+- Nenhuma cena, modelo, animação, home ou outro app do smartphone foi modificado. Detalhes em `Documentation/Etapa8.9.1-Continuidade.md`.
