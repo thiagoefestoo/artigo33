@@ -47,6 +47,12 @@ Cloudflare R2 é compatível com o fluxo do Publisher/Launcher: objeto estático
 - Pendências críticas de production permanecem: rotação confirmada da senha PostgreSQL exposta, ativar allowlist no Render, migrar schema 10→11 e publicar backend. Stable oficial aguarda origem HTTPS e chave pública válida.
 - Altare fica registrada como infraestrutura futura; nenhum serviço/custo foi contratado. Render/Neon permanecem temporários para desenvolvimento e QA. Ver `Documentation/Etapa8.8.2-TesteLocal-QA.md`.
 
+## Continuidade após aprovação manual
+
+- O proprietário aprovou na QA 1.0.9 atualização 1.0.8→1.0.9, SHA-256, instalação pelo Launcher, abertura, autenticação e seleção de personagem. Não extrapolar essa aprovação para entrada na cidade ou multiplayer.
+- Corrigida a identidade da build na tela de login: versão runtime e rótulo QA/Development ou Production. Build QA 1.0.10 e catálogo assinado foram gerados; ainda falta o proprietário atualizar/abrir 1.0.10 pelo Launcher e validar entrada na WorldScene.
+- O roadmap existente não define uma nova etapa de gameplay após 8.8.2. Próxima sequência registrada: confirmar 1.0.10 pelo Launcher; validar transição/erro e reconexão; depois fechar os bloqueadores de publicação. Isso não inicia a Etapa 9.
+
 Preço R2 Standard em 21/12/2026: 10 GB-mês, 1 milhão de operações Class A e 10 milhões Class B grátis por mês; egress direto é gratuito. Acima da franquia: $0,015/GB-mês, $4,50/milhão Class A e $0,36/milhão Class B. Nova assinatura pay-as-you-go iniciada a partir de 01/01/2027 terá armazenamento a $0,0185/GB-mês. Não inclui eventual custo de domínio. Nenhum serviço foi contratado.
 
 Procedimento após autorizações: (1) proprietário confirma domínio e configura bucket/domínio HTTPS/TLS; (2) Publisher recebe credencial de escrita limitada ao bucket em armazenamento local seguro e envia blobs imutáveis e manifesto assinado; (3) valida downloads e HTTP Range pelo domínio HTTPS; (4) publica `stable/game.json` atomicamente por último; (5) Launcher verifica assinatura e hashes; (6) rollback aponta para índice/versão anterior sem remover blobs históricos.

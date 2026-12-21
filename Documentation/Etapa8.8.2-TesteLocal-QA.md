@@ -2,6 +2,12 @@
 
 Atualizado em 21/12/2026. Base: checkpoint `8c5ee30`.
 
+## Aprovação manual e atualização QA
+
+- O proprietário aprovou manualmente na versão `1.0.9` a atualização pelo Launcher de `1.0.8`, verificação SHA-256, instalação, abertura do jogo, autenticação e carregamento/seleção de personagem. Essa aprovação não cobre entrada na WorldScene, colisão, sistemas de vida urbana nem multiplayer.
+- Corrigida a tela de login para ler `Application.version` em runtime e identificar o ambiente. QA/Development usa o recurso Development e a build não-Development usa Production; a UI não revela URL nem credenciais.
+- Build QA Windows x64 `1.0.10` compilada no clone isolado; Publisher gerou e assinou catálogo `game` com 315 arquivos. HTTPS local serviu o catálogo `1.0.10` e health retornou 200. O Launcher ainda não instalou/abriu a `1.0.10`; isso aguarda o próximo clique manual.
+
 ## QA e PostgreSQL
 
 - A migration `20261220000900_urban_profile` foi aplicada somente na branch Neon `qa-urban-profile`; Prisma confirma 11/11 migrations e `neon:verify` passou.
@@ -12,10 +18,10 @@ Atualizado em 21/12/2026. Base: checkpoint `8c5ee30`.
 ## Launcher e cliente de teste
 
 - O clone de build recebeu as 634 entradas rastreadas de `Assets`, `Packages` e `ProjectSettings` do Unity principal. A única configuração divergente é o endpoint Development, restrito a `http://127.0.0.1:3001`. O projeto Unity principal não foi alterado.
-- Build Windows x64 Development/QA: `Builds/LauncherStable/Test/UnityQA/Artigo33.exe`, cinco cenas habilitadas, produto `ARTIGO33 QA`.
+- Build Windows x64 Development/QA: `Builds/LauncherStable/Test/UnityQA/Artigo33.exe`, cinco cenas habilitadas, produto `ARTIGO33 QA`; catálogo atual `1.0.10`.
 - Publisher assinou o pacote local do jogo `1.0.9` (315 arquivos) com RSA-PSS/SHA-256 e chave temporária fora do repositório. A origem é `https://localhost:18443/`, usando o certificado temporário de teste. Launcher: `1.1.2`.
-- Na última retomada, `Iniciar-Artigo33-QA.ps1` iniciou/reutilizou o backend QA e confirmou HTTP 200 em `http://127.0.0.1:3001/health` e `https://localhost:18443/health`. A interface do Launcher existente foi reutilizada.
-- Ainda não foi observado um ciclo completo de clique em Instalar/Verificar → Jogar e entrada no jogo. Os testes visuais no Unity, multiplayer, reconexão e persistência dentro do cliente aguardam validação manual; não são considerados aprovados.
+- `Iniciar-Artigo33-QA.ps1` confirmou HTTP 200 em `http://127.0.0.1:3001/health` e `https://localhost:18443/health`. O backend atende somente a branch QA; o catálogo HTTPS é somente loopback.
+- A aprovação manual de `1.0.9` está registrada acima. Instalação/abertura de `1.0.10`, transição à WorldScene, testes visuais, multiplayer, reconexão e persistência no cliente continuam pendentes.
 - Para testar, execute `Builds/LauncherStable/Test/Iniciar-Artigo33-QA.ps1`, selecione Instalar/Verificar no Launcher e depois Jogar. Crie sua conta/personagem de teste; os dados permanecerão somente na branch QA.
 - Para encerrar, execute `Builds/LauncherStable/Test/Encerrar-Artigo33-QA.ps1`.
 

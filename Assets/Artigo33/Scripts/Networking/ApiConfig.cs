@@ -9,17 +9,28 @@ namespace Artigo33
         [SerializeField] private string baseUrl = "";
         private static string activeAddress;
 
+        public static bool IsDevelopmentEnvironment
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return Environment.GetEnvironmentVariable("ARTIGO33_USE_PRODUCTION_API") != "1";
+#else
+                return Debug.isDebugBuild;
+#endif
+            }
+        }
+
+        public static string EnvironmentLabel => IsDevelopmentEnvironment
+            ? Application.isEditor ? "AMBIENTE QA / DEVELOPMENT" : "AMBIENTE QA"
+            : "AMBIENTE PRODUCTION";
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetAddress() => activeAddress = null;
 
         public static string Address()
         {
-#if UNITY_EDITOR
-            var development = Environment.GetEnvironmentVariable("ARTIGO33_USE_PRODUCTION_API") != "1";
-#else
-            bool development = Debug.isDebugBuild;
-#endif
-            return activeAddress ??= ConfiguredAddress(development);
+            return activeAddress ??= ConfiguredAddress(IsDevelopmentEnvironment);
         }
 
         public static string ConfiguredAddress(bool development)

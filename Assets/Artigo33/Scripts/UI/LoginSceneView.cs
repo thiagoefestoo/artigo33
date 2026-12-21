@@ -27,6 +27,8 @@ namespace Artigo33
         [SerializeField] private RectTransform brandPanel;
         [SerializeField] private RectTransform formPanel;
         [SerializeField] private CanvasGroup brandGroup;
+        [SerializeField] private Text versionLabel;
+        [SerializeField] private Text buildStatusLabel;
 
         public event Action SubmitClicked;
         public event Action ModeClicked;
@@ -42,6 +44,7 @@ namespace Artigo33
 
         private void Awake()
         {
+            ApplyBuildIdentity();
             ApplyTheme();
             submitButton.onClick.AddListener(() => SubmitClicked?.Invoke());
             modeButton.onClick.AddListener(() => ModeClicked?.Invoke());
@@ -51,6 +54,16 @@ namespace Artigo33
                 : null;
             if (inputModule != null) inputModule.AssignDefaultActions();
             ClearStatus();
+        }
+
+        private void ApplyBuildIdentity()
+        {
+            var canvas = transform.root;
+            if (!versionLabel) versionLabel = canvas.Find("Version")?.GetComponent<Text>();
+            if (!buildStatusLabel) buildStatusLabel = canvas.Find("Build status")?.GetComponent<Text>();
+
+            if (versionLabel) versionLabel.text = $"ARTIGO33  •  {Application.version}";
+            if (buildStatusLabel) buildStatusLabel.text = ApiConfig.EnvironmentLabel;
         }
 
         public void ApplyTheme()
