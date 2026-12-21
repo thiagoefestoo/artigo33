@@ -17,10 +17,10 @@ Não existe tela de recuperação de senha implementada no fluxo inspecionado. N
 
 ## Roadmap e continuidade
 
-Etapa 8.5.1 aguarda aprovação visual. Depois da aprovação, retomar os bloqueios multiplayer da Etapa 8.5; manter migração/serviços oficiais sem alterações. A credencial exposta requer rotação antes da preparação de produção.
+Etapa 8.5.1 foi aprovada visualmente. O tema preto e laranja continua sendo o mesmo nos assets principais e nos canais Development/Stable. A investigação multiplayer foi retomada na Etapa 8.6; ver `Etapa8.6-Continuidade.md` para o estado atual e os limites de validação. A credencial exposta requer rotação antes da preparação de produção.
 
 ## Continuidade e bloqueios anteriores
 
-Permanecem pendentes os problemas registrados na Etapa 8.5: a primeira instância Unity não manteve conexão, sincronização de movimento entre clientes não foi comprovada, desconexão/reconexão e persistência após reconexão não foram aprovadas, rollback de inicialização do jogo não foi exercitado, e `PhoneInventoryTest.Start()` ainda reportava `NullReferenceException` com aviso de vetor zero. Docker, instalador oficial, hospedagem HTTPS e chaves de produção continuam pendentes antes da distribuição. Uma credencial exposta anteriormente continua registrada como incidente e exige rotação antes do uso oficial; seu valor não é reproduzido aqui.
+O loop de execução Unity em segundo plano e as exceções do `PhoneInventoryTest` foram corrigidos na Etapa 8.6. A visibilidade recíproca e a remoção ao desconectar foram observadas com dois clientes; movimento controlado, reconexão efetiva e persistência após reconexão continuam sem aprovação. Rollback integrado da build nova ao Launcher também não foi executado. Docker, instalador oficial, hospedagem HTTPS definitiva e chaves de produção continuam pendentes antes da distribuição. Uma credencial exposta anteriormente continua registrada como incidente e exige rotação antes do uso oficial; seu valor não é reproduzido aqui.
 
 Nenhuma alteração foi feita no Neon, Render, Launcher oficial, gameplay ou `WorldScene`/seus 18 agrupamentos. Nenhum push foi feito.

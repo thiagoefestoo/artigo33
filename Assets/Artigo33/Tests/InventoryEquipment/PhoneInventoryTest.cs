@@ -233,20 +233,23 @@ namespace Artigo33.Tests.InventoryEquipment
             {
                 renderer.gameObject.layer = phoneLayer;
                 var pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                var compatibleShader = pipeline ? pipeline.defaultMaterial?.shader : null;
+                if (!compatibleShader && pipeline)
+                    compatibleShader = Shader.Find("Universal Render Pipeline/Lit");
                 foreach (var material in renderer.materials)
                 {
                     if (!material) continue;
                     if (material.name.StartsWith("Screen"))
                     {
                         material.CopyPropertiesFromMaterial(phoneScreen);
-                        if (pipeline) material.shader = pipeline.defaultMaterial.shader;
+                        if (compatibleShader) material.shader = compatibleShader;
                         material.mainTexture = null;
                         material.color = new Color(.025f, .03f, .04f);
                         continue;
                     }
-                    if (!pipeline || material.shader.name != "Standard") continue;
+                    if (!pipeline || material.shader.name != "Standard" || !compatibleShader) continue;
                     var texture = material.mainTexture;
-                    material.shader = pipeline.defaultMaterial.shader;
+                    material.shader = compatibleShader;
                     material.mainTexture = texture;
                     material.color = texture ? Color.white : Color.black;
                 }
@@ -383,9 +386,12 @@ namespace Artigo33.Tests.InventoryEquipment
         {
             if (!filter || !filter.sharedMesh || !filter.sharedMesh.isReadable) return false;
             var mesh = filter.sharedMesh;
-            int slot = System.Array.IndexOf(filter.GetComponent<Renderer>().sharedMaterials, phoneScreen);
+            var renderer = filter.GetComponent<Renderer>();
+            if (!renderer) return false;
+            var materials = renderer.sharedMaterials;
+            int slot = System.Array.IndexOf(materials, phoneScreen);
             if (slot < 0)
-                slot = System.Array.FindIndex(filter.GetComponent<Renderer>().sharedMaterials,
+                slot = System.Array.FindIndex(materials,
                     material => material && material.name == "Screen1k");
             if (slot < 0 || slot >= mesh.subMeshCount) return false;
             var vertices = mesh.vertices;
@@ -401,10 +407,18 @@ namespace Artigo33.Tests.InventoryEquipment
                 Vector3 normal = Vector3.Cross(ab, ac);
                 Vector2 u = uv[b] - uv[a], v = uv[c] - uv[a];
                 float det = u.x * v.y - u.y * v.x;
-                if (normal.sqrMagnitude <= largest || Mathf.Abs(det) < 1e-8f) continue;
+                float area = normal.sqrMagnitude;
+                if (float.IsNaN(area) || float.IsInfinity(area) || area <= largest || area < 1e-12f ||
+                    float.IsNaN(det) || float.IsInfinity(det) || Mathf.Abs(det) < 1e-8f) continue;
                 largest = normal.sqrMagnitude;
                 origin = vertices[a];
-                displayRotation = Quaternion.LookRotation(-normal.normalized, (u.x * ac - v.x * ab) / det);
+                Vector3 facing = -normal.normalized;
+                Vector3 up = (u.x * ac - v.x * ab) / det;
+                if (up.sqrMagnitude < 1e-8f || float.IsNaN(up.sqrMagnitude) || float.IsInfinity(up.sqrMagnitude))
+                    up = Vector3.ProjectOnPlane(Vector3.up, facing);
+                if (up.sqrMagnitude < 1e-8f) up = Vector3.ProjectOnPlane(Vector3.right, facing);
+                if (up.sqrMagnitude < 1e-8f) continue;
+                displayRotation = Quaternion.LookRotation(facing, up.normalized);
             }
             if (largest == 0) return false;
             var inverse = Quaternion.Inverse(displayRotation);
@@ -416,7 +430,7 @@ namespace Artigo33.Tests.InventoryEquipment
             }
             displayCenter = origin + displayRotation * bounds.center;
             displayScale = .96f * Mathf.Min(bounds.size.x / 420f, bounds.size.y / 850f);
-            return displayScale > 0;
+            return displayScale > 0 && !float.IsNaN(displayScale) && !float.IsInfinity(displayScale);
         }
 
         readonly Transform[] joints = new Transform[30];
