@@ -165,3 +165,9 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - O startup agora solicita explicitamente as dimensões nativas do display ao entrar em FullScreenWindow. Auditoria local encontrou Canvas pixel-perfect com referência 1920×1080, câmera sem dynamic resolution e URP PC em escala 1.0; o perfil Mobile em 0.8 não é usado no Standalone Windows.
 - Build QA 1.0.27 compilada e pacote local assinado/verificado (297 arquivos, RSA-PSS/SHA-256, TLS local e Range 206). Launcher local de teste e servidor HTTPS QA estão operacionais. A máquina atual tem monitor 1600×900; FHD/QHD/4K e a inspeção visual da nova build permanecem pendentes.
 - Nenhuma alteração de layout, paleta, gameplay, bancos, Render, Neon ou catálogo Stable oficial. Produção não foi publicada; os bloqueios de autenticação/allowlist, backup e migrations anteriores permanecem.
+
+### Correção SDF do login — QA 1.0.29
+
+- A 1.0.27 foi reprovada pelo proprietário. A tela usava `UnityEngine.UI.Text`/`LegacyRuntime.ttf`; 27 textos e três entradas agora usam TMP SDF Liberation Sans, atlas 1024²/sampling 86. A validação estrutural do Editor passou, com Canvas Overlay pixel-perfect, campos/referências TMP e glifos verificados, sem RenderTexture ou dynamic resolution.
+- Adicionado log de resolução/DPI/Canvas/URP somente em Editor/Development Build para obter medições de runtime. O proprietário recusou que abríssemos/capturássemos o cliente QA neste turno; sem PNG comparativo ou leitura do log não se declara aprovação visual nem confirmação da resolução efetiva do framebuffer.
+- QA 1.0.29 compilada e no catálogo HTTPS local assinado (297 arquivos; RSA-PSS, TLS e Range 206 validados). A máquina informa 1600×900; FHD/QHD/4K não foram testados. Produção e bancos permanecem intactos.

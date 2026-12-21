@@ -1,7 +1,11 @@
 using System;
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace Artigo33
@@ -10,25 +14,25 @@ namespace Artigo33
     public sealed class LoginSceneView : MonoBehaviour
     {
         [Header("Form")]
-        [SerializeField] private InputField emailInput;
-        [SerializeField] private InputField usernameInput;
-        [SerializeField] private InputField passwordInput;
+        [SerializeField] private TMP_InputField emailInput;
+        [SerializeField] private TMP_InputField usernameInput;
+        [SerializeField] private TMP_InputField passwordInput;
         [SerializeField] private Button submitButton;
-        [SerializeField] private Text submitLabel;
+        [SerializeField] private TMP_Text submitLabel;
         [SerializeField] private Button modeButton;
-        [SerializeField] private Text modeLabel;
+        [SerializeField] private TMP_Text modeLabel;
         [SerializeField] private Button passwordVisibilityButton;
-        [SerializeField] private Text passwordVisibilityLabel;
-        [SerializeField] private Text titleLabel;
-        [SerializeField] private Text helperLabel;
-        [SerializeField] private Text statusLabel;
+        [SerializeField] private TMP_Text passwordVisibilityLabel;
+        [SerializeField] private TMP_Text titleLabel;
+        [SerializeField] private TMP_Text helperLabel;
+        [SerializeField] private TMP_Text statusLabel;
         [SerializeField] private GameObject usernameRow;
         [SerializeField] private GameObject loadingIndicator;
         [SerializeField] private RectTransform brandPanel;
         [SerializeField] private RectTransform formPanel;
         [SerializeField] private CanvasGroup brandGroup;
-        [SerializeField] private Text versionLabel;
-        [SerializeField] private Text buildStatusLabel;
+        [SerializeField] private TMP_Text versionLabel;
+        [SerializeField] private TMP_Text buildStatusLabel;
 
         public event Action SubmitClicked;
         public event Action ModeClicked;
@@ -41,6 +45,7 @@ namespace Artigo33
         private bool passwordVisible;
         private bool isBusy;
         private InputSystemUIInputModule inputModule;
+        private TMP_FontAsset sdfFont;
 
         private void Awake()
         {
@@ -50,6 +55,9 @@ namespace Artigo33
             passwordInput.text = string.Empty;
             ApplyBuildIdentity();
             ApplyTheme();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            LogLoginRenderDiagnostics();
+#endif
             submitButton.onClick.AddListener(() => SubmitClicked?.Invoke());
             modeButton.onClick.AddListener(() => ModeClicked?.Invoke());
             passwordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);
@@ -60,11 +68,36 @@ namespace Artigo33
             ClearStatus();
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void LogLoginRenderDiagnostics()
+        {
+            var display = Display.main;
+            var canvas = transform.root.GetComponentInChildren<Canvas>(true);
+            var camera = Camera.main;
+            var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            string quality = QualitySettings.names.Length == 0
+                ? "unknown"
+                : QualitySettings.names[Mathf.Clamp(QualitySettings.GetQualityLevel(), 0, QualitySettings.names.Length - 1)];
+            Debug.Log($"[A33LoginRender] display={display.systemWidth}x{display.systemHeight}; " +
+                $"screen={Screen.width}x{Screen.height}; currentMode={Screen.fullScreenMode}; " +
+                $"currentResolution={Screen.currentResolution.width}x{Screen.currentResolution.height}; " +
+                $"dpi={Screen.dpi:0.##}; canvasMode={(canvas ? canvas.renderMode.ToString() : "missing")}; " +
+                $"canvasScale={(canvas ? canvas.scaleFactor : 0):0.####}; " +
+                $"canvasPixelPerfect={(canvas && canvas.pixelPerfect)}; " +
+                $"canvasCameraTargetTexture={(canvas && canvas.worldCamera && canvas.worldCamera.targetTexture != null)}; " +
+                $"mainCameraTargetTexture={(camera && camera.targetTexture != null)}; " +
+                $"dynamicResolution={(camera && camera.allowDynamicResolution)}; " +
+                $"quality={quality}; urpRenderScale={(pipeline ? pipeline.renderScale : 0):0.####}; " +
+                $"dpiScale={QualitySettings.resolutionScalingFixedDPIFactor:0.####}; " +
+                $"graphics={SystemInfo.graphicsDeviceType}");
+        }
+#endif
+
         private void ApplyBuildIdentity()
         {
             var canvas = transform.root;
-            if (!versionLabel) versionLabel = canvas.Find("Version")?.GetComponent<Text>();
-            if (!buildStatusLabel) buildStatusLabel = canvas.Find("Build status")?.GetComponent<Text>();
+            if (!versionLabel) versionLabel = canvas.Find("Version")?.GetComponent<TMP_Text>();
+            if (!buildStatusLabel) buildStatusLabel = canvas.Find("Build status")?.GetComponent<TMP_Text>();
 
             if (versionLabel) versionLabel.text = $"ARTIGO33  •  {Application.version}";
             if (buildStatusLabel) buildStatusLabel.text = ApiConfig.EnvironmentLabel;
@@ -74,21 +107,54 @@ namespace Artigo33
         {
             Artigo33UiTheme.ApplyCanvas(transform.root.gameObject);
             Artigo33UiTheme.StylePanel(formPanel);
-            Artigo33UiTheme.StyleInput(emailInput);
-            Artigo33UiTheme.StyleInput(usernameInput);
-            Artigo33UiTheme.StyleInput(passwordInput);
+            sdfFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF") ??
+                TMP_Settings.defaultFontAsset;
+            foreach (var label in transform.root.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (sdfFont) label.font = sdfFont;
+                string name = label.name.ToLowerInvariant();
+                label.color = name.Contains("underline") ? Artigo33UiTheme.Accent :
+                    name.Contains("placeholder") || name.Contains("helper") || name.Contains("description") ||
+                    name.Contains("eyebrow") || name.Contains("caption")
+                        ? Artigo33UiTheme.Muted : Artigo33UiTheme.Text;
+            }
+            StyleInput(emailInput);
+            StyleInput(usernameInput);
+            StyleInput(passwordInput);
             Artigo33UiTheme.StyleButton(submitButton, primary: true);
             Artigo33UiTheme.StyleButton(modeButton);
             Artigo33UiTheme.StyleButton(passwordVisibilityButton);
-            var statement = brandPanel.Find("Brand statement");
+            submitLabel.color = Artigo33UiTheme.Background;
+            modeLabel.color = Artigo33UiTheme.Text;
+            passwordVisibilityLabel.color = Artigo33UiTheme.Text;
+            var statement = brandPanel.GetComponentsInChildren<TMP_Text>(true)
+                .FirstOrDefault(label => label.name == "Brand statement");
             if (statement)
             {
-                var rect = (RectTransform)statement;
+                var rect = statement.rectTransform;
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, 130f);
-                var label = statement.GetComponent<Text>();
-                if (label) label.verticalOverflow = VerticalWrapMode.Overflow;
+                statement.overflowMode = TextOverflowModes.Overflow;
             }
             ApplyMode();
+        }
+
+        private void StyleInput(TMP_InputField input)
+        {
+            if (!input) return;
+            if (input.GetComponent<Image>()) input.GetComponent<Image>().color = Artigo33UiTheme.Input;
+            if (input.textComponent)
+            {
+                input.textComponent.color = Artigo33UiTheme.Text;
+                if (sdfFont) input.textComponent.font = sdfFont;
+            }
+            if (input.placeholder is TMP_Text placeholder)
+            {
+                placeholder.color = Artigo33UiTheme.Muted;
+                if (sdfFont) placeholder.font = sdfFont;
+            }
+            input.caretColor = Artigo33UiTheme.AccentSoft;
+            input.selectionColor = new Color(Artigo33UiTheme.Accent.r, Artigo33UiTheme.Accent.g,
+                Artigo33UiTheme.Accent.b, .38f);
         }
 
         private void OnDestroy()
@@ -137,8 +203,8 @@ namespace Artigo33
         {
             passwordVisible = !passwordVisible;
             passwordInput.contentType = passwordVisible
-                ? InputField.ContentType.Standard
-                : InputField.ContentType.Password;
+                ? TMP_InputField.ContentType.Standard
+                : TMP_InputField.ContentType.Password;
             passwordInput.ForceLabelUpdate();
             passwordVisibilityLabel.text = passwordVisible ? "OCULTAR" : "MOSTRAR";
             passwordInput.ActivateInputField();

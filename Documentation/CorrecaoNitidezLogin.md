@@ -16,6 +16,14 @@ Data: 2026-12-21. Base: `ae88309`.
 - Origem de teste: `https://localhost:18443`. A correção está disponível somente no catálogo QA local; não foi publicado catálogo Stable oficial.
 - O monitor conectado durante a execução está em 1600×900. Full HD, QHD e 4K não puderam ser validados neste equipamento. A nitidez em runtime da nova build e os demais tamanhos dependem de revisão visual; nenhuma mudança foi feita no layout, tema, Canvas ou qualidade do mundo.
 
+## Reprovação manual da 1.0.27 e correção SDF
+
+- O proprietário reprovou 1.0.27 visualmente. A inspeção confirmou que `LoginSceneView` e os textos serializados usavam `UnityEngine.UI.Text` com `LegacyRuntime.ttf`; o login não usava TMP. O texto rasterizado legado, ao ser desenhado sob escala fracionária, é o ponto concreto de perda de qualidade tipográfica. A migração nativa para SDF remove esse caminho.
+- 27 textos e os 3 campos de entrada foram convertidos para `TextMeshProUGUI`/`TMP_InputField`, usando Liberation Sans SDF já presente no projeto (atlas 1024×1024, sampling point 86). A migração manteve os mesmos objetos de layout/RectTransforms, dimensões de referência, cores e estados. A LoginScene passou na validação estrutural do Editor: Canvas Overlay, pixel-perfect, sem texto UGUI legado, campos e referências TMP válidos, glifos portugueses necessários disponíveis e câmera sem RenderTexture/dynamic resolution.
+- Foi acrescentado log de diagnóstico apenas para Editor/Development Build (`[A33LoginRender]`), com resolução do display/tela, modo, DPI reportado, escala do Canvas, RenderTexture, dynamic resolution, qualidade e escala URP. O proprietário recusou a captura/abertura de cliente QA neste turno; por isso **não foi possível coletar os valores reais dessa sessão em runtime nem salvar PNG antes/depois**, e a comparação visual final continua pendente.
+- Manifesto local QA 1.0.28 foi reservado antes de um pequeno ajuste na preservação da altura do texto institucional. A versão atual do catálogo QA é 1.0.29; não editar ou reinstalar 1.0.28.
+- QA 1.0.29 compilada em Windows x64 e assinada no catálogo local: 297 arquivos; RSA-PSS/SHA-256 válido, TLS validado e HTTP Range 206. Launcher local segue 1.1.2. Essa verificação comprova pacote/assinatura, não nitidez visual.
+
 ## Produção
 
 Nenhuma migration, banco, backend, Render, Neon ou catálogo oficial foi alterado. A correção é QA 1.0.27 e não constitui uma build Production. A publicação Stable continua dependente de resolver os bloqueios previamente documentados: validação da autenticação/allowlist, backup restaurável, compatibilidade das migrations e infraestrutura/chaves oficiais de distribuição.
