@@ -42,6 +42,19 @@ namespace Artigo33
 
         private void Awake()
         {
+            ApplyTheme();
+            submitButton.onClick.AddListener(() => SubmitClicked?.Invoke());
+            modeButton.onClick.AddListener(() => ModeClicked?.Invoke());
+            passwordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);
+            inputModule = EventSystem.current != null
+                ? EventSystem.current.GetComponent<InputSystemUIInputModule>()
+                : null;
+            if (inputModule != null) inputModule.AssignDefaultActions();
+            ClearStatus();
+        }
+
+        public void ApplyTheme()
+        {
             Artigo33UiTheme.ApplyCanvas(transform.root.gameObject);
             Artigo33UiTheme.StylePanel(formPanel);
             Artigo33UiTheme.StyleInput(emailInput);
@@ -50,15 +63,15 @@ namespace Artigo33
             Artigo33UiTheme.StyleButton(submitButton, primary: true);
             Artigo33UiTheme.StyleButton(modeButton);
             Artigo33UiTheme.StyleButton(passwordVisibilityButton);
-            submitButton.onClick.AddListener(() => SubmitClicked?.Invoke());
-            modeButton.onClick.AddListener(() => ModeClicked?.Invoke());
-            passwordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);
-            inputModule = EventSystem.current != null
-                ? EventSystem.current.GetComponent<InputSystemUIInputModule>()
-                : null;
-            if (inputModule != null) inputModule.AssignDefaultActions();
+            var statement = brandPanel.Find("Brand statement");
+            if (statement)
+            {
+                var rect = (RectTransform)statement;
+                rect.sizeDelta = new Vector2(rect.sizeDelta.x, 130f);
+                var label = statement.GetComponent<Text>();
+                if (label) label.verticalOverflow = VerticalWrapMode.Overflow;
+            }
             ApplyMode();
-            ClearStatus();
         }
 
         private void OnDestroy()

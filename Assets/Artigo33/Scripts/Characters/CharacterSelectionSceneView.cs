@@ -62,19 +62,7 @@ namespace Artigo33
 
         private void Awake()
         {
-            Artigo33UiTheme.ApplyCanvas(transform.root.gameObject);
-            Artigo33UiTheme.StylePanel(detailPanel ? detailPanel.GetComponent<RectTransform>() : null);
-            Artigo33UiTheme.StylePanel(statusPanel ? statusPanel.GetComponent<RectTransform>() : null);
-            Artigo33UiTheme.StylePanel(deleteConfirmation ? deleteConfirmation.GetComponent<RectTransform>() : null);
-            Artigo33UiTheme.StyleButton(previousButton);
-            Artigo33UiTheme.StyleButton(nextButton);
-            Artigo33UiTheme.StyleButton(confirmButton, primary: true);
-            Artigo33UiTheme.StyleButton(createButton);
-            Artigo33UiTheme.StyleButton(deleteButton, destructive: true);
-            Artigo33UiTheme.StyleButton(deleteConfirmButton, destructive: true);
-            Artigo33UiTheme.StyleButton(deleteCancelButton);
-            Artigo33UiTheme.StyleButton(refreshButton);
-            Artigo33UiTheme.StyleButton(backButton);
+            ApplyTheme();
             previousButton.onClick.AddListener(() => PreviousClicked?.Invoke());
             nextButton.onClick.AddListener(() => NextClicked?.Invoke());
             confirmButton.onClick.AddListener(() => ConfirmClicked?.Invoke());
@@ -88,6 +76,25 @@ namespace Artigo33
             ShowDeleteConfirmation(false);
             Render(CharacterSelectionState.Initializing, null, 0, 0, false, false);
             SetStatus("Preparando a seleção de personagens…", false);
+        }
+
+        public void ApplyTheme()
+        {
+            Artigo33UiTheme.ApplyCanvas(transform.root.gameObject);
+            Artigo33UiTheme.StylePanel(detailPanel ? detailPanel.GetComponent<RectTransform>() : null);
+            Artigo33UiTheme.StylePanel(statusPanel ? statusPanel.GetComponent<RectTransform>() : null);
+            Artigo33UiTheme.StylePanel(deleteConfirmation ? deleteConfirmation.GetComponent<RectTransform>() : null);
+            Artigo33UiTheme.StyleButton(previousButton);
+            Artigo33UiTheme.StyleButton(nextButton);
+            Artigo33UiTheme.StyleButton(confirmButton, primary: true);
+            Artigo33UiTheme.StyleButton(createButton);
+            Artigo33UiTheme.StyleButton(deleteButton, destructive: true);
+            Artigo33UiTheme.StyleButton(deleteConfirmButton, destructive: true);
+            Artigo33UiTheme.StyleButton(deleteCancelButton);
+            Artigo33UiTheme.StyleButton(refreshButton);
+            Artigo33UiTheme.StyleButton(backButton);
+            for (int i = 0; i < selectionPips.Length; i++)
+                selectionPips[i].color = i == 0 ? Artigo33UiTheme.Accent : Artigo33UiTheme.Muted;
         }
 
         private void OnDestroy()

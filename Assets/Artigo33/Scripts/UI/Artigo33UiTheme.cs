@@ -4,19 +4,19 @@ using UnityEngine.UI;
 namespace Artigo33
 {
     /// <summary>Shared presentation palette for the Artigo33 pre-world screens.</summary>
-    internal static class Artigo33UiTheme
+    public static class Artigo33UiTheme
     {
-        internal static readonly Color Background = Hex("#121317");
-        internal static readonly Color Panel = Hex("#202126");
-        internal static readonly Color Input = Hex("#272930");
-        internal static readonly Color Accent = Hex("#FF683B");
-        internal static readonly Color AccentSoft = Hex("#FF9164");
-        internal static readonly Color Text = Hex("#F4F4F0");
-        internal static readonly Color Muted = Hex("#ABB0BC");
-        internal static readonly Color Positive = Hex("#63C98A");
-        internal static readonly Color Error = Hex("#FF7E76");
+        public static readonly Color Background = Hex("#121317");
+        public static readonly Color Panel = Hex("#202126");
+        public static readonly Color Input = Hex("#272930");
+        public static readonly Color Accent = Hex("#FF683B");
+        public static readonly Color AccentSoft = Hex("#FF9164");
+        public static readonly Color Text = Hex("#F4F4F0");
+        public static readonly Color Muted = Hex("#ABB0BC");
+        public static readonly Color Positive = Hex("#63C98A");
+        public static readonly Color Error = Hex("#FF7E76");
 
-        internal static void ApplyCanvas(GameObject root)
+        public static void ApplyCanvas(GameObject root)
         {
             if (!root) return;
             foreach (var label in root.GetComponentsInChildren<Text>(true))
@@ -26,7 +26,7 @@ namespace Artigo33
                     name.Contains("placeholder") || name.Contains("helper") ||
                     name.Contains("description") || name.Contains("eyebrow") || name.Contains("caption")
                     ? Muted : Text;
-                label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
 
             foreach (var image in root.GetComponentsInChildren<Image>(true))
@@ -57,30 +57,30 @@ namespace Artigo33
             }
         }
 
-        internal static void StyleInput(InputField input)
+        public static void StyleInput(InputField input)
         {
             if (!input) return;
             if (input.GetComponent<Image>()) input.GetComponent<Image>().color = Input;
             if (input.textComponent)
             {
                 input.textComponent.color = Text;
-                input.textComponent.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                input.textComponent.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
             if (input.placeholder is Text placeholder)
             {
                 placeholder.color = Muted;
-                placeholder.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                placeholder.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
             input.caretColor = AccentSoft;
             input.selectionColor = new Color(Accent.r, Accent.g, Accent.b, .38f);
         }
 
-        internal static void StylePanel(RectTransform panel)
+        public static void StylePanel(RectTransform panel)
         {
             if (panel && panel.GetComponent<Image>()) panel.GetComponent<Image>().color = Panel;
         }
 
-        internal static void StyleButton(Button button, bool primary = false, bool destructive = false)
+        public static void StyleButton(Button button, bool primary = false, bool destructive = false)
         {
             if (!button) return;
             var image = button.targetGraphic as Image;
@@ -96,7 +96,7 @@ namespace Artigo33
             if (label)
             {
                 label.color = primary || destructive ? Background : Text;
-                label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
         }
 
