@@ -31,6 +31,12 @@ Atualizado em 21/12/2026. A Alpha online continua bloqueada até os itens de seg
 
 Cloudflare R2 é compatível com o fluxo do Publisher/Launcher: objeto estático HTTPS, blobs por SHA-256, manifesto/índice assinado e GET por faixa para retomar downloads. Use bucket privado durante preparação; depois conecte um domínio próprio e exponha somente leitura pública. Evite `r2.dev` para produção, pois é URL de desenvolvimento e sofre rate limit. O Launcher atual não envia token de acesso ao host; portanto, links de distribuição serão acessíveis a qualquer pessoa que os obtenha. Allowlist do backend protege contas/jogabilidade, não downloads. Para proteger os próprios arquivos da Alpha, será necessária autenticação de downloads no Launcher ou entrega manual controlada.
 
+## Retomada 8.8.1 — branches Neon
+
+- O proprietário criou `backup-pre-urban-profile` e `qa-urban-profile` derivadas de `production`. Ainda não foram verificadas por conexão; nenhuma migração ou escrita foi executada nesta retomada.
+- A chave Neon armazenada localmente respondeu HTTP 401. `Backend/.env.qa` não existe; a regra `Backend/.gitignore` ignora `.env.*`. A conexão QA precisa ser configurada localmente sem expor segredos.
+- Procedimento e bloqueios atualizados em `Documentation/Etapa8.8.1-QA-Neon.md`. Não tocar na branch de recuperação nem migrar production antes de validar QA e recuperação.
+
 Preço R2 Standard em 21/12/2026: 10 GB-mês, 1 milhão de operações Class A e 10 milhões Class B grátis por mês; egress direto é gratuito. Acima da franquia: $0,015/GB-mês, $4,50/milhão Class A e $0,36/milhão Class B. Nova assinatura pay-as-you-go iniciada a partir de 01/01/2027 terá armazenamento a $0,0185/GB-mês. Não inclui eventual custo de domínio. Nenhum serviço foi contratado.
 
 Procedimento após autorizações: (1) proprietário confirma domínio e configura bucket/domínio HTTPS/TLS; (2) Publisher recebe credencial de escrita limitada ao bucket em armazenamento local seguro e envia blobs imutáveis e manifesto assinado; (3) valida downloads e HTTP Range pelo domínio HTTPS; (4) publica `stable/game.json` atomicamente por último; (5) Launcher verifica assinatura e hashes; (6) rollback aponta para índice/versão anterior sem remover blobs históricos.
