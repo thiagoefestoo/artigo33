@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "code": "test.44c.pistol_compact_east",
+      "name": "Pistol Compact East",
+      "description": "Pistola de teste • mão direita",
+      "category": "weapon",
+      "subcategory": "handgun",
+      "rarity": "",
+      "equipmentSlot": "hand_right",
+      "iconKey": "pistol_compact_east",
+      "prefabKey": "PistolCompactEast",
+      "stackLimit": 1,
+      "unitWeightGrams": -1,
+      "maxDurability": -1,
+      "referencePriceCents": -1,
+      "definitionVersion": 1,
+      "usable": false,
+      "equippable": true,
+      "storable": true,
+      "droppable": false,
+      "discardable": false,
+      "transferable": false,
+      "tradable": false,
+      "active": true,
+      "metadataJson": "{}",
+      "iconAssetPath": "Assets/Artigo33/other/algumasimagens/imagenspistolas/Pistola Beretta com cabo de madeira.png",
+      "prefabAssetPath": "Assets/Artigo33/Weapons/Models/pistol-bereta/colt-m1911/Visual/Pistol_Compact_East.Rig.prefab"
+    }
+  ]
+}

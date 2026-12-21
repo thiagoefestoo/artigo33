@@ -296,7 +296,7 @@ namespace Artigo33.Tests.InventoryEquipment
 
             AddListLabel(detailsObject.transform, item ? item.DisplayName : "Item", 17, Color.white, 23, true, 2);
             AddListLabel(detailsObject.transform, item ? item.Description : "", 14, Hex(0xc3c9df), 20, false, 4);
-            string category = item && item.Kind == Category.Weapon ? "Arma" : "Item";
+            string category = item ? item.CategoryLabel : "Item";
             AddListLabel(detailsObject.transform, $"{category}  ·  Quantidade {Mathf.Max(0, quantity)}  ·  {state}",
                 13, Hex(0xb0b6d4), 19, false, 2);
         }

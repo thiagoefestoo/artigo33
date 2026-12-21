@@ -20,6 +20,7 @@ namespace Artigo33.Tests.InventoryEquipment
             public bool accepted;
             public Entry[] items;
             public double gameSeconds, dayMinutes;
+            public ItemCatalogEntry[] catalog;
         }
 
         [Serializable] sealed class Command
@@ -38,6 +39,13 @@ namespace Artigo33.Tests.InventoryEquipment
         double nextSync;
         internal event Action Changed;
 
+        void OnDestroy()
+        {
+            if (catalog == null) return;
+            foreach (var definition in catalog)
+                if (definition && (definition.hideFlags & HideFlags.DontSave) != 0) Destroy(definition);
+        }
+
         static async Task<Snapshot> Request(ApiClient api, string id, Command command)
         {
             double start = Time.realtimeSinceStartupAsDouble;
@@ -49,8 +57,13 @@ namespace Artigo33.Tests.InventoryEquipment
             return state;
         }
 
-        internal static Task<Snapshot> Join(ApiClient api,string id) =>
-            Request(api,id,new Command { action="sync",key="" });
+        internal static async Task<Snapshot> Join(ApiClient api,string id)
+        {
+            var definitions = await api.Send<ItemCatalogResponse>("GET", "/inventory/catalog");
+            var state = await Request(api,id,new Command { action="sync",key="" });
+            state.catalog = definitions?.items;
+            return state;
+        }
 
         internal void Bind(ApiClient client,string id,Snapshot state)
         {
@@ -58,7 +71,7 @@ namespace Artigo33.Tests.InventoryEquipment
             character=id;
             inventory=GetComponent<InventoryController>();
             gear=GetComponent<EquipmentController>();
-            catalog=Resources.LoadAll<ItemDefinition>("InventoryEquipment");
+            catalog=ItemCatalogClient.Resolve(new ItemCatalogResponse { items = state.catalog });
             inventory.BindOnline(this);
             Apply(state);
         }

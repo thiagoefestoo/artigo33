@@ -16,3 +16,4 @@ MonoBehaviour:
   displayName: Desarmado
   category: 1
   icon: {fileID: 21300000, guid: 7bd1a5697f2bb8c4bb32bfbd573974b3, type: 3}
+  catalogManaged: 0

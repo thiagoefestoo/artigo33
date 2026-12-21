@@ -89,3 +89,12 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Build QA 1.0.16 compilada em cinco cenas e pacote assinado (315 arquivos) publicado apenas no catálogo HTTPS de teste; Launcher 1.1.2 e backend QA preservados.
 - Auditoria Unity registrou personagem `1,067×1,780×0,446 m` e Polo `1,964×1,590×4,079 m`. Play Mode, entrada no veículo e avaliações multiplayer aguardam teste manual; detalhes em `Documentation/Etapa8.9.3-Continuidade.md`.
 - Próxima evolução: Etapa 8.10 — Catálogo Central de Itens, bloqueada até aprovação visual do proprietário. Não iniciada.
+
+
+## Etapa 8.10 — Catálogo Central de Itens (QA)
+
+- Implementação local concluída; QA qa-urban-profile está em 12/12 migrations, com catálogo autenticado e integração ao ItemDefinition/Inventário.
+- Build Windows x64 QA 1.0.17 e manifesto QA assinado preparados. Publisher validou 315 arquivos e 14 mudanças; Launcher 1.1.2 permanece. Instalação dessa versão pelo botão do Launcher aguarda confirmação manual.
+- Produção permanece intacta em 10/12 migrations; Urban Profile e catálogo pendem. Nenhum deploy ou push foi feito.
+- Acesso autenticado ao catálogo na QA aguarda credenciais de QA válidas: fixtures locais retornaram 401; nenhuma conta foi criada. PostgreSQL nativo multi-conexão permanece ignorado.
+- Detalhes e limites: Documentation/Etapa8.10-CatalogoCentral.md.

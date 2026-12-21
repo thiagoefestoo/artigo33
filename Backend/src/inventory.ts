@@ -36,6 +36,31 @@ export class Inventory {
     });
   }
 
+  async catalog() {
+    const definitions = await this.db.item.findMany({
+      where: { active: true },
+      orderBy: { code: 'asc' },
+      select: {
+        id: true, code: true, assetKey: true, name: true, description: true,
+        category: true, subcategory: true, iconKey: true, prefabKey: true,
+        unitWeightGrams: true, stackLimit: true, rarity: true, equipmentSlot: true,
+        maxDurability: true, usable: true, equippable: true, storable: true,
+        droppable: true, discardable: true, transferable: true, tradable: true,
+        referencePriceCents: true, active: true, metadata: true, definitionVersion: true,
+      },
+    });
+    return definitions.map(({ metadata, unitWeightGrams, maxDurability, referencePriceCents, ...definition }) => ({
+      ...definition,
+      hasUnitWeightGrams: unitWeightGrams !== null,
+      unitWeightGrams: unitWeightGrams ?? 0,
+      hasMaxDurability: maxDurability !== null,
+      maxDurability: maxDurability ?? 0,
+      hasReferencePrice: referencePriceCents !== null,
+      referencePriceCents: referencePriceCents ?? 0,
+      metadataJson: JSON.stringify(metadata ?? {}),
+    }));
+  }
+
   loadout(user: string, id: string, command: LoadoutCommand) {
     return this.db.atomic(async tx => {
       // Serialize changes across concurrent sessions, including the first admission.
@@ -101,14 +126,14 @@ export class Inventory {
   }
 
   async acquireInTransaction(tx: Prisma.TransactionClient, id: string, { itemId, quantity }: GrantInput) {
-    const items = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM public.items WHERE id = ${itemId}::uuid FOR KEY SHARE
+    const items = await tx.$queryRaw<{ id: string; stack_limit: number }[]>`
+      SELECT id, stack_limit FROM public.items WHERE id = ${itemId}::uuid AND active FOR KEY SHARE
     `;
     if (!items.length) throw new OperationRejection('ITEM_NOT_FOUND', 404, 'Item não encontrado.');
     const where = { characterId_itemId: { characterId: id, itemId } };
     const current = await tx.inventory.findUnique({ where, select: { quantity: true } });
-    if ((current?.quantity ?? 0) + quantity > 2147483647) {
-      throw new OperationRejection('QUANTITY_OUT_OF_RANGE', 409, 'Quantidade fora do limite permitido.');
+    if ((current?.quantity ?? 0) + quantity > items[0].stack_limit) {
+      throw new OperationRejection('STACK_LIMIT_EXCEEDED', 409, 'Limite de empilhamento excedido.');
     }
     return tx.inventory.upsert({
       where, create: { characterId: id, itemId, quantity },
@@ -120,6 +145,9 @@ export class Inventory {
 @Controller('inventory') @UseGuards(AccessGuard)
 class InventoryController {
   constructor(private readonly inventory: Inventory, private readonly world: World) {}
+
+  @Get('catalog')
+  catalog() { return this.inventory.catalog(); }
 
   @Post(':characterId/loadout')
   async loadout(@UserId() user: string, @Param('characterId', ParseUUIDPipe) id: string, @Body() input: LoadoutCommand) {

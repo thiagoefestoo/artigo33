@@ -215,6 +215,39 @@ test('character ownership, appearance, selection, deletion and three slots', asy
   await call('POST', '/characters', 201, { ...input, requestId: randomUUID(), name: 'Bruna' }, token);
 });
 
+test('authenticated central item catalog preserves stable codes and enforces stack limits', async () => {
+  const db = app.get(Database);
+  await call('GET', '/inventory/catalog', 401);
+  const existing = await call('GET', '/inventory/catalog', 200, undefined, owner.accessToken);
+  const pistol = existing.find(item => item.code === 'test.44c.pistol_compact_east');
+  assert.ok(pistol);
+  assert.equal(pistol.assetKey, pistol.code);
+  assert.equal(pistol.category, 'weapon');
+  assert.equal(pistol.stackLimit, 1);
+  assert.equal(pistol.equippable, true);
+  assert.equal(pistol.equipmentSlot, 'hand_right');
+
+  const code = 'test.catalog.' + tag;
+  const item = await db.item.create({ data: {
+    code, assetKey: code, name: 'Catálogo QA', category: 'clothing', description: 'Definição temporária do teste',
+    stackLimit: 3, storable: true, metadata: { testOnly: true }, definitionVersion: 1,
+  } });
+  try {
+    const catalog = await call('GET', '/inventory/catalog', 200, undefined, owner.accessToken);
+    assert.equal(catalog.find(row => row.code === code)?.stackLimit, 3);
+    await assert.rejects(db.item.create({ data: { code, assetKey: code, name: 'Duplicate', category: 'clothing', description: '' } }));
+    await assert.rejects(db.item.create({ data: { code: code + '.bad', name: 'Invalid', category: 'bad-category', description: '' } }));
+    await app.get(Inventory).acquire(profile.id, character.id, item.id, 2, operationId());
+    await assert.rejects(app.get(Inventory).acquire(profile.id, character.id, item.id, 2, operationId()), { status: 409 });
+    assert.equal((await call('GET', '/inventory/' + character.id, 200, undefined, owner.accessToken))
+      .find(row => row.itemId === item.id)?.quantity, 2);
+    await call('GET', '/inventory/' + character.id, 404, undefined, outsider.accessToken);
+  } finally {
+    await db.inventory.deleteMany({ where: { itemId: item.id } });
+    await db.item.delete({ where: { id: item.id } });
+  }
+});
+
 test('private urban profile, authorized transitions, persistence and bounds', async () => {
   const db = app.get(Database);
   const service = app.get(require('../dist/profile').UrbanProgress);
@@ -618,7 +651,8 @@ test('server-authoritative XP, wallet ledger, and inventory with persisted Postg
   assert.deepEqual(await call('GET', wallet, 200, undefined, token), { money: 400 });
   assert.deepEqual((await call('GET', wallet + '/transactions', 200, undefined, token)).map(row => row.transactionType).sort(), ['CREDIT', 'DEBIT']);
   const database = app.get(Database);
-  const item = await database.item.create({ data: { name: 'Jaqueta ' + tag, category: 'clothing', description: 'Test item' } });
+  const item = await database.item.create({ data: { code: 'test.jacket.' + tag, assetKey: 'test.jacket.' + tag,
+    name: 'Jaqueta ' + tag, category: 'clothing', description: 'Test item', stackLimit: 10 } });
   try {
     await app.get(Inventory).acquire(profile.id, id, item.id, 1, operationId());
     await app.get(Inventory).acquire(profile.id, id, item.id, 2, operationId());
@@ -657,7 +691,8 @@ test('wallet retries reuse the original credit and debit without adding ledger e
 test('item grants ignore repeated operation IDs but apply a new grant', async () => {
   const db = app.get(Database);
   const inventory = app.get(Inventory);
-  const item = await db.item.create({ data: { name: 'Retry item ' + tag, category: 'clothing', description: 'Test item' } });
+  const item = await db.item.create({ data: { code: 'test.retry.' + tag, assetKey: 'test.retry.' + tag,
+    name: 'Retry item ' + tag, category: 'clothing', description: 'Test item', stackLimit: 10 } });
   const args = [profile.id, character.id, item.id];
   const key = operationId();
   try {
@@ -733,7 +768,8 @@ test('purchase rejection rolls back the debit and preserves its original rejecti
 
 test('transient failure during composed reward rolls back XP, then retries after the backend restarts', async t => {
   const db = app.get(Database);
-  const item = await db.item.create({ data: { name: 'Restart reward', category: 'clothing', description: 'Test' } });
+  const item = await db.item.create({ data: { code: 'test.restart.' + tag, assetKey: 'test.restart.' + tag,
+    name: 'Restart reward', category: 'clothing', description: 'Test', stackLimit: 10 } });
   const input = command('REWARD', { itemId: item.id, quantity: 1, reason: 'mission_completed' });
   const operation = await app.get(Operations).register(input);
   const before = await app.get(Progression).get(profile.id, character.id);
@@ -971,7 +1007,8 @@ test('successful purchase applies debit and item exactly once', async () => {
   const operations = app.get(Operations);
   const economy = app.get(Economy);
   const before = await economy.balance(profile.id, character.id);
-  const item = await db.item.create({ data: { name: 'Purchase', category: 'clothing', description: 'Test' } });
+  const item = await db.item.create({ data: { code: 'test.purchase.' + tag, assetKey: 'test.purchase.' + tag,
+    name: 'Purchase', category: 'clothing', description: 'Test', stackLimit: 10 } });
   try {
     const input = command('PURCHASE', { itemId: item.id, quantity: 2, amount: 15, description: 'Verified purchase' });
     const original = await operations.submit(input, value => value);

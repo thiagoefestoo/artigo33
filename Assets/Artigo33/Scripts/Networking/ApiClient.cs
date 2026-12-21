@@ -47,7 +47,8 @@ namespace Artigo33
                 throw new ApiException(request.responseCode, message ?? $"A API recusou a operação ({request.responseCode}).");
             }
             if (string.IsNullOrWhiteSpace(json)) return default;
-            if (typeof(T) == typeof(CharacterList)) json = "{\"items\":" + json + "}";
+            if (typeof(T) == typeof(CharacterList) || typeof(T) == typeof(Artigo33.Tests.InventoryEquipment.ItemCatalogResponse))
+                json = "{\"items\":" + json + "}";
             try { return JsonUtility.FromJson<T>(json); }
             catch (ArgumentException) { throw new ApiException(request.responseCode, "Resposta inválida da API."); }
         }

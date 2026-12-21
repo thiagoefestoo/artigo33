@@ -18,6 +18,25 @@ MonoBehaviour:
   category: 0
   icon: {fileID: 21300000, guid: c15b4e06098aee5459f876a64507469e, type: 3}
   prefab: {fileID: 9111964941805058928, guid: b3bc4008842b1834ca9a4d8d58eb6a88, type: 3}
+  iconKey: pistol_compact_east
+  prefabKey: PistolCompactEast
   maxStack: 1
+  subcategory: handgun
+  equipmentSlot: 9
+  unitWeightGrams: -1
+  rarity:
+  maxDurability: -1
+  usable: 0
+  equippable: 1
+  storable: 1
+  droppable: 0
+  discardable: 0
+  transferable: 0
+  tradable: 0
+  referencePriceCents: -1
+  active: 1
+  catalogManaged: 1
+  metadataJson: '{}'
+  definitionVersion: 1
   socketPosition: {x: 0.016, y: -0.108, z: -0.04}
   socketEuler: {x: -90, y: 0, z: 0}
