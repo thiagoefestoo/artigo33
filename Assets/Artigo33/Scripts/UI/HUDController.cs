@@ -318,6 +318,15 @@ namespace Artigo33
             wallet = await walletTask;
         }
 
+        internal async Task RefreshWalletAfterTrade(string characterId)
+        {
+            if (!TryGetGame(out var game) || game.Characters.Selected?.id != characterId) return;
+            var updated = await game.Progression.LoadWallet(characterId);
+            if (this && isActiveAndEnabled && game == GameManager.Instance &&
+                game.Characters.Selected?.id == characterId)
+                wallet = updated;
+        }
+
         private void SpawnLocalPlayer(ApiClient api, string characterId)
         {
             // The scene owns one inactive prefab instance until the local player is ready.
@@ -366,7 +375,7 @@ namespace Artigo33
             storeInteraction = player.AddComponent<StoreInteraction>();
             storeInteraction.Bind(api, characterId, presence, movement, cameraController, pistol, phoneInventory, null);
             playerTradeInteraction = player.AddComponent<PlayerTradeInteraction>();
-            playerTradeInteraction.Bind(api, characterId, movement, cameraController, pistol, phoneInventory, storeInteraction, dropInteraction);
+            playerTradeInteraction.Bind(api, characterId, movement, cameraController, pistol, phoneInventory, storeInteraction, dropInteraction, this);
             systemMenu = GetComponent<WorldSystemMenu>();
             if (!systemMenu) systemMenu = gameObject.AddComponent<WorldSystemMenu>();
             systemMenu.Bind(movement, cameraController, phoneInventory, pistol, presence);

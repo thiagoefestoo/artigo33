@@ -177,3 +177,12 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 
 - Layout SDF comparado com 1.0.27: underline convertido de caracteres para UI Image, espaçamento institucional restaurado e ENTRAR branco/bold. Capturas PNG e medições runtime em Documentation/CorrecaoNitidezLogin.md e Builds/LauncherStable/Test/VisualReview/.
 - Build e catálogo assinado disponíveis somente no HTTPS QA local. Nenhuma alteração de banco, backend ou publicação oficial; QA não é Production.
+
+### Etapa 8.13 — continuidade QA 1.0.32
+
+- Reutilizada a API/DB bilateral já existente, sem nova migration. `VehicleDriver` prioriza E como loja → drop → negociação → veículo; o HUD trata ESC na interface ativa. A UI mostra as ofertas e estados versionados do servidor.
+- Agora a UI avisa mudanças remotas que invalidam confirmações, desabilita confirmação repetida, aguarda operação pendente antes de cancelar por ESC e informa conclusão/cancelamento/expiração, recarregando inventário quando a outra pessoa conclui.
+- `npm run build` passou. `npm test`: 44 aprovados, 0 reprovados, 1 ignorado por exigir PostgreSQL nativo com conexões concorrentes. O teste de trade verificou transferência atômica e invalidação das duas confirmações quando a oferta muda.
+- QA 1.0.31 foi empacotada antes do refresh de saldo local; para não reutilizar versão com conteúdo diferente, a entrega final avançou para QA 1.0.32. Build Windows x64 compilada (5 cenas, 208,502,636 bytes); PublisherQA assinou 297 arquivos. RSA-PSS/SHA-256, TLS e HTTP Range 206 passaram. Catálogo apenas no HTTPS local; Launcher 1.1.2 mantido.
+- O login QA continua retornando “e-mail ou senha inválidos”, e a validação manual do menu ESC continua pendente. Isso impediu testar visualmente a negociação com dois clientes. Interface e multiplayer não são declarados aprovados; autenticação, update pelo Launcher e concorrência PostgreSQL nativo permanecem pendentes.
+- Nenhum banco, migration, Neon, Render, produção ou catálogo Stable oficial foi alterado. Último estado conhecido em produção: 10 migrations aplicadas; cinco pendentes: Urban Profile, Item Catalog, World Item Drops, Central Stores e Player Trade.

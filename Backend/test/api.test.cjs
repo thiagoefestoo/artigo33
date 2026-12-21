@@ -757,8 +757,13 @@ test('player trade requires bilateral versioned confirmation and atomically tran
     const offered=await call('POST','/characters/'+character.id+'/trades/'+created.id+'/offer',201,
       {version:opened.version,money:10,items:[{itemCode:item.code,quantity:2}]},owner.accessToken);
     const version=offered.version;
+    const preliminary=await call('POST','/characters/'+character.id+'/trades/'+created.id+'/confirm',201,
+      {version},owner.accessToken);
+    assert.equal(preliminary.initiator.confirmed,true);
     const counter=await call('POST','/characters/'+remote.id+'/trades/'+created.id+'/offer',201,
       {version,money:15,items:[]},outsider.accessToken);
+    assert.equal(counter.initiator.confirmed,false);
+    assert.equal(counter.target.confirmed,false);
     await call('POST','/characters/'+character.id+'/trades/'+created.id+'/confirm',201,{version:counter.version},owner.accessToken);
     const complete=await call('POST','/characters/'+remote.id+'/trades/'+created.id+'/confirm',201,{version:counter.version},outsider.accessToken);
     assert.equal(complete.state,'COMPLETED');

@@ -41,20 +41,21 @@ namespace Artigo33
         PhoneInventoryTest phone;
         StoreInteraction stores;
         WorldDropInteraction drops;
+        HUDController hud;
         PlayerTradeNearby[] nearby = Array.Empty<PlayerTradeNearby>();
         PlayerTradeData trade;
         PlayerTradeInventoryEntry[] inventory = Array.Empty<PlayerTradeInventoryEntry>();
         readonly Dictionary<string,int> localOffer = new();
         string moneyText="0",message;
-        bool open,busy,loading,error;
+        bool open,busy,loading,error,cancelWhenIdle;
         double nextPoll,terminalUntil;
         Vector2 scroll,initiatorScroll,targetScroll;
         internal bool IsOpen => open;
         internal bool HasNearby => nearby!=null&&nearby.Length>0&&!(stores&&stores.HasNearby)&&!(drops&&drops.HasNearby);
 
         internal void Bind(ApiClient client,string id,PlayerController owner,PlayerCameraController camera,LocalPistol weapon,
-            PhoneInventoryTest handset,StoreInteraction storePanel,WorldDropInteraction dropPanel)
-        { api=client;character=id;movement=owner;cameraController=camera;pistol=weapon;phone=handset;stores=storePanel;drops=dropPanel; }
+            PhoneInventoryTest handset,StoreInteraction storePanel,WorldDropInteraction dropPanel,HUDController ownerHud)
+        { api=client;character=id;movement=owner;cameraController=camera;pistol=weapon;phone=handset;stores=storePanel;drops=dropPanel;hud=ownerHud; }
 
         void Update()
         {
@@ -84,15 +85,32 @@ namespace Artigo33
                 if(current!=null)
                 {
                     if(trade==null||trade.id!=current.id){trade=current;moneyText="0";message=null;error=false;terminalUntil=0;}
-                    else trade=current;
+                    else
+                    {
+                        if(current.version>trade.version)
+                        {message="A oferta foi alterada. As confirmações foram removidas; revise e confirme novamente.";error=false;}
+                        else if(trade.state=="REQUESTED"&&current.state=="OPEN")
+                        {message="Solicitação aceita. Revise as ofertas.";error=false;}
+                        trade=current;
+                    }
                     if(!open&&CanCaptureUi()){open=true;CaptureControls();_ = LoadInventory();}
                 }
                 else if(trade!=null)
                 {
+                    string previousState=trade.state;
                     var state=await api.Send<PlayerTradeData>("GET","/characters/"+character+"/trades/"+trade.id);
                     if(state!=null)trade=state;
                     if(trade.state!="REQUESTED"&&trade.state!="OPEN")
-                    {if(terminalUntil<=0)terminalUntil=Time.realtimeSinceStartupAsDouble+4;if(Time.realtimeSinceStartupAsDouble>=terminalUntil)Close(false);}
+                    {
+                        if(previousState!="COMPLETED"&&trade.state=="COMPLETED")
+                        {message="Negociação concluída pelo servidor. Inventário e saldo atualizados.";error=false;_ = LoadInventory();if(hud)_ = hud.RefreshWalletAfterTrade(character);}
+                        else if(previousState=="REQUESTED"&&trade.state=="EXPIRED")
+                        {message="A solicitação de negociação expirou.";error=false;}
+                        else if(previousState!="CANCELLED"&&trade.state=="CANCELLED")
+                        {message=trade.cancelReason=="PARTICIPANT_UNAVAILABLE"?"Negociação cancelada: participante indisponível.":"Negociação cancelada.";error=false;}
+                        if(terminalUntil<=0)terminalUntil=Time.realtimeSinceStartupAsDouble+4;
+                        if(Time.realtimeSinceStartupAsDouble>=terminalUntil)Close(false);
+                    }
                 }
                 else if(trade!=null&&trade.state=="REQUESTED"&&Expired(trade))Close(false);
             }
@@ -133,7 +151,11 @@ namespace Artigo33
             GameplayInput.SetWorldInteractionOpen(false);movement?.SetInputSuspended(false);
             if(phone)phone.MenuBlocked=false;if(pistol)pistol.MenuOpen=false;
             if(cameraController)cameraController.SetMenuOpen(false);else{Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
-            if(cancel&&trade!=null&&(trade.state=="OPEN"||trade.state=="REQUESTED"))_ = Cancel();
+            if(cancel&&trade!=null&&(trade.state=="OPEN"||trade.state=="REQUESTED"))
+            {
+                if(busy)cancelWhenIdle=true;
+                else _ = Cancel();
+            }
         }
 
         async Task LoadInventory()
@@ -149,7 +171,7 @@ namespace Artigo33
                 if(!accept){message="Solicitação recusada.";error=false;terminalUntil=Time.realtimeSinceStartupAsDouble+3;}
                 else{message=null;error=false;await LoadInventory();}}
             catch(ApiException ex){message=ex.Message;error=true;}
-            finally{busy=false;}
+            finally{busy=false;if(cancelWhenIdle){cancelWhenIdle=false;_ = Cancel();}}
         }
 
         async Task SetOffer()
@@ -164,24 +186,25 @@ namespace Artigo33
                 message="Oferta atualizada; ambos precisam confirmar novamente.";error=false;
             }
             catch(ApiException ex){message=ex.Message;error=true;}
-            finally{busy=false;}
+            finally{busy=false;if(cancelWhenIdle){cancelWhenIdle=false;_ = Cancel();}}
         }
 
         async Task Confirm()
         {
             if(busy||trade==null||trade.state!="OPEN")return;busy=true;
             try{trade=await api.Send<PlayerTradeData>("POST","/characters/"+character+"/trades/"+trade.id+"/confirm",new PlayerTradeVersionInput{version=trade.version});
-                if(trade.state=="COMPLETED"){message="Negociação concluída pelo servidor.";error=false;await LoadInventory();terminalUntil=Time.realtimeSinceStartupAsDouble+4;}
+                if(trade.state=="COMPLETED"){message="Negociação concluída pelo servidor.";error=false;await LoadInventory();if(hud)await hud.RefreshWalletAfterTrade(character);terminalUntil=Time.realtimeSinceStartupAsDouble+4;}
                 else{message="Confirmação registrada. Aguardando o outro jogador.";error=false;}}
             catch(ApiException ex){message=ex.Message;error=true;}
-            finally{busy=false;}
+            finally{busy=false;if(cancelWhenIdle){cancelWhenIdle=false;_ = Cancel();}}
         }
 
         async Task Cancel()
         {
-            if(trade==null)return;
+            if(busy||trade==null)return;busy=true;
             try{trade=await api.Send<PlayerTradeData>("POST","/characters/"+character+"/trades/"+trade.id+"/cancel");message="Negociação cancelada.";error=false;terminalUntil=Time.realtimeSinceStartupAsDouble+3;}
             catch(ApiException ex){message=ex.Message;error=true;}
+            finally{busy=false;}
         }
 
         void OnGUI()
@@ -250,7 +273,8 @@ namespace Artigo33
             GUILayout.EndScrollView();
             GUILayout.BeginHorizontal();GUILayout.FlexibleSpace();
             if(Artigo33WorldUi.Button("Enviar oferta",true,false,!busy,GUILayout.Width(170*scale),GUILayout.Height(44*scale)))_ = SetOffer();
-            if(Artigo33WorldUi.Button((initiator?trade.initiator:trade.target).confirmed?"Confirmado":"Confirmar negociação",true,false,!busy,GUILayout.Width(220*scale),GUILayout.Height(44*scale)))_ = Confirm();
+            var me=initiator?trade.initiator:trade.target;
+            if(Artigo33WorldUi.Button(me.confirmed?"Confirmado":"Confirmar negociação",true,false,!busy&&!me.confirmed,GUILayout.Width(220*scale),GUILayout.Height(44*scale)))_ = Confirm();
             if(Artigo33WorldUi.Button("Cancelar negociação",false,true,!busy,GUILayout.Width(210*scale),GUILayout.Height(44*scale)))_ = Cancel();
             GUILayout.FlexibleSpace();GUILayout.EndHorizontal();
         }
