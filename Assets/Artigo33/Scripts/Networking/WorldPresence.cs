@@ -112,6 +112,7 @@ namespace Artigo33
         Task sending;
         bool ready, seated, recoil;
         internal bool HasWorldSnapshot => ready && Current;
+        internal string ConnectionStatus => status;
         float elapsed, lastFrame, lastSent;
         Vector3 unsent, outstanding, correction;
         int frame, retries;

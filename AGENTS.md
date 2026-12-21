@@ -7,6 +7,7 @@
 - Somente o dono local lê entrada, controla câmera e cursor ou abre TAB, smartphone e inventário. Mantenha telas, conteúdo privado, preferências e calibrações no cliente do dono. Replique apenas o estado público necessário para representar ações e equipamentos.
 - Instâncias remotas consomem estados confirmados, sem executar comandos locais. Preserve Animator, IK e calibrações. Isole simulações offline e nunca as promova automaticamente a estado online após falhas de conexão.
 - Informe lacunas de sincronização, migrações e dependências de implantação. Não trate validação local como comprovação multiplayer.
+- O smartphone existente foi aprovado pelo proprietário. Preserve seu shell, dimensões, cores, tipografia, apps, navegação, atalhos e animações; só acrescente acesso a recursos quando explicitamente autorizado, sem reformular os elementos existentes.
 
 ## Contas fixas de teste
 

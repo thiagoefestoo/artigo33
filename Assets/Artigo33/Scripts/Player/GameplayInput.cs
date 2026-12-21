@@ -15,6 +15,7 @@ namespace Artigo33
         static InputField legacy;
         static TMP_InputField tmp;
         static int selectedAt, blockedAt;
+        static bool systemMenuOpen;
         static readonly HashSet<ButtonControl> held = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -24,6 +25,7 @@ namespace Artigo33
             legacy = null;
             tmp = null;
             selectedAt = blockedAt = -1;
+            systemMenuOpen = false;
             held.Clear();
         }
 
@@ -74,6 +76,7 @@ namespace Artigo33
                 foreach (var key in keys.allKeys)
                     if (key.isPressed) held.Add(key);
             var mouse = Mouse.current;
+            if (mouse?.leftButton.isPressed == true) held.Add(mouse.leftButton);
             if (mouse?.rightButton.isPressed == true) held.Add(mouse.rightButton);
         }
 
@@ -81,10 +84,18 @@ namespace Artigo33
         {
             get
             {
+                if (systemMenuOpen) return true;
                 if (Editing && blockedAt != Time.frameCount) Capture();
                 if (held.Count > 0) held.RemoveWhere(b => !b.device.added || !b.isPressed);
                 return blockedAt == Time.frameCount;
             }
+        }
+
+        internal static void SetSystemMenuOpen(bool open)
+        {
+            if (systemMenuOpen == open) return;
+            systemMenuOpen = open;
+            Capture();
         }
 
         internal static bool Pressed(ButtonControl button) =>

@@ -27,6 +27,8 @@ namespace Artigo33
         [Header("Input and smoothing")]
         [SerializeField, Min(0f)] private float horizontalSensitivity = 0.12f;
         [SerializeField, Min(0f)] private float verticalSensitivity = 0.10f;
+        private const string SensitivityPreference = "A33.Settings.CameraSensitivity";
+        private float sensitivityMultiplier = 1f;
         [SerializeField, Min(0f)] private float zoomSensitivity = 0.8f;
         [SerializeField, Min(0f)] private float transitionSpeed = 12f;
         [SerializeField] private Vector2 verticalRotationLimits = new(-25f, 65f);
@@ -64,6 +66,16 @@ namespace Artigo33
         {
             controlledCamera = GetComponent<Camera>();
             currentDistance = explorationDistance;
+            sensitivityMultiplier = Mathf.Clamp(PlayerPrefs.GetFloat(SensitivityPreference, 1f), .25f, 3f);
+        }
+
+        public float CameraSensitivity => sensitivityMultiplier;
+
+        public void SetCameraSensitivity(float value)
+        {
+            sensitivityMultiplier = Mathf.Clamp(value, .25f, 3f);
+            PlayerPrefs.SetFloat(SensitivityPreference, sensitivityMultiplier);
+            PlayerPrefs.Save();
         }
 
         /// <summary>Bind only after the session/gameplay layer identifies the owned local player.</summary>
@@ -223,8 +235,9 @@ namespace Artigo33
             }
 
             Vector2 delta = mouse.delta.ReadValue();
-            yaw += delta.x * horizontalSensitivity;
-            pitch = Mathf.Clamp(pitch - delta.y * verticalSensitivity, verticalRotationLimits.x, verticalRotationLimits.y);
+            yaw += delta.x * horizontalSensitivity * sensitivityMultiplier;
+            pitch = Mathf.Clamp(pitch - delta.y * verticalSensitivity * sensitivityMultiplier,
+                verticalRotationLimits.x, verticalRotationLimits.y);
 
             aiming = GameplayInput.Pressed(mouse.rightButton);
 

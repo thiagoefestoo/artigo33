@@ -363,6 +363,18 @@ public static class PhoneValidation
             Require(TipPosition().magnitude>.15f,"rapid clicks leave no queued gesture");
             Require(phone.IsOpen && phone.CurrentPage=="Inventário","inventory opens");
             Capture("available");
+            Click("Equip.");
+            for(int i=0;i<18;i++) yield return null;
+            Require(canvas.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Any(t=>t.text.Contains("MÃO DIREITA")) &&
+                canvas.GetComponentsInChildren<PhoneAction>().Any(a=>a.name=="Equipar"),"equipment section and slot");
+            Click("Equipar");
+            for(int i=0;i<18;i++) yield return null;
+            Require(gear.Equipped==item,"equip from smartphone equipment section");
+            Click("Desequipar");
+            for(int i=0;i<18;i++) yield return null;
+            Require(!gear.Equipped,"unequip from smartphone equipment section");
+            Click("Dispon\u00edveis");
+            for(int i=0;i<18;i++) yield return null;
             Tap(UnityEngine.InputSystem.Key.I);
             for(int i=0;i<4;i++) yield return null;
             Require(phone.IsOpen && phone.CurrentPage=="Inventário","I leaves active app unchanged");
@@ -383,7 +395,7 @@ public static class PhoneValidation
             Require(inventory.WasEquipped(item),"remember equipped");
             gear.enabled = true;
             Require(gear.Equipped == item,"restore equipped");
-            Press("Devolver");
+            Press("Desequipar");
             if (world) Require(!phone.GetComponent<Artigo33.Combat.LocalPistol>().Equipped,"combat released");
             Press("Guardar");
             yield return null;

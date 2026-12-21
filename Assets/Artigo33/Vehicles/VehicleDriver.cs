@@ -94,8 +94,9 @@ namespace Artigo33
             if (!blocked && Mouse.current != null)
             {
                 var delta = Mouse.current.delta.ReadValue();
-                yaw += delta.x * active.orbitSensitivity;
-                pitch -= delta.y * active.verticalSensitivity;
+                float sensitivity = orbit ? orbit.CameraSensitivity : 1f;
+                yaw += delta.x * active.orbitSensitivity * sensitivity;
+                pitch -= delta.y * active.verticalSensitivity * sensitivity;
             }
             float elevation = Mathf.Atan2(active.height, active.distance) * Mathf.Rad2Deg;
             pitch = Mathf.Clamp(pitch, limits.x - elevation, limits.y - elevation);

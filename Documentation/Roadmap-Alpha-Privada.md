@@ -57,3 +57,11 @@ Preço R2 Standard em 21/12/2026: 10 GB-mês, 1 milhão de operações Class A e
 
 Procedimento após autorizações: (1) proprietário confirma domínio e configura bucket/domínio HTTPS/TLS; (2) Publisher recebe credencial de escrita limitada ao bucket em armazenamento local seguro e envia blobs imutáveis e manifesto assinado; (3) valida downloads e HTTP Range pelo domínio HTTPS; (4) publica `stable/game.json` atomicamente por último; (5) Launcher verifica assinatura e hashes; (6) rollback aponta para índice/versão anterior sem remover blobs históricos.
 - Não publicar no Render, alterar o Neon, aplicar migrações, distribuir o Launcher ou realizar push sem autorização final específica.
+
+## 8.9 — menu de sessão e inventário no smartphone (QA local)
+
+- Aprovado pelo proprietário para implementação; não é uma nova etapa 9.
+- Código local: menu ESC não pausável com confirmação de retorno à seleção, logout e saída; controles de vídeo, gráficos, áudio geral e sensibilidade; categorias de gameplay/controles exibem claramente quando não há opção funcional existente.
+- O shell/home e os demais apps do smartphone não foram alterados. A tela existente de Inventário recebeu uma seção de equipamentos limitada ao único slot real (arma na mão direita), ícone vindo do `ItemDefinition` quando existe e mensagens após confirmação do loadout já existente.
+- Build QA candidata 1.0.12 em validação pelo Launcher local; ver `Documentation/Etapa8.9-Continuidade.md` para os resultados efetivos e bloqueios.
+- Lojas, catálogo comercial e drops/recolhimento online permanecem fora do escopo implementado: não foram encontrados endpoints/regras de servidor ou dados de preço/objetos compartilhados que autorizem operações confiáveis. Não apresentar UI que simule compra, drop ou coleta.

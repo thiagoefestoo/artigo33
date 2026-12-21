@@ -14,11 +14,13 @@ namespace Artigo33
         private GameObject player;
         private PlayerCameraController cameraController;
         private LocalPistol pistol;
+        private WorldSystemMenu systemMenu;
         private bool menuOpen;
         private bool waitForAimRelease;
         private bool reportedMissingServices;
         private PhoneInventoryTest phoneInventory;
         internal bool ShowMinimap => isActiveAndEnabled && player && !menuOpen &&
+            !(systemMenu && systemMenu.IsOpen) &&
             !(phoneInventory && phoneInventory.OwnsInput);
         private InventoryController inventory;
         private EquipmentController equipment;
@@ -40,9 +42,22 @@ namespace Artigo33
 
         private void Update()
         {
-            if (!player || (phoneInventory && phoneInventory.OwnsInput)) return;
+            if (!player) return;
+            var rawKeyboard = Keyboard.current;
+            if (systemMenu && systemMenu.IsOpen)
+            {
+                if (rawKeyboard?.escapeKey.wasPressedThisFrame == true) systemMenu.Close();
+                return;
+            }
+            // The handset owns ESC until its close animation finishes. A second press opens ESC.
+            if (phoneInventory && phoneInventory.OwnsInput) return;
             var keys = GameplayInput.Blocked ? null : Keyboard.current;
             var mouse = Mouse.current;
+            if (!menuOpen && keys?.escapeKey.wasPressedThisFrame == true)
+            {
+                if (systemMenu) systemMenu.Open();
+                return;
+            }
             if (keys?.iKey.wasPressedThisFrame == true && phoneInventory && phoneInventory.Ready)
             {
                 if (menuOpen || waitForAimRelease) SetWheel(false,false);
@@ -325,6 +340,9 @@ namespace Artigo33
             SetupPhoneInventory(visual, movement, camera);
             var presence = player.AddComponent<WorldPresence>();
             presence.Bind(api, characterId, template, cameraController);
+            systemMenu = GetComponent<WorldSystemMenu>();
+            if (!systemMenu) systemMenu = gameObject.AddComponent<WorldSystemMenu>();
+            systemMenu.Bind(movement, cameraController, phoneInventory, pistol, presence);
             if (camera.TryGetComponent<WorldMinimap>(out var map))
                 map.Bind(this, presence, characterId);
         }
@@ -358,12 +376,18 @@ namespace Artigo33
 
         protected override void OnDestroy()
         {
+            if (systemMenu) systemMenu.Close();
             if (cameraController && player) cameraController.UnbindLocalPlayer(player.transform);
             base.OnDestroy();
         }
 
         private void OnGUI()
         {
+            if (systemMenu && systemMenu.IsOpen)
+            {
+                systemMenu.Draw();
+                return;
+            }
             if (phoneInventory && phoneInventory.OwnsInput) return;
             if (menuOpen && equipment) DrawWeaponWheel();
             if (pistol && !menuOpen) pistol.DrawImpact();
