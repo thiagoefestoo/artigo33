@@ -170,7 +170,23 @@ namespace Artigo33
                         SceneLoader.Open(SceneLoader.Login);
                     }
                 }
-                else if (action == Confirmation.Quit) { Close(); Application.Quit(); }
+                else if (action == Confirmation.Quit)
+                {
+                    try
+                    {
+                        if (GameManager.Instance?.Auth != null) await GameManager.Instance.Auth.Logout();
+                    }
+                    catch (Exception error)
+                    {
+                        Debug.LogWarning("Logout remoto indisponível ao sair: " + error.GetType().Name);
+                    }
+                    finally
+                    {
+                        GameManager.Instance?.Auth?.ClearLocalSession();
+                        Close();
+                        Application.Quit();
+                    }
+                }
             }
             finally { busy = false; }
         }

@@ -13,11 +13,12 @@ namespace Artigo33
             tokens.RefreshRequest = api.Refresh;
         }
 
-        public async Task<bool> Restore()
+        public bool HasSession => tokens.HasSession;
+
+        public Task<bool> Restore()
         {
-            if (!tokens.Restore()) return false;
-            try { await api.Profile(); return true; }
-            catch (ApiException error) when (error.Status == 401) { tokens.Clear(); return false; }
+            tokens.Restore();
+            return Task.FromResult(false);
         }
 
         public async Task Login(string email, string password) => tokens.Save(await api.Login(email.Trim(), password));

@@ -74,3 +74,11 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - Build QA 1.0.14 compilada; catálogo HTTPS local assinado. O hash do `Artigo33.exe` atual coincide com o registro do manifesto e os blobs do catálogo estão disponíveis.
 - Ainda não foi feita atualização/interação manual pelo Launcher nem validação visual do app em janela/tela cheia nas resoluções solicitadas. O teste de geometria do smartphone que falhou anteriormente permanece uma falha preexistente e não foi alterado.
 - Nenhuma cena, modelo, animação, home ou outro app do smartphone foi modificado. Detalhes em `Documentation/Etapa8.9.1-Continuidade.md`.
+
+## 8.9.2 — login obrigatório por execução (QA local)
+
+- Causa identificada: o cliente gravava refresh token DPAPI em `persistentDataPath`, e o bootstrap da LoginScene restaurava a sessão e abria a seleção automaticamente.
+- O token manager agora descarta arquivos legados de sessão sem restaurá-los, mantém tokens só em memória durante o processo e preserva renovação enquanto a execução está ativa. E-mail, usuário de cadastro e senha são limpos ao iniciar a tela. Abertura direta da seleção/criação/WorldScene sem sessão local é desviada ao login; o servidor continua validando toda requisição.
+- Desconectar já fazia logout e limpeza; Sair agora também tenta revogar a sessão no servidor e sempre limpa a memória antes de fechar.
+- Estado read-only confirmado em Neon: QA `qa-urban-profile`, 11 migrations e Urban Profile aplicado; production, 10 migrations e Urban Profile ausente. Nenhuma migration ou publicação em produção foi feita. Contagens e testes estão em `Documentation/Etapa8.9.2-Continuidade.md`.
+- Build QA 1.0.15 compilada e catálogo local HTTPS assinado; atualização interativa pelo Launcher ainda depende do teste manual.

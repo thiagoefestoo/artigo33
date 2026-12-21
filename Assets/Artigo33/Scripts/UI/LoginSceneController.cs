@@ -24,17 +24,13 @@ namespace Artigo33
             view.ModeClicked -= view.ToggleMode;
         }
 
-        private async void Start()
+        private void Start()
         {
             view.SetBusy(true);
-            view.SetStatus("Verificando sessão…", false);
             try
             {
-                if (await GameManager.Instance.Auth.Restore())
-                {
-                    SceneLoader.Open(SceneLoader.Selection);
-                    return;
-                }
+                // Remove credentials saved by older builds; every process starts here.
+                GameManager.Instance.Auth.Restore();
                 view.ClearStatus();
             }
             catch (Exception error)

@@ -42,6 +42,14 @@ namespace Artigo33
                 Destroy(screen);
             }
 
+            if ((scene.name is SceneLoader.Selection or SceneLoader.Creation or SceneLoader.World) &&
+                (Auth == null || !Auth.HasSession))
+            {
+                Characters?.Clear();
+                SceneLoader.Open(SceneLoader.Login);
+                return;
+            }
+
             switch (scene.name)
             {
                 case SceneLoader.Login:

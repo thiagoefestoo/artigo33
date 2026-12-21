@@ -44,6 +44,10 @@ namespace Artigo33
 
         private void Awake()
         {
+            // Never prefill account or password fields from serialized/local state.
+            emailInput.text = string.Empty;
+            usernameInput.text = string.Empty;
+            passwordInput.text = string.Empty;
             ApplyBuildIdentity();
             ApplyTheme();
             submitButton.onClick.AddListener(() => SubmitClicked?.Invoke());

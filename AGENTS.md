@@ -24,3 +24,9 @@
 - Construção de ruas, casas, prédios e demais partes da cidade é manual pelo proprietário usando ProBuilder. Não gerar a cidade automaticamente nem editar os 18 agrupamentos sem solicitação.
 - Atualizações Stable são preparadas pelo Publisher e consumidas pelo Launcher. Preserve hashes SHA-256, assinatura RSA-PSS/SHA-256, HTTPS e a publicação atômica do índice; nunca distribuir chaves privadas.
 - O acesso privado da Alpha deve ser ativado por configuração segura no backend e incluir somente convidados. Nunca colocar listas privadas ou credenciais no Git, cliente ou chat.
+
+## Autenticação do cliente
+
+- Toda inicialização do executável começa na tela de login com e-mail e senha vazios. Nunca guardar senha, access token ou refresh token entre execuções; tokens podem existir somente em memória durante a sessão ativa para renovação e reconexão.
+- O retorno à seleção mantém a sessão em memória. Desconectar e sair fazem logout best-effort e limpam a sessão local; encerramentos inesperados não podem deixar credenciais locais utilizáveis no próximo processo.
+- O Launcher só instala, atualiza, verifica e inicia o executável. O backend valida credenciais e autorização; cenas de seleção, criação ou mundo não devem aceitar navegação sem sessão autenticada.
