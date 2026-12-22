@@ -261,3 +261,9 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 
 - Estado posterior descrito em `Documentation/IntegrationUnityBackendSchema-2026-12-22.md`: backup novo restaurado e validado, seis migrations aplicadas em Production (16/16), push fast-forward `main` para `d3dff4b`, health Render `ok` e rota nova de storage presente (401 sem autenticacao).
 - Como `render.yaml` tem deploy automatico desligado e o SHA Live nao e exposto por health, a confirmacao final do deploy exige conferir `d3dff4b` no painel Render. Login, selecao e WorldScene continuam aguardando autenticacao manual e reproducao segura do erro UUID; nenhuma credencial foi usada pelo agente.
+
+### Distribuicao Stable consolidada — 22/12/2026
+
+- Neon Production rechecado: 16/16 migrations. Render health `ok`; a conclusao do deploy manual foi informada pelo proprietario, mas confirmar `941d5c4` como Live no Dashboard.
+- Launcher Stable bloqueado por origem HTTPS oficial vazia e chave publica local invalida; chave privada correspondente nao foi localizada. Build Production local 1.0.34 foi preparada no Editor e aguarda execucao porque Unity esta ativo em Play Mode, sem janela acessivel para encerramento seguro.
+- Procedimento, pontos de verificacao e instrucoes para liberar a build local/Stable: `Documentation/LauncherStable-ConsolidacaoProduction-2026-12-22.md`.
