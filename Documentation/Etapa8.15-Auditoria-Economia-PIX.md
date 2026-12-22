@@ -35,3 +35,12 @@ Não foi executado fluxo visual Unity com dois clientes, nem teste financeiro co
 - Backend: valida limite superior do valor de PIX e do saldo destinatário, retornando erro de negócio antes de tentar estourar o `BIGINT`.
 - Testes: complementa os limites, confirmação online, destinatário desconhecido, POST sem autenticação, retry após resposta cancelada e rollback de crédito excedente/falha no banco.
 - Sem alteração de schema ou migration. Nenhum deploy Render/Stable foi feito; Production exige a aprovação do relatório de testes e dos riscos pelo proprietário antes de publicação.
+
+## Homologação de continuidade — 22/12/2026
+
+- Repetição da suíte no PostgreSQL isolado local existente (`127.0.0.1:55433/artigo33_dev`): **46 aprovados, 0 falhas, 0 ignorados**. Build backend e `prisma validate` também passaram nesta retomada.
+- Verificação somente leitura do Neon Production: endpoint direto e pooled acessíveis, mesmo banco, 16 migrations aplicadas, zero pendentes e tabelas requeridas presentes. Health público do Render retornou `ok`. Nenhum saldo, conta ou dado persistente foi alterado.
+- A suíte inclui sessões/autenticação de dois usuários de teste, conexões WebSocket de presença e operações PIX por REST. Isso valida o contrato backend e o polling/recibo autenticado em API; **não é um teste com dois clientes Unity** e não valida a notificação visual no app BB.
+- O Editor aberto é uma única instância na LoginScene configurada para Production. QA não fornece neste momento autenticação visual confirmada; usar contas Production para movimentação financeira de teste é vedado. Portanto, não foi possível homologar visualmente o fluxo no smartphone, nem observar ambos os saldos e extratos em dois clientes Unity.
+- O saldo destinado a conta offline e seu recibo persistido/reconhecido após consulta estão cobertos por teste backend. A reconexão de um cliente Unity e apresentação visual da notificação permanecem pendentes.
+- Sem alterações adicionais de cliente, migrations ou dados Production. O deploy da correção PIX no Render e qualquer publicação permanecem retidos até a homologação multiplayer/visual solicitada.

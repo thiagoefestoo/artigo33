@@ -327,3 +327,10 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Correção backend: limite explícito de `BIGINT` em PIX e prevenção de overflow de crédito destinatário; débito/crédito/histórico continuam na mesma transação. Nenhuma migration.
 - PostgreSQL local isolado: build e validação Prisma aprovadas; suíte completa 46 aprovada, 0 reprovadas, 0 ignoradas. Cobertura de API inclui propriedade, entradas inválidas, idempotência/retry, concorrência, conservação e rollback. Sem operação com saldos ou contas Production.
 - Homologação visual do PIX em Unity permanece pendente; também não houve teste real de dois clientes nem de notificação UI. Não houve publicação Render/Stable. Solicitar aprovação do proprietário após revisar resultados antes de deploy econômico.
+
+### Etapa 8.15 — Reteste de homologação PIX (22/12/2026)
+
+- Suíte repetida no PostgreSQL local isolado: 46 aprovados, zero falhas/ignorados; build backend e schema válidos.
+- Neon Production consultado em modo de verificação somente leitura: 16 migrations, nenhuma pendente; Render `/health` respondeu `ok`.
+- Testes de backend incluem dois usuários e sockets de presença, mas não são dois clientes Unity. Abertura, envio, extrato, atualização visual de saldo e notificação no app BB continuam sem validação runtime. Não usar saldo Production para homologar; a limitação QA de autenticação impede montar os dois clientes autorizados.
+- Sem mudança em cliente/schema/dados e sem deploy. Publicação Production do código PIX segue pendente da homologação visual/multiplayer exigida.
