@@ -2,7 +2,7 @@
 
 ## Estado do repositório e versões
 
-- HEAD local: `561543ef721ae8a21937b9288a106efd61b4237d` (Motion Matching experimental preservado; ativação oficial continua desligada e o Animator anterior é fallback).
+- Checkpoint-base da retomada: `561543ef721ae8a21937b9288a106efd61b4237d`; checkpoint final desta consolidação: `4ad7956` (Motion Matching experimental preservado; ativação oficial continua desligada e o Animator anterior é fallback).
 - O histórico local contém o trabalho de Perfil Urbano, Catálogo de Itens, inventário, drops, lojas, comércio entre jogadores, depósitos e correções de UI/login/fullscreen.
 - Jogo distribuído conhecido: QA 1.0.33; Launcher: 1.1.2. Nenhuma build Production foi gerada nesta execução.
 - O projeto Unity original contém perfis `Artigo33ApiDevelopment` (loopback) e `Artigo33ApiProduction` (`https://artigo33.onrender.com`). No Editor, Production é selecionado explicitamente com `ARTIGO33_USE_PRODUCTION_API=1`; sem isso, o Editor permanece no perfil Development/QA. O processo Unity precisa herdar essa variável antes de iniciar.
