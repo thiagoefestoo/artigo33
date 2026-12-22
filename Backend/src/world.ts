@@ -9,24 +9,27 @@ import type { RollResult } from './dice';
 import { Database } from './database';
 
 type Input = {
-  seq:number; x:number; z:number; look:number; pitch:number; aim:boolean; phone:number;
+  seq:number; protocol?:number; x:number; y?:number; z:number; look:number; pitch:number; aim:boolean; phone:number;
   reload:boolean; recoil:boolean; lightLease?:string; exitLease?:string;
 };
 type Lighting = {
   on:boolean; doorAt:number; nextSwitch:number;
   exits:Map<string,{lease:string; at:number}>;
 };
-type Position = { x:number; z:number };
+type Position = { x:number; y?:number; z:number };
 export type PublicWorldDrop = { id:string; itemCode:string; itemName:string; category:string; iconKey:string|null; prefabKey:string|null; quantity:number; x:number; y:number; z:number; expiresAt:string };
 type Seat = { vehicle:string; seat:string; lease:string; until:number };
 type Identity = Awaited<ReturnType<Auth['worldIdentity']>>;
 const step = 50;
+const worldProtocol = 2;
+const maximumVerticalStep = 1.25;
+const maximumWorldY = 4096;
 const clamp = (x:number, limit:number) => Math.max(-limit, Math.min(limit, x));
 const round = (x:number) => Math.round(x * 1000) / 1000;
 
 class Player {
-  x = 0; z = 0; yaw = 0;
-  vx = 0; vz = 0; look = 0; pitch = 0; aim = false;
+  x = 0; y = 1; z = 0; yaw = 0;
+  vx = 0; vy = 0; vz = 0; look = 0; pitch = 0; aim = false;
   phone = 0; phoneStart = 0; reload = false; reloadStart = 0;
   ack = 0; received = 0;
   recoil = 0; nextRecoil = 0;
@@ -37,7 +40,7 @@ class Player {
   checking = false;
   armed: boolean;
   seat?: Seat;
-  constructor(readonly socket:WebSocket, readonly identity:Identity, readonly token:string) {
+  constructor(readonly socket:WebSocket, readonly identity:Identity, readonly token:string, readonly protocol:1|2) {
     this.armed = identity.inventory.length > 0;
   }
 
@@ -47,10 +50,14 @@ class Player {
     const messageType = lightingCommand ? 'lighting' : typeof cmd?.exitLease === 'string' && cmd.exitLease.length > 0 ? 'exit' : 'input';
     if (lightingCommand) console.info('[PoloLighting] Comando recebido; tipo=lighting.');
     if (!cmd || cmd.seq !== this.received + 1 || this.inputs.length >= 12 ||
+        (this.protocol === 2 && (cmd.protocol !== worldProtocol || !Number.isFinite(cmd.y))) ||
+        (this.protocol === 1 && cmd.protocol != null && cmd.protocol !== 1) ||
         (cmd.lightLease != null && (typeof cmd.lightLease !== 'string' || cmd.lightLease.length > 36)) ||
         (cmd.exitLease != null && (typeof cmd.exitLease !== 'string' || cmd.exitLease.length > 36)) ||
         ![cmd.x,cmd.z,cmd.look,cmd.pitch].every(Number.isFinite) ||
-        Math.hypot(cmd.x,cmd.z) > 1.001 || Math.abs(cmd.look)>360 || Math.abs(cmd.pitch)>90 ||
+        Math.hypot(cmd.x,cmd.z) > 1.001 ||
+        (this.protocol === 2 && (Math.abs(cmd.y!) > maximumVerticalStep * 4 || Math.abs(this.y + cmd.y! * .25) > maximumWorldY)) ||
+        Math.abs(cmd.look)>360 || Math.abs(cmd.pitch)>90 ||
         typeof cmd.aim !== 'boolean' || typeof cmd.reload !== 'boolean' || typeof cmd.recoil !== 'boolean' ||
         ![0,1,2,3].includes(cmd.phone)) {
       if (lightingCommand) console.warn(`[PoloLighting] Comando rejeitado na validação JSON; tipo=${messageType}.`);
@@ -66,7 +73,7 @@ class Player {
     if (this.seat && this.seat.until <= now) this.seat = undefined;
     const cmd = this.inputs.shift();
     if (!cmd) {
-      if (now - this.last > 150) this.vx = this.vz = 0;
+      if (now - this.last > 150) this.vx = this.vy = this.vz = 0;
       return;
     }
     this.ack = cmd.seq;
@@ -93,7 +100,7 @@ class Player {
           state.doorAt = now;
         }
       }
-      this.vx = this.vz = 0;
+      this.vx = this.vy = this.vz = 0;
       return;
     }
     if (lightingCommand) console.warn('[PoloLighting] Comando rejeitado; jogador sem assento ativo no servidor.');
@@ -103,6 +110,11 @@ class Player {
     const z = clamp(this.z + cmd.z * scale, 59.5);
     this.vx = (x-this.x)*20; this.vz = (z-this.z)*20;
     this.x = x; this.z = z;
+    if (this.protocol === 2) {
+      const nextY = this.y + clamp(cmd.y! * .25, maximumVerticalStep);
+      this.vy = (nextY-this.y)*20;
+      this.y = nextY;
+    } else this.vy = 0;
     this.look = cmd.look; this.pitch = cmd.pitch;
     if (this.phone !== cmd.phone) this.phoneStart = now;
     this.phone = cmd.phone;
@@ -123,8 +135,8 @@ class Player {
 
   snapshot(now:number) {
     return { id:this.identity.id, name:this.identity.name, ack:this.ack,
-      hp:this.identity.hp, maxHp:this.identity.maxHp, hpVersion:this.identity.hpVersion,
-      x:round(this.x), z:round(this.z), yaw:round(this.yaw), vx:round(this.vx), vz:round(this.vz),
+      protocol:this.protocol, hp:this.identity.hp, maxHp:this.identity.maxHp, hpVersion:this.identity.hpVersion,
+      x:round(this.x), y:this.protocol === 2 ? round(this.y) : 1, z:round(this.z), yaw:round(this.yaw), vx:round(this.vx), vy:round(this.vy), vz:round(this.vz),
       look:round(this.look), pitch:round(this.pitch), aim:this.aim, armed:this.armed,
       phone:this.phone, phoneAge:this.phone ? round((now-this.phoneStart)/1000) : 0,
       recoil:this.recoil, reload:this.reload && this.armed, reloadAge:this.reload ? round((now-this.reloadStart)/1000) : 0,
@@ -160,6 +172,8 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     this.server.on('connection', (socket,req) => {
       socket.on('error', () => socket.terminate());
       if (this.server!.clients.size > 64) return socket.close(1013);
+      const requestedProtocol = req.headers['x-world-protocol'];
+      if (requestedProtocol != null && requestedProtocol !== '2' && requestedProtocol !== '1') return socket.close(1002);
       void this.join(socket,req);
     });
     // Accumulate monotonic server time so timer jitter cannot grow the input queue.
@@ -183,14 +197,16 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
       const identity = await this.auth.worldIdentity(token,id);
       const held = await this.db.vehicleSeat.findUnique({ where:{ occupant:id }, include:{car:true} });
       if (socket.readyState !== WebSocket.OPEN) return;
-      const p = new Player(socket,identity,token);
+      const requestedProtocol = req.headers['x-world-protocol'];
+      const protocol:1|2 = requestedProtocol === '2' ? 2 : 1;
+      const p = new Player(socket,identity,token,protocol);
       for (const old of this.players.values()) {
         if (old.identity.account !== identity.account) continue;
         this.remove(old);
         old.socket.close(4003);
       }
       const last = this.saved.get(identity.id);
-      if (last && last.until > performance.now()) { p.x=last.x; p.z=last.z; p.yaw=last.yaw; }
+      if (last && last.until > performance.now()) { p.x=last.x; p.y=last.y ?? 1; p.z=last.z; p.yaw=last.yaw; }
       else {
         // Keep the original spawn for the first player and separate simultaneous arrivals.
         for (let i=0; i<64; i++) {
@@ -227,7 +243,7 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     this.checkpoint(p, performance.now());
     this.players.delete(p.identity.id);
     this.changed = true;
-    this.saved.set(p.identity.id, { x:p.x,z:p.z,yaw:p.yaw,until:performance.now()+60000 });
+    this.saved.set(p.identity.id, { x:p.x,y:p.y,z:p.z,yaw:p.yaw,until:performance.now()+60000 });
   }
 
   // Serialize close/rejoin writes. A database watermark excludes overlapping
@@ -313,7 +329,7 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
   private carPose(vehicle:string, pose:Position) {
     for (const p of this.players.values()) {
       if (p.seat?.vehicle !== vehicle) continue;
-      p.x=pose.x; p.z=pose.z;
+      p.x=pose.x; if (Number.isFinite(pose.y)) p.y=pose.y!; p.z=pose.z;
     }
   }
 
@@ -340,7 +356,9 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     if (action === 'leave') {
       if (p?.seat?.lease === lease) {
         p.seat = undefined;
-        if (pose && Math.hypot(pose.x-p.x,pose.z-p.z)<5) { p.x=pose.x; p.z=pose.z; }
+        if (pose && Math.hypot(pose.x-p.x,(pose.y ?? p.y)-p.y,pose.z-p.z)<5) {
+          p.x=pose.x; if (Number.isFinite(pose.y)) p.y=pose.y!; p.z=pose.z;
+        }
       }
       return;
     }
@@ -360,7 +378,7 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
       }
       if (now - p.cityStart >= 15000) this.checkpoint(p, now);
       if (now>=p.check && !p.checking) void this.verify(p);
-      if (p.inputs.length || p.vx || p.vz || (p.seat && p.seat.until <= now)) this.changed = true;
+      if (p.inputs.length || p.vx || p.vy || p.vz || (p.seat && p.seat.until <= now)) this.changed = true;
       p.advance(now, this.lights);
     }
     if (++this.tick % 2 === 0 && (this.changed || this.tick % 20 === 0)) this.broadcast();
@@ -377,7 +395,7 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     const player = this.players.get(id);
     if (!player || player.socket.readyState !== WebSocket.OPEN || player.identity.expiry <= Date.now() ||
         player.seat || player.identity.hp <= 0) return null;
-    return { x:player.x, y:0, z:player.z };
+    return { x:player.x, y:player.y, z:player.z };
   }
 
   // Storage uses the same server-owned live-position and eligibility checks as a store.
@@ -403,13 +421,13 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     const player = this.players.get(id);
     if (!player || player.identity.session !== session || player.identity.expiry <= Date.now() ||
         player.socket.readyState !== WebSocket.OPEN || player.seat || player.identity.hp <= 0) return null;
-    return { x:player.x, y:0, z:player.z };
+    return { x:player.x, y:player.y, z:player.z };
   }
 
   positionForDeath(id:string) {
     const player=this.players.get(id);
     return player && player.socket.readyState===WebSocket.OPEN && !player.seat
-      ? {x:player.x,y:0,z:player.z} : null;
+      ? {x:player.x,y:player.y,z:player.z} : null;
   }
 
   updateDrops(drops:PublicWorldDrop[]) {

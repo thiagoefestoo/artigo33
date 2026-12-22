@@ -32,7 +32,7 @@ namespace Artigo33
             if (!motionMatching) motionMatching = GetComponentInChildren<MotionMatchingComponent>(true);
             if (!trajectoryMaker) trajectoryMaker = GetComponentInChildren<TrajectoryMaker>(true);
             if (!targetAnimator) targetAnimator = motionMatching ? motionMatching.GetComponent<Animator>() : GetComponentInChildren<Animator>(true);
-            if (trajectoryMaker) trajectoryMaker.ConfigureArtigo33(locomotionMaxSpeed, false);
+            DisableExperimentalComponents();
         }
 
         void ResolveReferences()
@@ -40,13 +40,35 @@ namespace Artigo33
             if (!motionMatching) motionMatching = GetComponentInChildren<MotionMatchingComponent>(true);
             if (!trajectoryMaker) trajectoryMaker = GetComponentInChildren<TrajectoryMaker>(true);
             if (!targetAnimator) targetAnimator = motionMatching ? motionMatching.GetComponent<Animator>() : GetComponentInChildren<Animator>(true);
-            if (trajectoryMaker) trajectoryMaker.ConfigureArtigo33(locomotionMaxSpeed, false);
+            DisableExperimentalComponents();
+        }
+
+        void DisableExperimentalComponents()
+        {
+            if (trajectoryMaker)
+            {
+                trajectoryMaker.Input = Vector3.zero;
+                trajectoryMaker.enabled = false;
+            }
+            if (motionMatching) motionMatching.enabled = false;
         }
 
         /// <summary>Feeds locomotion only. The vector is the body-space, normalized velocity already used by ARTIGO33.</summary>
         public bool Present(Vector2 normalizedBodyVelocity, Transform actorFrame)
         {
-            if (useMotionMatching && !setupFailed && motionMatching && trajectoryMaker && motionMatching.motionMatchingController && targetAnimator && targetAnimator.isHuman)
+            if (!useMotionMatching || setupFailed || !motionMatching || !trajectoryMaker ||
+                !motionMatching.motionMatchingController || !targetAnimator || !targetAnimator.isHuman)
+            {
+                DisableExperimentalComponents();
+                if (useMotionMatching && !warnedMissingSetup)
+                {
+                    warnedMissingSetup = true;
+                    Debug.LogWarning("ARTIGO33 Motion Matching is selected but its Animator, controller dataset or trajectory setup is incomplete; the original locomotion remains active.", this);
+                }
+                return false;
+            }
+
+            if (useMotionMatching)
             {
                 trajectoryMaker.ConfigureArtigo33(locomotionMaxSpeed, false);
                 foreach (var layer in motionMatching.motionMatchingController.Layers)
@@ -62,22 +84,24 @@ namespace Artigo33
                     }
                     if (setupFailed) break;
                 }
-                if (setupFailed) return false;
+                if (setupFailed)
+                {
+                    DisableExperimentalComponents();
+                    return false;
+                }
 
                 motionMatching.enabled = true;
                 if (!motionMatching.IsInitialized && !motionMatching.InitializeMotionMatching())
                 {
                     setupFailed = true;
+                    DisableExperimentalComponents();
                     return false;
                 }
+                trajectoryMaker.enabled = true;
             }
             if (!IsActive)
             {
-                if (useMotionMatching && !warnedMissingSetup)
-                {
-                    warnedMissingSetup = true;
-                    Debug.LogWarning("ARTIGO33 Motion Matching is selected but its Animator, controller dataset or trajectory setup is incomplete; the original locomotion remains active.", this);
-                }
+                DisableExperimentalComponents();
                 return false;
             }
 

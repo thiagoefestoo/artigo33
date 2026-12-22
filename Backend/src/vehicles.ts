@@ -83,11 +83,12 @@ class VehiclesController {
     });
     if (cmd.action === 'leave') {
       if (result.removed) this.world.seat(id, vehicle, cmd.seat, cmd.lease, 'leave',
-        cmd.motion.length === 2 ? {x:cmd.motion[0],z:cmd.motion[1]} : undefined);
+        cmd.motion.length === 3 ? {x:cmd.motion[0],y:cmd.motion[1],z:cmd.motion[2]} :
+          cmd.motion.length === 2 ? {x:cmd.motion[0],z:cmd.motion[1]} : undefined);
       return { lease:'' };
     }
     this.world.seat(id, vehicle, cmd.seat, result.lease, cmd.action, result.pose ?? result.correction ??
-      (cmd.motion.length === 8 ? {x:cmd.motion[0],z:cmd.motion[2]} : undefined));
+      (cmd.motion.length === 8 ? {x:cmd.motion[0],y:cmd.motion[1],z:cmd.motion[2]} : undefined));
     return result;
   }
 }

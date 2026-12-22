@@ -95,7 +95,9 @@ namespace Artigo33
 #endif
             float speed = slowWalk ? RunSpeed * WalkRatio : RunSpeed;
             motor.Move((move.normalized * speed + Vector3.up * fallingSpeed) * Time.deltaTime);
-            PredictedStep = Vector3.ProjectOnPlane(motor.velocity, Vector3.up) * Time.deltaTime;
+            // Network prediction carries the controller's actual vertical displacement as
+            // well as planar movement; visual locomotion below remains planar.
+            PredictedStep = motor.velocity * Time.deltaTime;
             WorldAim = aiming;
             UpdateLocomotion(Vector3.ProjectOnPlane(motor.velocity, Vector3.up), aiming, forward);
         }

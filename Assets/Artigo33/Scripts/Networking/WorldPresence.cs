@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
@@ -16,8 +17,8 @@ namespace Artigo33
     {
         [Serializable] sealed class Command
         {
-            public int seq, phone;
-            public float x, z, look, pitch;
+            public int protocol = 2, seq, phone;
+            public float x, y, z, look, pitch;
             public bool aim, reload, recoil;
             public string lightLease, exitLease;
         }
@@ -52,11 +53,12 @@ namespace Artigo33
         [Serializable] sealed class State
         {
             public string id, name, vehicle, seat;
-            public int ack, phone, recoil;
+            public int protocol, ack, phone, recoil;
             public int hp = 0, maxHp = 0, hpVersion = 0;
-            public float x, z, yaw, vx, vz, look, pitch, phoneAge, reloadAge;
+            public float x, y, z, yaw, vx, vy, vz, look, pitch, phoneAge, reloadAge;
             public bool aim, armed, reload;
-            public Vector3 Position => new(x, 1, z);
+            // Missing protocol/y is the explicit v1 legacy snapshot contract.
+            public Vector3 Position => new(x, protocol >= 2 ? y : 1f, z);
             public Quaternion Rotation => Quaternion.Euler(0, yaw, 0);
         }
 
@@ -120,6 +122,7 @@ namespace Artigo33
         internal bool HasWorldSnapshot => ready && Current;
         internal string ConnectionStatus => status;
         float elapsed, lastFrame, lastSent;
+        float nextVerticalDiagnostic, lastSentVertical;
         Vector3 unsent, outstanding, correction;
         int frame, retries;
         string status = "Conectando ao mundo…";
@@ -195,6 +198,7 @@ namespace Artigo33
                     using var connection = new ClientWebSocket();
                     connection.Options.SetRequestHeader("Authorization", "Bearer " + token);
                     connection.Options.SetRequestHeader("X-Character-Id", character);
+                    connection.Options.SetRequestHeader("X-World-Protocol", "2");
                     socket = connection;
                     using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop))
                     {
@@ -412,7 +416,10 @@ namespace Artigo33
             else { unsent = correction = Vector3.zero; }
             // Bound prediction after a stalled frame and serialize sends even below 20 FPS.
             elapsed = Mathf.Min(elapsed + Time.unscaledDeltaTime, 4 * Step);
-            unsent = Vector3.ClampMagnitude(unsent, elapsed * 5f);
+            var planar = Vector2.ClampMagnitude(new Vector2(unsent.x, unsent.z), elapsed * 5f);
+            unsent.x = planar.x;
+            unsent.z = planar.y;
+            unsent.y = Mathf.Clamp(unsent.y, -elapsed * 25f, elapsed * 25f);
             while (elapsed >= Step)
             {
                 if (pending.Count >= 40) { socket.Abort(); return; }
@@ -422,9 +429,14 @@ namespace Artigo33
 
         void SendStep(bool walking)
         {
-            var displacement = Vector3.ClampMagnitude(unsent * (Step / elapsed), .25f);
+            var requested = unsent * (Step / elapsed);
+            var planar = Vector2.ClampMagnitude(new Vector2(requested.x, requested.z), .25f);
+            var displacement = new Vector3(planar.x, Mathf.Clamp(requested.y, -1.25f, 1.25f), planar.y);
             elapsed -= Step;
             unsent -= displacement;
+            input.x = displacement.x * 4;
+            input.y = displacement.y * 4;
+            input.z = displacement.z * 4;
             bool aim = walking && movement.WorldAim;
             int phase = walking && phone ? (int)phone.State : 0;
             bool reload = walking && pistol && pistol.Ammo?.Reloading == true;
@@ -435,14 +447,14 @@ namespace Artigo33
             lastSent = Time.realtimeSinceStartup;
             var lookDirection = aim ? movement.WorldLook * Vector3.forward : transform.forward;
             input.seq++;
-            input.x = displacement.x * 4;
-            input.z = displacement.z * 4;
+            input.protocol = 2;
             input.look = Mathf.Atan2(lookDirection.x,lookDirection.z)*Mathf.Rad2Deg;
             input.pitch = Mathf.Asin(Mathf.Clamp(lookDirection.y,-1,1))*Mathf.Rad2Deg;
             input.aim = aim;
             input.phone = phase;
             input.reload = reload;
             input.recoil = walking && recoil;
+            lastSentVertical = displacement.y;
             recoil = false;
             pending.Enqueue((input.seq, displacement));
             outstanding += displacement;
@@ -493,6 +505,34 @@ namespace Artigo33
                         status.IndexOf("falh", StringComparison.OrdinalIgnoreCase) >= 0);
             }
         }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        void LateUpdate()
+        {
+            if (!ready || Time.unscaledTime < nextVerticalDiagnostic) return;
+            nextVerticalDiagnostic = Time.unscaledTime + 1f;
+            float capsuleBottom = motor ? motor.bounds.min.y : float.NaN;
+            var remote = others.Values.FirstOrDefault(item => item.body);
+            if (remote?.body)
+            {
+                var animator = remote.body.GetComponentInChildren<Animator>();
+                float feetClearance = float.NaN;
+                if (animator && animator.isHuman)
+                {
+                    var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                    var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                    if (left && right)
+                    {
+                        float footY = (left.position.y + right.position.y) * .5f;
+                        if (Physics.Raycast(new Vector3(left.position.x, footY + .2f, left.position.z),
+                                Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore))
+                            feetClearance = footY - hit.point.y;
+                    }
+                }
+                Debug.Log($"[WorldVertical] localRootY={transform.position.y:F3} capsuleBottomY={capsuleBottom:F3} sentDeltaY={lastSentVertical:F3} serverY={(ownerState != null ? ownerState.y : float.NaN):F3} remoteStateY={remote.state.y:F3} remoteRootY={remote.body.transform.position.y:F3} remoteFeetClearance={feetClearance:F3}", this);
+            }
+        }
+#endif
 
         void ResetSession()
         {

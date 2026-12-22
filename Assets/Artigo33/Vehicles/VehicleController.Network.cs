@@ -197,7 +197,7 @@ namespace Artigo33
 
         async void Drop(string character, string seat, string key, Vector3? landing = null)
         {
-            var exit = landing.HasValue ? new[] { landing.Value.x, landing.Value.z } : Array.Empty<float>();
+            var exit = landing.HasValue ? new[] { landing.Value.x, landing.Value.y, landing.Value.z } : Array.Empty<float>();
             try { await Send(character, new SeatRequest { action="leave", seat=seat, lease=key, motion=exit }); }
             catch (Exception) { /* The server expires abandoned reservations. */ }
         }

@@ -1,6 +1,6 @@
 # Etapa 8.16 — Validação geral e publicação consolidada em produção
 
-**Status:** proposta baseada no título existente no roadmap; não iniciada e sem autorização de implementação.
+**Status:** implementação QA em andamento por autorização do proprietário; não publicada em Production.
 
 ## Objetivo
 
@@ -62,3 +62,10 @@ A auditoria de 22/12/2026 reproduziu em duas instâncias QA 1.0.33 um avatar rem
 Antes de qualquer build de release, implementar e validar o Y de modo aditivo no protocolo `/world`, com limites de movimento validados pelo servidor, tolerância a clientes antigos, snapshot/reconexão e sem interferir na física local. Reutilizar o `CharacterController` como origem do deslocamento vertical; não criar offset fixo, não permitir Root Motion na raiz e não inventar salto. Repetir Play Mode/QA com dois observadores em terreno plano, inclinação/degraus, queda e aterrissagem, veículo/saída, reconexão, Animator fallback e Motion Matching experimental. Medir Y de raiz/cápsula/pés e guardar capturas pós-correção. A execução atual comprovou a anomalia em repouso; os demais cenários permanecem pendentes. Exigir homologação visual do proprietário antes de promover o cliente.
 
 Compatibilidade proposta: backend novo deve tolerar comando sem Y como cliente legado; cliente novo deve tratar campo Y ausente como comportamento legado. Validar as quatro combinações de versões antes de deploy. A posição transitória do mundo segue sem persistência em tabela; não adicionar migration até prova de necessidade. As instâncias QA abertas nesta sessão são da build antiga e servem como evidência/controle; a correção precisa de cliente QA local novo antes da comparação visual pós-fix.
+
+#### Execução autorizada em 22/12/2026
+
+- Contrato v2 e integração cliente/backend implementados; build QA Development 1.0.35 e testes automáticos executados. Detalhes em `Documentation/Etapa8.16-ProtocoloMultiplayerVertical.md`.
+- QA local com dois personagens distintos (`Vert1`, `Vert2`) em WorldScene, capturas recíprocas e estado vertical plano observados. A movimentação vertical dinâmica e os casos restantes ainda aguardam validação manual; o estado atual não satisfaz todos os critérios de aprovação.
+- Backup Production de leitura criado e restaurado em PostgreSQL loopback descartável; 16 migrations/34 tabelas no snapshot atual. Nenhuma escrita/migration em Production.
+- `https://artigo33.onrender.com/health` responde `ok`, mas o endpoint não revela SHA de deploy. Nenhuma publicação foi feita. Production 1.0.34, Launcher 1.1.3 e Stable permanecem.

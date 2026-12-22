@@ -443,11 +443,13 @@ test('dice boundaries and random sampling across all allowed faces', () => {
   }
 });
 
-async function joinWorld(t, id, access) {
+async function joinWorld(t, id, access, protocol = null) {
   const WS = require('ws');
   const states = new Map();
+  const headers = { authorization: 'Bearer ' + access, 'X-Character-Id': id };
+  if (protocol != null) headers['X-World-Protocol'] = String(protocol);
   const socket = new WS(origin.replace('http:', 'ws:') + '/world', {
-    headers: { authorization: 'Bearer ' + access, 'X-Character-Id': id },
+    headers,
   });
   const received = [];
   t.after(() => socket.terminate());
@@ -459,6 +461,64 @@ async function joinWorld(t, id, access) {
   await require('node:events').once(socket, 'message', { signal: AbortSignal.timeout(5000) });
   return { socket, received, states };
 }
+
+test('world protocol v2 synchronizes validated Y and remains compatible with v1 clients', async t => {
+  const temporary = await call('POST', '/auth/register', 201, {
+    email: email('world-protocol'), username: 'world_protocol_' + tag, password,
+  });
+  const peer = await call('POST', '/characters', 201, {
+    name: 'VerticalObserver', requestId: randomUUID(), appearance,
+  }, temporary.accessToken);
+  await call('POST', '/characters/' + peer.id + '/select', 200, undefined, temporary.accessToken);
+  t.after(async () => {
+    await app.get(Database).bankAccount.updateMany({ where: { characterId: peer.id }, data: { balance: 0n } });
+    await app.get(Database).user.delete({ where: { email: email('world-protocol') } });
+  });
+
+  const a = await joinWorld(t, character.id, owner.accessToken, 2);
+  const b = await joinWorld(t, peer.id, temporary.accessToken, 2);
+  const waitForY = async (observer, id, expected) => {
+    const until = Date.now() + 2500;
+    while (Date.now() < until) {
+      const value = observer.states.get(id);
+      if (value?.protocol === 2 && Math.abs(value.y - expected) < .002) return value;
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    assert.fail(`world v2 Y state was not observed for ${id}`);
+  };
+  a.socket.send(JSON.stringify({ protocol: 2, seq: 1, x: 0, y: 2, z: 0, look: 0, pitch: 0,
+    aim: false, phone: 0, reload: false, recoil: false }));
+  const remote = await waitForY(b, character.id, 1.5);
+  assert.equal(remote.vy, 10);
+  assert.equal((await waitForY(a, character.id, 1.5)).protocol, 2);
+
+  a.socket.send(JSON.stringify({ protocol: 2, seq: 2, x: 0, y: null, z: 0, look: 0, pitch: 0,
+    aim: false, phone: 0, reload: false, recoil: false }));
+  const rejected = await new Promise(resolve => a.socket.once('close', (code) => resolve(code)));
+  assert.equal(rejected, 1008);
+
+  const rejectV2 = async raw => {
+    const client = await joinWorld(t, peer.id, temporary.accessToken, 2);
+    client.socket.send(raw);
+    assert.equal(await new Promise(resolve => client.socket.once('close', code => resolve(code))), 1008);
+  };
+  const invalid = { protocol: 2, seq: 1, x: 0, y: 0, z: 0, look: 0, pitch: 0,
+    aim: false, phone: 0, reload: false, recoil: false };
+  invalid.protocol = 1;
+  await rejectV2(JSON.stringify(invalid));
+  invalid.protocol = 2; invalid.y = 5.01;
+  await rejectV2(JSON.stringify(invalid));
+  invalid.y = 'not-finite';
+  await rejectV2(JSON.stringify(invalid));
+
+  const legacy = await joinWorld(t, character.id, owner.accessToken);
+  assert.equal(legacy.states.get(character.id).protocol, 1);
+  assert.equal(legacy.states.get(character.id).y, 1);
+  legacy.socket.send(JSON.stringify({ seq: 1, x: 0, z: 0, look: 0, pitch: 0,
+    aim: false, phone: 0, reload: false, recoil: false }));
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(legacy.states.get(character.id).y, 1);
+});
 
 test('dice authorization, validation, duplicate suppression, spam and world delivery', async t => {
   const token = owner.accessToken;
