@@ -335,6 +335,12 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - O fluxo PIX pelo app BB e a notificação/atualização visual pelo cliente ainda não foram comprovados. O input automatizado não abriu o telefone e a captura de gameplay não mostra o banner. A 8.15 permanece incompleta; não publicar a correção econômica até completar a homologação e revisar os resultados.
 - Registro detalhado e limites da evidência: `Documentation/Etapa8.15-Homologacao-PIX-Continuidade-2026-12-22.md`. A proposta 8.16 permanece sem início.
 
+#### Preparação de homologação manual do proprietário — 22/12/2026
+
+- Clientes QA 1.0.33 conectados simultaneamente à WorldScene no backend/PostgreSQL local isolado e mantidos abertos. A versão mantém as classes compiladas do app BB e do polling bancário idênticas à Production 1.0.34; não foi necessária nova build.
+- Duas contas/personagens temporários locais têm saldo bancário confirmado de R$ 1.000,00 cada. Credenciais estão em arquivo local DPAPI ignorado pelo Git. A QA força fullscreen apesar dos argumentos de janela; alternar clientes com Alt+Tab.
+- Aguardando homologação manual do proprietário do envio pelo BB, do banner de recebimento, saldos e extratos. O monitoramento posterior será read-only no banco QA local. Nenhuma publicação ou operação Production será iniciada antes da confirmação explícita.
+
 ### Etapa 8.15 — Reteste de homologação PIX (22/12/2026)
 
 - Suíte repetida no PostgreSQL local isolado: 46 aprovados, zero falhas/ignorados; build backend e schema válidos.

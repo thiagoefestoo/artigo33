@@ -21,3 +21,12 @@ Data: 22/12/2026. Retomada local em `99e6fd3`; este registro substitui os aponta
 ## Próxima etapa registrada
 
 O roadmap contém **Etapa 8.16 — Validação geral e publicação consolidada em produção** como proposta posterior. Não foi iniciada; a Etapa 8.15 ainda não está integralmente homologada.
+
+## Preparação para homologação manual do proprietário
+
+- QA 1.0.33 e Production 1.0.34 têm implementações decompiladas idênticas para `PhoneBankApp` e `BankApiClient`; o assembly completo difere. Portanto, a build QA existente representa os componentes do PIX que serão testados, sem necessidade comprovada de nova build.
+- Backend local isolado disponível em `http://127.0.0.1:3000`; health `ok`. Dois clientes QA estão autenticados e na WorldScene. Eles permanecem abertos para teste manual. A QA ignora os argumentos de janela e força fullscreen; alternar entre os clientes com Alt+Tab.
+- Foram criadas duas contas temporárias com personagens e contas bancárias distintas. Saldo confirmado por consulta autenticada: 100.000 centavos (R$ 1.000,00) em cada uma. Credenciais ficam somente no arquivo DPAPI local ignorado pelo Git; não foram incluídas na documentação/commit.
+- Procedimento: no cliente A, `I` abre o smartphone; tocar `BB` e depois `Pix`; pesquisar pela chave do cliente B; selecionar o resultado; informar um valor como `25,00`; confirmar em `Confirmar Pix` e `Confirmar envio`. No cliente B, deixar o personagem online e observar o banner `Pix recebido`; abrir `I` > `BB` > `Extrato` para ver o crédito. A chave PIX do cliente B é fornecida ao proprietário no relatório de preparação, sem senha/token.
+- A chave do cliente A e ambas as chaves são identificadores QA descartáveis, não credenciais. Para testar sentido inverso, usar a chave A no cliente B. O monitoramento posterior será por leitura autenticada das duas contas e extratos no backend local; não haverá escrita administrativa no banco.
+- Após a homologação manual, não remover as contas antes de ler os resultados. A limpeza dos fixtures locais deverá ocorrer somente depois da confirmação de encerramento do teste. Não haverá publicação automática: aguardar aprovação explícita do proprietário.
