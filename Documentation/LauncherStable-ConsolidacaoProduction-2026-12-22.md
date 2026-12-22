@@ -22,3 +22,23 @@
 4. Depois da build 1.0.34, assinar e verificar manifesto, assinatura RSA-PSS/SHA-256 e todos os hashes. Somente entao publicar blobs/releases e atualizar atomicamente `stable/game.json`.
 
 Nenhum artefato Stable foi publicado, nenhuma chave foi criada/substituida e nenhuma build Development/QA foi promovida.
+
+## Resultado da build local Production 1.0.34 (22/12/2026)
+
+- O projeto original Unity 6000.6.1f1 executou `ProductionBuild.BuildWindowsX64`; o build terminou com sucesso, 5 cenas e 141,925,769 bytes, sem `BuildOptions.Development`. O primeiro scene habilitado e `LoginScene`.
+- Para manter QA isolado, `Artigo33ApiDevelopment.asset` foi movido temporariamente para fora de `Resources` durante o BuildPipeline e restaurado ao terminar. A verificacao do pacote nao encontrou os endpoints QA/local conhecidos. O helper validou o recurso `Artigo33ApiProduction` exatamente como `https://artigo33.onrender.com`.
+- Caminho: `Builds/Production/UnityProduction-1.0.34/Artigo33.exe`. SHA-256 do exe: `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`; `UnityPlayer.dll`: `2E66078BF2D21DEB55CA53B96144884FC98F209949C3F99C845F16EF05B42AD5`. `LOCAL-SHA256SUMS.txt` validou 181 arquivos de distribuicao. A pasta `DefaultCompany` gerada em runtime foi excluida do checksum local; nao deve ser enviada ao Publisher.
+- O exe foi iniciado em primeiro plano, sem credenciais. A janela responde e sua area corresponde a 1920x1080, igual ao monitor; captura de tela nao foi possivel nesta sessao. Login, selecao de personagem e WorldScene ainda aguardam teste manual do proprietario.
+- O build e direto/local, nao um release Stable publicado. Launcher continua 1.1.2; a assinatura Stable e a origem HTTPS oficial seguem bloqueadas pelos itens acima. Nenhum arquivo foi enviado ao armazenamento.
+## Verificacao runtime e integridade (22/12/2026)
+
+- O executavel Release foi iniciado diretamente. PID inicial `44804`, nome da janela `Artigo33`, sem Development Build. A geometria obtida por `GetWindowRect` foi 1920x1080, igual ao monitor primario. A primeira cena habilitada no build e LoginScene. Nenhuma autenticacao foi enviada.
+- O Editor original foi iniciado pelo script de ambiente Production. O `Editor.log` confirma carregamento de `Assets/Artigo33/Scenes/LoginScene.unity` e endpoint `https://artigo33.onrender.com`; nao houve login automatico. O processo/game continua aberto para o proprietario.
+- A primeira compilacao incluiu o asset Development, embora nao fosse selecionado; a compilacao final retirou-o temporariamente de `Resources`. A verificacao final nao encontrou `http://127.0.0.1:3000` nem `qa-urban-profile` nos arquivos entregaveis. O asset original foi restaurado no projeto.
+- Hashes: 181 arquivos de distribuicao rechecados, todos validos. Exe `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`; UnityPlayer `2E66078BF2D21DEB55CA53B96144884FC98F209949C3F99C845F16EF05B42AD5`. Lista local: `Builds/Production/UnityProduction-1.0.34/LOCAL-SHA256SUMS.txt`. Dados/logs gerados em runtime sob `DefaultCompany` foram excluidos da lista e nao devem entrar em upload.
+- Captura visual de tela nao foi obtida: PrintWindow nao captura o framebuffer D3D12 neste desktop isolado. Logo, fullscreen foi validado por dimensoes da janela e nao por evidencia de imagem; revisao visual, autenticacao, selecao de personagem e carregamento da cidade aguardam o teste manual do proprietario.
+### Estrategia de troca da chave se a chave Stable original for irrecuperavel
+
+- Primeiro, tentar recuperar do cofre/backup do responsavel a chave privada RSA-PSS criptografada que corresponda exatamente a chave publica confiada pelo Launcher 1.1.2. A chave deve permanecer fora do Git e ser usada pelo prompt seguro do Publisher.
+- Se confirmada a perda, nao ha rotacao invisivel compativel com o Launcher 1.1.2: produzir nova chave em ambiente local protegido, configurar nova origem HTTPS oficial e embutir a nova chave publica em uma versao superior do Launcher (no minimo 1.1.3). Assinar o instalador com certificado Authenticode valido quando disponivel e distribuir esse bootstrap por canal HTTPS previamente confiavel. Usuarios com 1.1.2 precisarao instalar manualmente esse Launcher atualizado; o manifesto assinado pela nova chave sera entao validado pelo novo binario.
+- Preservar os blobs/manifestos antigos para rollback e deixar a verificacao RSA-PSS ativa em todas as versoes. Nao iniciar essa rotacao antes de o proprietario definir/recuperar a origem e autorizar a mudanca de chave.

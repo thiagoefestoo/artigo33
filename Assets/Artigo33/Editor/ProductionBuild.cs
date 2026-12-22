@@ -14,6 +14,8 @@ namespace Artigo33.EditorTools
     {
         private const string Version = "1.0.34";
         private const string ProductionApi = "https://artigo33.onrender.com";
+        private const string DevelopmentApiAsset = "Assets/Artigo33/Resources/Artigo33ApiDevelopment.asset";
+        private const string QuarantinedDevelopmentApiAsset = "Assets/Artigo33/Editor/Artigo33ApiDevelopment.BuildExcluded.asset";
 
         [MenuItem("ARTIGO33/Build/Production Windows x64 1.0.34")]
         public static void BuildWindowsX64()
@@ -36,13 +38,30 @@ namespace Artigo33.EditorTools
             var root = Directory.GetParent(Application.dataPath)!.FullName;
             var output = Path.Combine(root, "Builds", "Production", $"UnityProduction-{Version}", "Artigo33.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            if (!File.Exists(DevelopmentApiAsset) || File.Exists(QuarantinedDevelopmentApiAsset))
+                throw new BuildFailedException("Development API resource cannot be safely excluded from the Production build.");
+            var moveError = AssetDatabase.MoveAsset(DevelopmentApiAsset, QuarantinedDevelopmentApiAsset);
+            if (!string.IsNullOrEmpty(moveError)) throw new BuildFailedException("Could not exclude the Development API resource from Production.");
+
+            BuildReport report;
+            try
             {
-                scenes = scenes,
-                locationPathName = output,
-                target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.CompressWithLz4HC
-            });
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = output,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.CompressWithLz4HC
+                });
+            }
+            finally
+            {
+                var restoreError = AssetDatabase.MoveAsset(QuarantinedDevelopmentApiAsset, DevelopmentApiAsset);
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                if (!string.IsNullOrEmpty(restoreError))
+                    Debug.LogError("Failed to restore the local Development API resource after Production build.");
+            }
 
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException("Production build failed: " + report.summary.result);

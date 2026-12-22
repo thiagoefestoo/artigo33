@@ -267,3 +267,13 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Neon Production rechecado: 16/16 migrations. Render health `ok`; a conclusao do deploy manual foi informada pelo proprietario, mas confirmar `941d5c4` como Live no Dashboard.
 - Launcher Stable bloqueado por origem HTTPS oficial vazia e chave publica local invalida; chave privada correspondente nao foi localizada. Build Production local 1.0.34 foi preparada no Editor e aguarda execucao porque Unity esta ativo em Play Mode, sem janela acessivel para encerramento seguro.
 - Procedimento, pontos de verificacao e instrucoes para liberar a build local/Stable: `Documentation/LauncherStable-ConsolidacaoProduction-2026-12-22.md`.
+
+### Build Production local 1.0.34 — 22/12/2026
+
+- Build Windows x64 do projeto Unity original concluida (5 cenas, Release, sem Development Build), endpoint Production validado e asset Development removido somente durante o empacotamento. O executavel foi aberto para o proprietario testar; janela observada em 1920x1080 fullscreen. Integridade local de 181 arquivos conferida por SHA-256.
+- Nenhum catalogo Stable foi assinado/publicado. Launcher 1.1.2 permanece; origem HTTPS permanente e chave privada Stable correspondente continuam pendentes. Login e fluxo de personagem aguardam validacao manual.
+### Runtime Production 1.0.34 — 22/12/2026
+
+- Exe aberto diretamente, janela em 1920x1080 no monitor 1920x1080; login sem autenticacao automatica. Editor original reaberto no perfil Production e log confirma LoginScene/API Render.
+- Endpoint de QA foi excluido do pacote final; asset de Development voltou ao projeto. SHA-256 verificados para 181 arquivos. Captura D3D12 indisponivel nesta sessao; revisao visual e fluxo de personagem continuam manuais.
+- A build direta esta em `Builds/Production/UnityProduction-1.0.34/Artigo33.exe`. Launcher 1.1.2 nao foi reconfigurado nem distribuido por falta de origem HTTPS Stable e chave privada correspondente.
