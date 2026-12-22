@@ -17,6 +17,7 @@ namespace Artigo33
         static readonly int ShotSequence = Animator.StringToHash("ShotSequence");
         static readonly int LookPitch = Animator.StringToHash("LookPitch");
         Animator avatar;
+        A33MotionMatchingBridge motionMatchingBridge;
         LocalPistol source;
         Transform socket;
         int handLayer, headLayer;
@@ -64,6 +65,7 @@ namespace Artigo33
             headLayer = handLayer = -1;
             avatar = target;
             if (!avatar || !avatar.isHuman) { avatar = null; return; }
+            motionMatchingBridge = avatar.GetComponent<A33MotionMatchingBridge>();
             var controller = Resources.Load<RuntimeAnimatorController>("A33Locomotion78");
             if (!controller)
             {
@@ -181,9 +183,13 @@ namespace Artigo33
             float dt = Time.deltaTime;
             if (velocity.sqrMagnitude < 0.0001f) velocity = Vector2.zero;
             float speed = velocity.magnitude;
-            avatar.SetFloat(MoveX, velocity.x);
-            avatar.SetFloat(MoveY, velocity.y);
-            avatar.SetFloat(Speed, speed, speed == 0f ? 0.045f : 0.08f, dt);
+            bool motionMatchingActive = motionMatchingBridge && motionMatchingBridge.Present(velocity, transform);
+            if (!motionMatchingActive)
+            {
+                avatar.SetFloat(MoveX, velocity.x);
+                avatar.SetFloat(MoveY, velocity.y);
+                avatar.SetFloat(Speed, speed, speed == 0f ? 0.045f : 0.08f, dt);
+            }
             avatar.SetBool(Aiming, aiming);
 
             // Missing strafe, diagonal and backward walking cycles stay neutral while facing is locked.
@@ -194,7 +200,7 @@ namespace Artigo33
                 sector = alignment >= cone ? 1f :
                     alignment <= -cone ? -Mathf.InverseLerp(walkRatio, 1f, speed) : 0f;
             }
-            avatar.SetFloat(Sector, sector, speed == 0f ? 0.045f : 0.08f, dt);
+            if (!motionMatchingActive) avatar.SetFloat(Sector, sector, speed == 0f ? 0.045f : 0.08f, dt);
             if (headLayer < 0) return;
 
             // Fade through neutral before switching the one-frame head poses.

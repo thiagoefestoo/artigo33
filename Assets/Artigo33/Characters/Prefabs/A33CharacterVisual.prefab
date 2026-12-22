@@ -618,6 +618,10 @@ GameObject:
   - component: {fileID: 1246172500567000856}
   - component: {fileID: 5164335325682982242}
   - component: {fileID: 1540114695785004370}
+  - component: {fileID: 2290066938170137656}
+  - component: {fileID: 1582373914009373276}
+  - component: {fileID: 5054665110022839619}
+  - component: {fileID: 4427273059839751676}
   m_Layer: 0
   m_Name: Humanoid
   m_TagString: Untagged
@@ -676,6 +680,106 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ee12650b0ffb1844a7e5173cc46ec9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Artigo33.CharacterAnimationEventReceiver
+--- !u!114 &2290066938170137656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1873668856922791330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59ddb0d93a3bb9949adea37bb3a027ec, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.TrajectoryMaker
+  CreateTrajectory: 1
+  creationSettings:
+    CreationType: 2
+    Bias: 1.5
+    Stiffness: 0.1
+    MaxTimeToCalculateFactor: 1
+    MaxSpeed: 5
+    Acceleration: 4
+    Deceleration: 4
+    Strafe: 0
+    PastTrajectoryCreationType: 0
+  trajectoryRecordUpdateTime: 0.033
+  keepRecordedTrajectoryFlat: 0
+  capsuleHeight: 1.7
+  capsuleRadius: 0.3
+  capsuleDeltaFromObstacle: 0.05
+  collisionMask:
+    serializedVersion: 2
+    m_Bits: 0
+  drawDebug: 1
+  pointRadius: 0.04
+  drawRecordedPoints: 0
+  drawTrajecotryVelocities: 0
+--- !u!114 &1582373914009373276
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1873668856922791330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06f33b3847904834d9f949989c0cdc22, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33MotionMatchingRootMotionOverride
+--- !u!114 &5054665110022839619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1873668856922791330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da5393f12a320ee49aba8a40ce31b450, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.MotionMatchingComponent
+  trajectoryCreatorOwner: {fileID: 1873668856922791330}
+  rootMotionOverrideGameObject: {fileID: 1873668856922791330}
+  initWithOwnPlayableGraph: 1
+  initializeOnAwake: 0
+  motionMatchingController: {fileID: 11400000, guid: 65ba1bce9f805984489310650c5f63b4, type: 2}
+  customPlayables: []
+  mecanimConnectionPlace: 1
+  mecanimAnimator: {fileID: 9100000, guid: 581fa1c0c6794a37bdbbd2508d68a237, type: 2}
+  mecanimAvatarMask: {fileID: 0}
+  isAnimatorLayerAdditive: 0
+  trajectoryCorrection:
+    CorrectionType: 0
+    MinSpeedToPerformCorrection: 0
+    MinAngle: 0
+    MaxAngle: 0
+    MinAngleSpeed: 0
+    MaxAngleSpeed: 0
+    ForceTrajectoryCorrection: 0
+  drawAnimationTrajectory: 1
+  drawBonesPositions: 0
+  drawBoneVelocities: 0
+  drawCharacterForward: 0
+  drawStrafeDirrection: 0
+  drawAnimationVelocity: 0
+  pointRadius: 0.05
+--- !u!114 &4427273059839751676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1873668856922791330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8561659e48182584db9d1518cf214944, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33MotionMatchingBridge
+  useMotionMatching: 0
+  locomotionMaxSpeed: 5
+  motionMatching: {fileID: 5054665110022839619}
+  trajectoryMaker: {fileID: 2290066938170137656}
 --- !u!1 &1995843359174558444
 GameObject:
   m_ObjectHideFlags: 0

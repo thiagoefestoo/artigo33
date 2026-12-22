@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af4c520a44e99ad43a52079e8af49bb3, type: 3}
+  m_Name: A33MotionMatchingAnimator
+  m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.MotionMatchingAnimator_SO
+  Layers:
+  - {fileID: 7912676177987177754}
+  TriggersNames: []
+  BoolParameters: []
+  IntParameters: []
+  FloatParamaters: []
+  SecondaryLayers: []
+  SelectedSequenceIndex: 0
+  selectedLayer: {fileID: 0}
+  selectedState: {fileID: 0}
+  zoom: 1
+--- !u!114 &7912676177987177754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08597b6275e30124588f728cec6d5b28, type: 3}
+  m_Name: MotionMatchingLayer_SO
+  m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.MotionMatchingLayer_SO
+  Name: Locomotion
+  Index: 0
+  AvatarMask: {fileID: 0}
+  StartStateData:
+    StartState: {fileID: 8891984554155905433}
+    StartClipIndex: 0
+    StartClipTime: 0
+  PassIK: 0
+  FootPassIK: 0
+  IsAdditive: 0
+  States:
+  - {fileID: 8891984554155905433}
+  Portals: []
+  Fold: 0
+  MoveOffset: {x: 0, y: 0}
+  SequenceIDGenerator: 0
+  SelectedSequenceIndex: 0
+  sequences: []
+--- !u!114 &8891984554155905433
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a3afce236d080e40a2a2fee9d97c054, type: 3}
+  m_Name: MotionMatchingState_SO
+  m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.MotionMatchingState_SO
+  Name: A33Locomotion
+  Index: 0
+  Transitions: []
+  StartSection: 0
+  Tag: 0
+  TrajectoryCorrection: 0
+  MotionData: {fileID: 11400000, guid: 762ac960eeffbbf47ba9c16bc556c111, type: 2}
+  SpeedMultiplier: 1
+  animDataFold: 0
+  Node:
+    Position: {x: 0, y: 0}
+  SequenceID: 0
+  Features:
+    updateInterval: 0.12
+    blendTime: 0.18
+    maxClipDeltaTime: 0.12
+    maxBlendedClipCount: 4
+    minWeightToAchive: 0.05

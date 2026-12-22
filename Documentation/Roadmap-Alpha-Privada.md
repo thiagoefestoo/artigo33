@@ -202,3 +202,11 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Backend compilado; testes: 45 aprovados, zero reprovados, um ignorado (PostgreSQL nativo multi-worker). Build Unity Windows x64 QA 1.0.33 compilada em cinco cenas.
 - Runtime e aparência ainda aguardam validação: autenticação QA falha. Catálogo não foi atualizado porque a chave privada QA compatível não foi localizada. Produção, Render, Neon production e Stable não foram alterados.
 - O proprietário pediu depois que as atualizações pendentes sejam levadas à produção. A publicação segue bloqueada até chave Stable compatível, backup recente com restauração comprovada, revisão/aprovação das migrations, autenticação e validação da build. A solicitação não foi tratada como aprovação de testes não realizados.
+
+## Etapa 8.14.1 — Integração experimental de Motion Matching
+
+- Integrado seletivamente o código MIT do MotionMatchingByDreaw sob `Assets/ThirdParty`; os dados e clipes da demonstração original não estavam no repositório local nem nas releases oficiais consultadas.
+- Gerado banco inicial usando quatro clipes ARTIGO33 já existentes (Idle, Walk_N, Run_N e Run_S), Avatar Humanoid atual, 53 ossos e 20 amostras por segundo. O componente visual foi preparado, mas Motion Matching fica desligado por padrão e o Animator legado permanece fallback.
+- Mantidos PlayerController, CharacterController, WorldPresence, câmera e protocolo. A bridge consome locomação local/snapshots remotos; o override de Root Motion impede mover a raiz física.
+- Compilação de scripts Unity 6000.6.1f1 no clone local existente sem erros. A comparação visual em runtime, animações especiais, reconciliação multiplayer e desempenho ainda não foram testados; QA com autenticação pendente continua sem validação de dois clientes.
+- Nenhuma build distribuível, publicação, migration ou alteração de serviço foi feita. Detalhes e reversão: `Documentation/Etapa8.14.1-MotionMatching.md`.
