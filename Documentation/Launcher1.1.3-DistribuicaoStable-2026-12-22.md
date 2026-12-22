@@ -77,3 +77,15 @@ Nao adicionar taxas, impostos, salarios, classe Empresario, mercado global ou no
 - Pages respondeu HTTP 200 na raiz, mas `/stable/game.json` ainda nao existe. Sem index Stable nao ha instalacao/atualizacao pelo Launcher para validar.
 - Build/teste funcional do Launcher, instalacao isolada, integridade adulterada e retomada de Range ainda pendentes da chave e da publicacao.
 - Nenhuma alteracao foi feita em Neon, Render, build original 1.0.34, materiais preexistentes ou arquivo nao rastreado `Launcher/App/public.pem`.
+
+## Estado corrente apos autorizacao de distribuicao
+
+Os bloqueios registrados acima foram atualizados assim: a chave agora existe localmente (2665 bytes criptografados/624 bytes publicos, ACL protegida); o Launcher 1.1.3 e o instalador estao compilados. A origem Pages respondeu 200. O par RSA ainda precisa ser confirmado pelo prompt interativo, e os manifests ainda nao foram gerados/publicados.
+
+Para finalizar sem enviar a senha pelo chat, execute num PowerShell visivel:
+
+```powershell
+powershell -NoExit -ExecutionPolicy Bypass -File C:\Users\TH\Documents\unity\artigo33\Artigo33\Builds\Create-StableManifests.ps1
+```
+
+Digite a mesma senha da chave nos tres prompts protegidos (`key-check`, `pack game`, `pack launcher`). Depois deste passo, o agente pode enviar assets por GitHub Releases e publicar os catalogos no branch Pages. A build do instalador nao foi Authenticode-assinada (nenhum certificado disponivel); manifests assinados RSA-PSS/SHA-256 permanecem obrigatorios.

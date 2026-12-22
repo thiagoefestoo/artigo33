@@ -15,6 +15,27 @@ try
         File.WriteAllText(outputKey, key.ExportSubjectPublicKeyInfoPem());
         return 0;
     }
+    if (args is ["key-check", var publicKeyPath, var privateKeyPath])
+    {
+        using var privateKey = RSA.Create();
+        using var publicKey = RSA.Create();
+        privateKey.ImportFromEncryptedPem(File.ReadAllText(privateKeyPath), Password("Senha da chave privada"));
+        publicKey.ImportFromPem(File.ReadAllText(publicKeyPath));
+        if (privateKey.KeySize < 3072 || publicKey.KeySize != privateKey.KeySize ||
+            !CryptographicOperations.FixedTimeEquals(privateKey.ExportSubjectPublicKeyInfo(), publicKey.ExportSubjectPublicKeyInfo()))
+            throw new InvalidDataException("O par de chaves nao corresponde ou tem tamanho insuficiente.");
+        Console.WriteLine("Par RSA validado; a chave privada nao foi exibida.");
+        return 0;
+    }
+    if (args is ["verify", "game" or "launcher", var manifestPath, var publicPath])
+    {
+        using var publicKey = RSA.Create();
+        publicKey.ImportFromPem(File.ReadAllText(publicPath));
+        var manifestBytes = File.ReadAllBytes(manifestPath);
+        var verifiedRelease = Release.Verify(manifestBytes, args[1], publicKey);
+        Console.WriteLine($"Manifesto valido: {verifiedRelease.Channel} {verifiedRelease.Version}; {verifiedRelease.Files.Length} arquivos; RSA-PSS/SHA-256.");
+        return 0;
+    }
     if (args is ["keygen", var directory])
     {
         directory = Path.GetFullPath(directory);
@@ -31,7 +52,7 @@ try
     }
 
     if (args.Length is not (6 or 7) || args[0] != "pack" || args[1] is not ("game" or "launcher"))
-        throw new ArgumentException("keygen PASTA ou pack game|launcher X.Y.Z ORIGEM SAIDA CHAVE_PRIVADA [ASSET_BASE_HTTPS]");
+        throw new ArgumentException("keygen PASTA, key-check CHAVE_PUBLICA CHAVE_PRIVADA, verify game|launcher MANIFESTO CHAVE_PUBLICA ou pack game|launcher X.Y.Z ORIGEM SAIDA CHAVE_PRIVADA [ASSET_BASE_HTTPS]");
     var channel = args[1];
     var source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[3]));
     var publicRoot = Path.GetFullPath(args[4]);
