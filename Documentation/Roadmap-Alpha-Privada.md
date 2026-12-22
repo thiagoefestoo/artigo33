@@ -359,3 +359,4 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 ### Proposta Etapa 8.16 — Validação geral e publicação consolidada em produção
 
 - Escopo proposto para avaliação, ainda sem implementação: `Documentation/Etapa8.16-Proposta-Validacao-Publicacao.md`.
+- Gate P0 adicionado após reprodução QA de 22/12/2026: corrigir a ausência de Y nos snapshots de jogadores remotos antes de release. O backend guarda X/Z; `WorldPresence` força Y=1 apesar da gravidade/colisão local. A propriedade também consta no cliente Production 1.0.34, portanto a lacuna não é QA-only. A auditoria e limites de evidência estão em `Documentation/Etapa8.16-Auditoria-Posicao-Vertical-Multiplayer.md`; correção e homologação visual ainda não iniciadas.

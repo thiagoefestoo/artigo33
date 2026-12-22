@@ -47,3 +47,12 @@ O roadmap contém **Etapa 8.16 — Validação geral e publicação consolidada 
 - Os processos QA `scripts/development.cjs` e PostgreSQL embarcado na porta 55433 foram encerrados de forma controlada. A instância Unity original permaneceu aberta na LoginScene configurada para Production; processos alheios não foram encerrados.
 - Backend: build/schema e 46 testes passaram; nenhuma migration é necessária. O push autorizado para `main` precede o deploy, mas Render usa `autoDeployTrigger: off`. Até registrar o SHA Live após Manual Deploy, a correção não deve ser descrita como publicada em Production. O jogo continua Production 1.0.34, Launcher 1.1.3 e Stable sem mudança.
 - Notificação: `notified_at` e o ACK recebido são evidência de que a condição de renderização do banner (canvas ativo e texto TMP populado) foi satisfeita. Não há captura específica do banner nem confirmação visual separada do proprietário; esse limite permanece explícito.
+
+## Auditoria vertical multiplayer — estado em 22/12/2026
+
+- Reproduzida em duas instâncias QA 1.0.33 autenticadas com personagens temporários diferentes; ambas estão na WorldScene, em janelas QA A/B. Backend e PostgreSQL local isolado continuam ativos para eventual inspeção visual manual. O Unity Editor original segue aberto na LoginScene Production.
+- Capturas recíprocas PNG, antes de qualquer correção, preservadas localmente em `Backend/.local/vertical-evidence/`. Não há captura pós-correção porque nenhuma correção/build foi feita.
+- Causa técnica confirmada: o protocolo `/world` e o backend só carregam X/Z, e `WorldPresence.State.Position` do cliente remoto fixa Y=1; o `CharacterController` local aplica gravidade e colisões, mas remove Y de `PredictedStep`. A mesma propriedade foi verificada nas assemblies QA 1.0.33 e Production 1.0.34, indicando que a lacuna alcança ambas. Distância vertical exata não foi instrumentada.
+- Teste de movimentação automatizada falhou por foco/interceptação do Windows e foi descartado. Rampas, aterrissagem, veículos, reconexão e Motion Matching permanecem pendentes. Ver `Documentation/Etapa8.16-Auditoria-Posicao-Vertical-Multiplayer.md`.
+- Esta correção foi incorporada como gate P0 da proposta 8.16. Não publicar build antes de corrigir de forma validada. Sem migration prevista.
+- Render `/health` foi consultado novamente e respondeu `ok`, mas não revela SHA Live. A correção PIX ainda precisa de confirmação de deploy manual/commit Live no Render; Production permanece não confirmada.

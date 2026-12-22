@@ -54,3 +54,11 @@ Concluir uma revisão de release das funcionalidades já desenvolvidas e aprovad
 - **Banco:** não prevista; Production está verificado em 16/16. Qualquer necessidade nova deve parar para autorização.
 - **Unity:** não prevista se cliente 1.0.34 continuar compatível; não gerar 1.0.35 sem diff funcional necessário.
 - **Launcher:** não previsto; manter 1.1.3. As pendências de update/download ficam registradas e podem bloquear apenas uma alegação de cobertura completa do Launcher.
+
+## Gate adicional P0 — posição vertical multiplayer
+
+A auditoria de 22/12/2026 reproduziu em duas instâncias QA 1.0.33 um avatar remoto elevado. A causa está confirmada no contrato: o backend de mundo mantém/transmite X/Z, enquanto `WorldPresence.State.Position` fixa Y em `1`; o `CharacterController` local resolve Y com gravidade e colisões e o cliente remove Y de `PredictedStep`. A mesma propriedade foi encontrada na build Production 1.0.34. Ver `Documentation/Etapa8.16-Auditoria-Posicao-Vertical-Multiplayer.md` e as capturas QA locais em `Backend/.local/vertical-evidence/`.
+
+Antes de qualquer build de release, implementar e validar o Y de modo aditivo no protocolo `/world`, com limites de movimento validados pelo servidor, tolerância a clientes antigos, snapshot/reconexão e sem interferir na física local. Reutilizar o `CharacterController` como origem do deslocamento vertical; não criar offset fixo, não permitir Root Motion na raiz e não inventar salto. Repetir Play Mode/QA com dois observadores em terreno plano, inclinação/degraus, queda e aterrissagem, veículo/saída, reconexão, Animator fallback e Motion Matching experimental. Medir Y de raiz/cápsula/pés e guardar capturas pós-correção. A execução atual comprovou a anomalia em repouso; os demais cenários permanecem pendentes. Exigir homologação visual do proprietário antes de promover o cliente.
+
+Compatibilidade proposta: backend novo deve tolerar comando sem Y como cliente legado; cliente novo deve tratar campo Y ausente como comportamento legado. Validar as quatro combinações de versões antes de deploy. A posição transitória do mundo segue sem persistência em tabela; não adicionar migration até prova de necessidade. As instâncias QA abertas nesta sessão são da build antiga e servem como evidência/controle; a correção precisa de cliente QA local novo antes da comparação visual pós-fix.
