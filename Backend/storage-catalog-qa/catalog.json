@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "environment": "qa-urban-profile",
+  "storages": [
+    {
+      "code": "qa.personal.deposit",
+      "name": "Depósito pessoal QA",
+      "type": "PERSONAL",
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "interactionRadius": 4.5,
+      "capacitySlots": 30,
+      "capacityWeightGrams": 50000,
+      "active": true,
+      "metadata": { "qaOnly": true }
+    }
+  ]
+}

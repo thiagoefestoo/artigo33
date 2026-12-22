@@ -22,7 +22,7 @@ namespace Artigo33
         string message;
         WorldPresence.WorldDropData nearest;
         internal bool IsOpen => open;
-        internal bool HasNearby => FindNearest() != null;
+        internal bool HasNearby => FindNearest() != null && !(GetComponent<Artigo33.Economy.PersonalStorageInteraction>()?.HasNearby == true);
 
         internal void Bind(WorldPresence presence, PlayerController owner, PlayerCameraController camera,
             LocalPistol weapon, PhoneInventoryTest handset)

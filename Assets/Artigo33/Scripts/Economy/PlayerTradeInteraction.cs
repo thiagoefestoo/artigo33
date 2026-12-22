@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Artigo33.Combat;
+using Artigo33.Economy;
 using Artigo33.Tests.InventoryEquipment;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -51,7 +52,7 @@ namespace Artigo33
         double nextPoll,terminalUntil;
         Vector2 scroll,initiatorScroll,targetScroll;
         internal bool IsOpen => open;
-        internal bool HasNearby => nearby!=null&&nearby.Length>0&&!(stores&&stores.HasNearby)&&!(drops&&drops.HasNearby);
+        internal bool HasNearby => nearby!=null&&nearby.Length>0&&!(GetComponent<PersonalStorageInteraction>()?.HasNearby==true)&&!(stores&&stores.HasNearby)&&!(drops&&drops.HasNearby);
 
         internal void Bind(ApiClient client,string id,PlayerController owner,PlayerCameraController camera,LocalPistol weapon,
             PhoneInventoryTest handset,StoreInteraction storePanel,WorldDropInteraction dropPanel,HUDController ownerHud)

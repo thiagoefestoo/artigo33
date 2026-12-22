@@ -272,6 +272,9 @@ model Character {
   tradesInitiated PlayerTrade[] @relation("TradeInitiator")
   tradesReceived PlayerTrade[] @relation("TradeTarget")
   tradeOffers PlayerTradeOffer[]
+  personalStorages StorageContainer[] @relation("StorageOwner")
+  storagePermissions StoragePermission[] @relation("StorageAccess")
+  storageOperations StorageOperation[] @relation("StorageActor")
 
   @@unique([userId, slot])
   @@map("characters")
@@ -347,6 +350,8 @@ model Item {
   storeProducts       StoreProduct[]
   storeOperations     StoreOperation[]
   tradeOffers         PlayerTradeOffer[]
+  storageItems        StorageItem[]
+  storageOperations   StorageOperation[]
 
   @@index([category, active])
   @@map("items")
@@ -367,6 +372,91 @@ model Inventory {
   @@unique([characterId, itemId])
   @@index([itemId])
   @@map("inventory")
+}
+
+// Shared access points are configurable; each character receives a separate personal container.
+model StoragePoint {
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                 String            @unique @db.VarChar(64)
+  name                 String            @db.VarChar(96)
+  type                 String            @default("PERSONAL") @db.VarChar(24)
+  x                    Float
+  y                    Float             @default(0)
+  z                    Float
+  interactionRadius    Float             @default(3) @map("interaction_radius")
+  capacitySlots        Int               @default(60) @map("capacity_slots")
+  capacityWeightGrams  Int               @default(100000) @map("capacity_weight_grams")
+  active               Boolean           @default(true)
+  configurationVersion Int               @default(1) @map("configuration_version")
+  metadata             Json              @default("{}")
+  containers           StorageContainer[]
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  @@index([active, x, z])
+  @@map("storage_points")
+}
+
+model StorageContainer {
+  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pointId          String              @map("point_id") @db.Uuid
+  ownerCharacterId String              @map("owner_character_id") @db.Uuid
+  active           Boolean             @default(true)
+  point            StoragePoint        @relation(fields: [pointId], references: [id], onDelete: Restrict)
+  owner            Character           @relation("StorageOwner", fields: [ownerCharacterId], references: [id], onDelete: Restrict)
+  items            StorageItem[]
+  permissions      StoragePermission[]
+  operations       StorageOperation[]
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  @@unique([pointId, ownerCharacterId])
+  @@index([ownerCharacterId, active])
+  @@map("storage_containers")
+}
+
+model StorageItem {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  containerId String           @map("container_id") @db.Uuid
+  itemId      String           @map("item_id") @db.Uuid
+  quantity    Int
+  container   StorageContainer @relation(fields: [containerId], references: [id], onDelete: Restrict)
+  item        Item             @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  @@unique([containerId, itemId])
+  @@index([itemId])
+  @@map("storage_items")
+}
+
+model StoragePermission {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  containerId String           @map("container_id") @db.Uuid
+  characterId String           @map("character_id") @db.Uuid
+  permission  String           @default("READ") @db.VarChar(16)
+  container   StorageContainer @relation(fields: [containerId], references: [id], onDelete: Restrict)
+  character   Character        @relation("StorageAccess", fields: [characterId], references: [id], onDelete: Restrict)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([containerId, characterId, permission])
+  @@index([characterId])
+  @@map("storage_permissions")
+}
+
+model StorageOperation {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  operationId      String           @unique @map("operation_id") @db.Uuid
+  requestHash      String           @map("request_hash") @db.Char(64)
+  containerId      String           @map("container_id") @db.Uuid
+  actorCharacterId String           @map("actor_character_id") @db.Uuid
+  itemId           String           @map("item_id") @db.Uuid
+  action           String           @db.VarChar(12)
+  quantity         Int
+  result           Json             @default("{}")
+  container        StorageContainer @relation(fields: [containerId], references: [id], onDelete: Restrict)
+  actor            Character        @relation("StorageActor", fields: [actorCharacterId], references: [id], onDelete: Restrict)
+  item             Item             @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@index([containerId, createdAt])
+  @@index([actorCharacterId, createdAt])
+  @@map("storage_operations")
 }
 
 model XpHistory {

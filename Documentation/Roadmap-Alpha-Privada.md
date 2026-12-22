@@ -186,3 +186,19 @@ Procedimento após autorizações: (1) proprietário confirma domínio e configu
 - QA 1.0.31 foi empacotada antes do refresh de saldo local; para não reutilizar versão com conteúdo diferente, a entrega final avançou para QA 1.0.32. Build Windows x64 compilada (5 cenas, 208,502,636 bytes); PublisherQA assinou 297 arquivos. RSA-PSS/SHA-256, TLS e HTTP Range 206 passaram. Catálogo apenas no HTTPS local; Launcher 1.1.2 mantido.
 - O login QA continua retornando “e-mail ou senha inválidos”, e a validação manual do menu ESC continua pendente. Isso impediu testar visualmente a negociação com dois clientes. Interface e multiplayer não são declarados aprovados; autenticação, update pelo Launcher e concorrência PostgreSQL nativo permanecem pendentes.
 - Nenhum banco, migration, Neon, Render, produção ou catálogo Stable oficial foi alterado. Último estado conhecido em produção: 10 migrations aplicadas; cinco pendentes: Urban Profile, Item Catalog, World Item Drops, Central Stores e Player Trade.
+
+## Etapa 8.14 — Sistema central de armazenamento pessoal e depósitos
+
+Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: implementar em QA um armazenamento pessoal persistente, autoritativo e transacional, integrado ao catálogo central, inventário e economia. Inclui ponto de acesso configurável, validação de propriedade/proximidade, capacidade, depósito/retirada com idempotência e concorrência, histórico e interface Unity de dois painéis usando o Design System existente. Preparar extensibilidade para residências, veículos, empresas e organizações sem implementar esses tipos. Preservar smartphone, menu ESC, demais interfaces aprovadas e compatibilidade multiplayer. Não executar migrations nem publicar em produção nesta etapa.
+
+### Propostas para avaliação posterior (não iniciadas)
+
+- Etapa 8.15 — Auditoria e integração econômica.
+- Etapa 8.16 — Validação geral e publicação consolidada em produção.
+
+### Etapa 8.14 — execução QA (2026-12-21)
+
+- Implementação registrada em `Documentation/Etapa8.14-ArmazenamentoPessoal.md`. Migration `20261221000500_personal_storage` foi aplicada somente em `qa-urban-profile/neondb`; Prisma confirmou 16 migrations e zero pendentes em QA.
+- Backend compilado; testes: 45 aprovados, zero reprovados, um ignorado (PostgreSQL nativo multi-worker). Build Unity Windows x64 QA 1.0.33 compilada em cinco cenas.
+- Runtime e aparência ainda aguardam validação: autenticação QA falha. Catálogo não foi atualizado porque a chave privada QA compatível não foi localizada. Produção, Render, Neon production e Stable não foram alterados.
+- O proprietário pediu depois que as atualizações pendentes sejam levadas à produção. A publicação segue bloqueada até chave Stable compatível, backup recente com restauração comprovada, revisão/aprovação das migrations, autenticação e validação da build. A solicitação não foi tratada como aprovação de testes não realizados.

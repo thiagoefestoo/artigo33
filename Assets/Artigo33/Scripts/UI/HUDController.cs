@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Artigo33.Combat;
+using Artigo33.Economy;
 using Artigo33.Tests.InventoryEquipment;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -18,6 +19,7 @@ namespace Artigo33
         private WorldDropInteraction dropInteraction;
         private PlayerTradeInteraction playerTradeInteraction;
         private StoreInteraction storeInteraction;
+        private PersonalStorageInteraction storageInteraction;
         private bool menuOpen;
         private bool waitForAimRelease;
         private bool reportedMissingServices;
@@ -47,6 +49,11 @@ namespace Artigo33
         {
             if (!player) return;
             var rawKeyboard = Keyboard.current;
+            if (storageInteraction && storageInteraction.IsOpen)
+            {
+                if (rawKeyboard?.escapeKey.wasPressedThisFrame == true) storageInteraction.Close();
+                return;
+            }
             if (playerTradeInteraction && playerTradeInteraction.IsOpen)
             {
                 if (rawKeyboard?.escapeKey.wasPressedThisFrame == true) playerTradeInteraction.Close();
@@ -374,6 +381,8 @@ namespace Artigo33
             dropInteraction.Bind(presence, movement, cameraController, pistol, phoneInventory);
             storeInteraction = player.AddComponent<StoreInteraction>();
             storeInteraction.Bind(api, characterId, presence, movement, cameraController, pistol, phoneInventory, null);
+            storageInteraction = player.AddComponent<PersonalStorageInteraction>();
+            storageInteraction.Bind(api, characterId, movement, cameraController, pistol, phoneInventory);
             playerTradeInteraction = player.AddComponent<PlayerTradeInteraction>();
             playerTradeInteraction.Bind(api, characterId, movement, cameraController, pistol, phoneInventory, storeInteraction, dropInteraction, this);
             systemMenu = GetComponent<WorldSystemMenu>();

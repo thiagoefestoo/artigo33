@@ -73,6 +73,8 @@ namespace Artigo33
             if (riding && (!active || !active.Car || !active.Car.Owns(active.seatId))) { Release(); return; }
             if (!active)
             {
+                var storagePanel=GetComponent<Artigo33.Economy.PersonalStorageInteraction>();
+                if (request && !(phone && phone.OwnsInput) && storagePanel && storagePanel.HasNearby && storagePanel.TryOpen()) return;
                 var storePanel = GetComponent<StoreInteraction>();
                 if (request && !(phone && phone.OwnsInput) && storePanel && storePanel.HasNearby && storePanel.TryOpen()) return;
                 var dropPanel = GetComponent<WorldDropInteraction>();

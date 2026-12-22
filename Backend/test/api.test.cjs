@@ -22,6 +22,7 @@ const { Inventory } = require('../dist/inventory');
 const { PasswordRecovery } = require('../dist/passwords');
 const { Operations } = require('../dist/operations');
 const { StoresService } = require('../dist/stores');
+const { PersonalStorage } = require('../dist/storage');
 const { World } = require('../dist/world');
 
 let app, storage, dbServer, pg, origin, embeddedPoolConnect;
@@ -734,6 +735,58 @@ test('wallet retries reuse the original credit and debit without adding ledger e
   const transactions = await economy.transactions(...args);
   assert.equal(transactions.filter(row => row.description === 'Repeated credit').length, 1);
   assert.equal(transactions.filter(row => row.description === 'Repeated debit').length, 1);
+});
+
+test('personal storage atomically deposits and withdraws item quantities, enforces access/capacity, and is idempotent', async t => {
+  const db=app.get(Database),storageService=app.get(PersonalStorage),world=app.get(World);
+  const originalPosition=world.positionForStorage;
+  world.positionForStorage=()=>({x:0,y:0,z:0});
+  const outsiderUser=await db.user.findUniqueOrThrow({where:{email:email('outsider')}});
+  const suffix=randomUUID().slice(0,8),user=await db.user.create({data:{email:email('storage_'+suffix),username:'storage_'+suffix,passwordHash:'test'}});
+  const characterRow=await db.character.create({data:{userId:user.id,name:'Storage QA',slot:1}});
+  await db.user.update({where:{id:user.id},data:{selectedCharacterId:characterRow.id}});
+  const point=await db.storagePoint.create({data:{code:'test.storage.'+suffix,name:'Storage test',type:'PERSONAL',x:0,z:0,interactionRadius:4,capacitySlots:1,capacityWeightGrams:1000}});
+  const item=await db.item.create({data:{code:'test.storage.item.'+suffix,name:'Storage item',category:'material',description:'QA',stackLimit:10,unitWeightGrams:250,storable:true}});
+  const protectedItem=await db.item.create({data:{code:'test.storage.protected.'+suffix,name:'Protected QA item',category:'document',description:'Not storable',stackLimit:1,storable:false}});
+  await db.inventory.create({data:{characterId:characterRow.id,itemId:item.id,quantity:5}});
+  await db.inventory.create({data:{characterId:characterRow.id,itemId:protectedItem.id,quantity:1}});
+  await call('GET','/characters/'+characterRow.id+'/storage/nearby',401);
+  t.after(async()=>{
+    await db.storageOperation.deleteMany({where:{container:{pointId:point.id}}});
+    await db.storagePermission.deleteMany({where:{container:{pointId:point.id}}});
+    await db.storageItem.deleteMany({where:{container:{pointId:point.id}}});
+    await db.storageContainer.deleteMany({where:{pointId:point.id}});
+    await db.storagePoint.delete({where:{id:point.id}});
+    await db.inventory.deleteMany({where:{characterId:characterRow.id}});
+    await db.bankAccount.updateMany({where:{characterId:characterRow.id},data:{balance:0n}});
+    await db.character.delete({where:{id:characterRow.id}});await db.user.delete({where:{id:user.id}});await db.item.deleteMany({where:{id:{in:[item.id,protectedItem.id]}}});
+    world.positionForStorage=originalPosition;
+  });
+  const id=()=>randomUUID();
+  const first=await storageService.move(user.id,characterRow.id,point.code,'DEPOSIT',{operationId:id(),itemCode:item.code,quantity:2});
+  const depositId=first.operationId;
+  assert.equal(first.inventoryQuantity,3);assert.equal(first.storageQuantity,2);assert.equal(first.usedWeightGrams,500);
+  const replay=await storageService.move(user.id,characterRow.id,point.code,'DEPOSIT',{operationId:depositId,itemCode:item.code,quantity:2});
+  assert.deepEqual(replay,first);
+  await assert.rejects(storageService.move(user.id,characterRow.id,point.code,'DEPOSIT',{operationId:depositId,itemCode:item.code,quantity:1}),{status:409});
+  await assert.rejects(storageService.move(outsiderUser.id,characterRow.id,point.code,'DEPOSIT',{operationId:id(),itemCode:item.code,quantity:1}),{status:404});
+  await assert.rejects(storageService.move(user.id,characterRow.id,point.code,'DEPOSIT',{operationId:id(),itemCode:protectedItem.code,quantity:1}),{status:409});
+  const taken=await storageService.move(user.id,characterRow.id,point.code,'WITHDRAW',{operationId:id(),itemCode:item.code,quantity:1});
+  assert.equal(taken.inventoryQuantity,4);assert.equal(taken.storageQuantity,1);
+  await storageService.move(user.id,characterRow.id,point.code,'DEPOSIT',{operationId:id(),itemCode:item.code,quantity:3});
+  await assert.rejects(storageService.move(user.id,characterRow.id,point.code,'DEPOSIT',{operationId:id(),itemCode:item.code,quantity:1}),{status:409});
+  world.positionForStorage=()=>({x:100,y:0,z:0});
+  await assert.rejects(storageService.open(user.id,characterRow.id,point.code),{status:409});
+  world.positionForStorage=()=>({x:0,y:0,z:0});
+  const attempts=await Promise.allSettled([
+    storageService.move(user.id,characterRow.id,point.code,'WITHDRAW',{operationId:id(),itemCode:item.code,quantity:3}),
+    storageService.move(user.id,characterRow.id,point.code,'WITHDRAW',{operationId:id(),itemCode:item.code,quantity:3}),
+  ]);
+  assert.equal(attempts.filter(row=>row.status==='fulfilled').length,1);
+  const final=await storageService.open(user.id,characterRow.id,point.code);
+  assert.equal(final.inventory.find(row=>row.code===item.code).quantity+final.items.find(row=>row.code===item.code).quantity,5);
+  const history=await storageService.history(user.id,characterRow.id,point.code);
+  assert.equal(history.items.length,4);
 });
 
 test('player trade requires bilateral versioned confirmation and atomically transfers wallet and inventory', async t => {

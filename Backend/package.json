@@ -18,6 +18,7 @@
     "migrate:qa": "node scripts/migrate-qa.cjs",
     "stores:sync:qa": "node scripts/store-sync-qa.cjs",
     "stores:seed:local": "node scripts/store-seed-local.cjs",
+    "storage:sync:qa": "node scripts/storage-sync-qa.cjs",
     "catalog:sync:qa": "node scripts/catalog-sync-qa.cjs",
     "neon:check": "node scripts/neon.cjs check",
     "neon:deploy": "node scripts/neon.cjs deploy",

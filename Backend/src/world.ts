@@ -380,6 +380,9 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
     return { x:player.x, y:0, z:player.z };
   }
 
+  // Storage uses the same server-owned live-position and eligibility checks as a store.
+  positionForStorage(id:string) { return this.positionForStore(id); }
+
   tradeNear(a:string,b:string,radius=5) {
     const first=this.players.get(a), second=this.players.get(b);
     return !!first && !!second && a!==b && first.socket.readyState===WebSocket.OPEN && second.socket.readyState===WebSocket.OPEN &&

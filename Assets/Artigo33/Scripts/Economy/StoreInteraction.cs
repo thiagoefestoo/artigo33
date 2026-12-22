@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Artigo33.Combat;
+using Artigo33.Economy;
 using Artigo33.Tests.InventoryEquipment;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -44,7 +45,7 @@ namespace Artigo33
         double nextPoll;
         Vector2 scroll;
         internal bool IsOpen => open;
-        internal bool HasNearby => nearby != null && nearby.Length > 0;
+        internal bool HasNearby => nearby != null && nearby.Length > 0 && !(GetComponent<PersonalStorageInteraction>()?.HasNearby == true);
 
         internal void Bind(ApiClient client,string id,WorldPresence presence,PlayerController owner,
             PlayerCameraController camera,LocalPistol weapon,PhoneInventoryTest handset,OnlineLoadout onlineLoadout)
