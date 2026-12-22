@@ -116,12 +116,15 @@ namespace MotionMatching.Gameplay
 		private void OnEnable()
 		{
 #if UNITY_EDITOR
+			if (!EditorApplication.isPlayingOrWillChangePlaymode) return;
 			if (systemSettings == null)
 			{
+				// OnEnable can run from an asset-import worker. Creating an asset there is
+				// nondeterministic and Unity rejects AssetDatabase.CreateAsset. Defer the
+				// settings lookup/creation until runtime initialization instead.
+				if (EditorApplication.isUpdating || AssetDatabase.IsAssetImportWorkerProcess()) return;
 				systemSettings = MotionMatchingSystemSettings.GetOrCreateSettings();
 			}
-
-			if (!EditorApplication.isPlayingOrWillChangePlaymode) return;
 
 			m_Subscribers = new HashSet<MotionMatchingComponent>();
 #endif
@@ -509,6 +512,39 @@ namespace MotionMatching.Gameplay
 			{
 				isBinaryDataLoaded = true;
 				CreateNativeData(binaryMotionGroup);
+			}
+		}
+
+		/// <summary>
+		/// Ensures the binary pose data exists when Enter Play Mode Options keep loaded
+		/// ScriptableObjects alive (for example, with domain reload disabled).
+		/// Runtime OnEnable remains the normal initialization path.
+		/// </summary>
+		public bool EnsureRuntimeDataLoaded()
+		{
+			#if UNITY_EDITOR
+			if (m_Subscribers == null) m_Subscribers = new HashSet<MotionMatchingComponent>();
+			if (systemSettings == null)
+			{
+				if (EditorApplication.isUpdating || AssetDatabase.IsAssetImportWorkerProcess()) return false;
+				systemSettings = MotionMatchingSystemSettings.GetOrCreateSettings();
+			}
+			#endif
+			if (IsInitialized && IsBinaryDataLoaded) return true;
+			if (Frames.IsCreated || TrajectoryPoints.IsCreated || Bones.IsCreated || Contacts.IsCreated || NativeNormalizedBonesWeights.IsCreated)
+				DisposeNativeData();
+
+			try
+			{
+				LoadNativeData();
+				return IsInitialized && IsBinaryDataLoaded && NativeNormalizedBonesWeights.IsCreated;
+			}
+			catch (Exception exception)
+			{
+				DisposeNativeData();
+				isBinaryDataLoaded = false;
+				Debug.LogError($"Could not prepare Motion Matching data '{name}' for this Play Mode session: {exception.Message}", this);
+				return false;
 			}
 		}
 

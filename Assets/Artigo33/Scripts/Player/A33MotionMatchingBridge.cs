@@ -20,6 +20,7 @@ namespace Artigo33
 
         Animator targetAnimator;
         bool warnedMissingSetup;
+        bool setupFailed;
 
         public bool IsActive => useMotionMatching && motionMatching && trajectoryMaker &&
             motionMatching.IsInitialized && motionMatching.motionMatchingController && targetAnimator && targetAnimator.isHuman;
@@ -45,12 +46,30 @@ namespace Artigo33
         /// <summary>Feeds locomotion only. The vector is the body-space, normalized velocity already used by ARTIGO33.</summary>
         public bool Present(Vector2 normalizedBodyVelocity, Transform actorFrame)
         {
-            if (useMotionMatching && motionMatching && trajectoryMaker && motionMatching.motionMatchingController && targetAnimator && targetAnimator.isHuman)
+            if (useMotionMatching && !setupFailed && motionMatching && trajectoryMaker && motionMatching.motionMatchingController && targetAnimator && targetAnimator.isHuman)
             {
                 trajectoryMaker.ConfigureArtigo33(locomotionMaxSpeed, false);
+                foreach (var layer in motionMatching.motionMatchingController.Layers)
+                {
+                    if (layer == null || layer.States == null) continue;
+                    foreach (var state in layer.States)
+                    {
+                        if (state == null || state.MotionData == null || !state.MotionData.EnsureRuntimeDataLoaded())
+                        {
+                            setupFailed = true;
+                            break;
+                        }
+                    }
+                    if (setupFailed) break;
+                }
+                if (setupFailed) return false;
+
                 motionMatching.enabled = true;
                 if (!motionMatching.IsInitialized && !motionMatching.InitializeMotionMatching())
+                {
+                    setupFailed = true;
                     return false;
+                }
             }
             if (!IsActive)
             {

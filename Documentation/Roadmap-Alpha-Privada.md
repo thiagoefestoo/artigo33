@@ -210,3 +210,11 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Mantidos PlayerController, CharacterController, WorldPresence, câmera e protocolo. A bridge consome locomação local/snapshots remotos; o override de Root Motion impede mover a raiz física.
 - Compilação de scripts Unity 6000.6.1f1 no clone local existente sem erros. A comparação visual em runtime, animações especiais, reconciliação multiplayer e desempenho ainda não foram testados; QA com autenticação pendente continua sem validação de dois clientes.
 - Nenhuma build distribuível, publicação, migration ou alteração de serviço foi feita. Detalhes e reversão: `Documentation/Etapa8.14.1-MotionMatching.md`.
+
+## Etapa 8.14.2 — Ativação, refinamento e validação do Motion Matching
+
+- Cena isolada de comparação criada fora das Build Settings, com o prefab, `PlayerController`, `CharacterController` e câmera atuais. A bridge foi ativada apenas no segundo exemplar; o fallback oficial continua desligado no prefab.
+- Play Mode encontrou e corrigiu o ciclo de vida do banco Motion Matching no Editor com Domain Reload desativado: `NativeMotionGroup` não inicializava pose binária/assinantes na sessão. Loader idempotente e preflight da bridge mantêm fallback diante de dados inválidos.
+- Movimento local W/A/S/D, W+A, caminhada lenta, parada, bloqueio/restauração, giro de câmera e colisão foram exercitados na cena com dois controladores locais. Há PNGs em `Documentation/MotionMatching-Review/`. Isso não é validação multiplayer.
+- O banco permanece com quatro ciclos ARTIGO33: Idle, Walk_N, Run_N e Run_S. Não há clipes específicos de strafe/diagonal/backwalk, sprint, partida/parada ou giros; salto não existe no controlador. IK/foot locking e qualidade superior ainda não foram comprovados. A avaliação visual do proprietário continua pendente.
+- Sem build distribuível, alterações de backend/banco ou publicação. QA mantida em 1.0.33 e Launcher 1.1.2. Detalhes, evidências e reversão: `Documentation/Etapa8.14.2-ValidacaoMotionMatching.md`.

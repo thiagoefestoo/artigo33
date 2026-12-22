@@ -15,6 +15,11 @@ namespace Artigo33
         private float fallingSpeed;
         private bool inputSuspended, phoneOpen;
         private Quaternion walkingView;
+#if UNITY_EDITOR
+        private bool previewInputOverride;
+        private Vector2 previewInput;
+        private bool previewSlowWalk;
+#endif
         internal bool WorldReady { get; set; } = true;
         internal Vector3 PredictedStep { get; private set; }
         internal bool WorldAim { get; private set; }
@@ -39,6 +44,17 @@ namespace Artigo33
 
         public void SetInputSuspended(bool suspended) => inputSuspended = suspended;
 
+#if UNITY_EDITOR
+        // Isolated Motion Matching preview only. It feeds the same CharacterController path
+        // without changing network/session input or adding a player-facing control.
+        public void SetMotionPreviewInput(Vector2 input, bool slowWalk)
+        {
+            previewInputOverride = true;
+            previewInput = Vector2.ClampMagnitude(input, 1f);
+            previewSlowWalk = slowWalk;
+        }
+#endif
+
         private void Update()
         {
             PredictedStep = Vector3.zero;
@@ -51,6 +67,14 @@ namespace Artigo33
             }
             var keyboard = GameplayInput.Blocked ? null : Keyboard.current;
             var input = Vector2.zero;
+#if UNITY_EDITOR
+            if (previewInputOverride)
+            {
+                input = previewInput;
+                keyboard = null;
+            }
+            else
+#endif
             if (keyboard != null)
             {
                 input.x = (GameplayInput.Pressed(keyboard.dKey) ? 1f : 0f) - (GameplayInput.Pressed(keyboard.aKey) ? 1f : 0f);
@@ -65,7 +89,11 @@ namespace Artigo33
             var move = forward * input.y + Vector3.Cross(Vector3.up, forward) * input.x;
             bool aiming = GameplayInput.Pressed(Mouse.current?.rightButton) && Cursor.lockState == CursorLockMode.Locked;
             fallingSpeed = motor.isGrounded ? -2f : fallingSpeed - 18f * Time.deltaTime;
-            float speed = keyboard != null && GameplayInput.Pressed(keyboard.leftShiftKey) ? RunSpeed * WalkRatio : RunSpeed;
+            bool slowWalk = keyboard != null && GameplayInput.Pressed(keyboard.leftShiftKey);
+#if UNITY_EDITOR
+            if (previewInputOverride) slowWalk = previewSlowWalk;
+#endif
+            float speed = slowWalk ? RunSpeed * WalkRatio : RunSpeed;
             motor.Move((move.normalized * speed + Vector3.up * fallingSpeed) * Time.deltaTime);
             PredictedStep = Vector3.ProjectOnPlane(motor.velocity, Vector3.up) * Time.deltaTime;
             WorldAim = aiming;

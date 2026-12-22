@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd7028f8e4547784898fad06d757319c, type: 3}
+  m_Name: MotionMatchingByDreawSettings
+  m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.MotionMatchingSystemSettings
+  threadsToUse:
+  - AvailableThreads: 1
+    ThreadsToUse: 1
+  - AvailableThreads: 2
+    ThreadsToUse: 1
+  - AvailableThreads: 3
+    ThreadsToUse: 1
+  - AvailableThreads: 4
+    ThreadsToUse: 2
+  - AvailableThreads: 6
+    ThreadsToUse: 3
+  - AvailableThreads: 8
+    ThreadsToUse: 4
+  - AvailableThreads: 12
+    ThreadsToUse: 6
+  - AvailableThreads: 16
+    ThreadsToUse: 8
+  - AvailableThreads: 20
+    ThreadsToUse: 10
+  defaultThreadCountToUse: 8
+  maxFramesPerThread: 2000
