@@ -1,5 +1,16 @@
 # Continuidade — Etapa 8.16 — 22/12/2026
 
+## Execução final solicitada — QA e gates restantes
+
+- Relato do proprietário: marcou como concluídos os casos manuais anteriores de movimento recíproco, veículos, reconexão e observação dos avatares. Registro como homologação relatada pelo proprietário; não atribuo a esses casos novas métricas automatizadas ou instrumentadas. A correção visual de repouso também foi confirmada pelo proprietário.
+- Para a rampa, foi recompilada somente a build Development QA 1.0.35. Adicionado `QaVerticalRampScaffold.cs`, executado apenas com `-a33-qa-vertical-ramp` em `DEVELOPMENT_BUILD`; ele cria uma rampa estática temporária de 2,4 m/8 m e plataforma em runtime. WorldScene oficial não foi editada. Build log local: `Backend/.local/qa-vertical-ramp-build.log`; o artefato `Artigo33_Data/Managed/Assembly-CSharp.dll` foi recompilado.
+- Clientes atualmente preparados e mantidos abertos: PID 14628 (`Vert1`) e PID 30308 (`Vert2`), ambos na WorldScene, ligados ao backend QA local `127.0.0.1:3000`. Captura QA ignorada pelo Git: `Backend/.local/vertical-evidence/ramp-client-a-world.png` e `ramp-client-b-world.png`. A captura mostra os dois avatares e a geometria temporária laranja.
+- O trajeto de subida/descida/aterrissagem não foi concluído por automação: inputs sintéticos não produziram deslocamento comprovável e logs instrumentados permaneceram em Y=0,080 m. A validação dinâmica da rampa depende agora de input físico do proprietário. O cenário fica aberto e pronto.
+- Compatibilidade v1/v2: o teste automatizado `world protocol v2 synchronizes validated Y and remains compatible with v1 clients` passou na suíte (`npm test`: 46 aprovados, 0 falhas, 1 ignorado). Não foi executada matriz de dois executáveis antigos/novos simultaneamente.
+- Notificação PIX: validada visualmente em runtime no cliente Vert2. Uma transferência QA de 1 centavo foi seguida por retorno de 1 centavo; saldos bancários antes/depois ficaram em 100.000 centavos para cada conta. Captura: `Backend/.local/vertical-evidence/pix-notification-recipient.png`. IDs QA: `eea39d22-a5b8-4f3f-9b6d-8fbcb42ee8d4` e `2e6ac0ec-2a84-4d60-b713-1b909560c3bf`. Nenhuma operação Production.
+- Launcher: retomada após interrupção e atualização incremental não foram executadas. Stable ainda não tem 1.0.35; construir/publicar um candidato antes do gate dinâmico e da confirmação do backend quebraria a ordem de compatibilidade. Mantêm-se pendentes.
+- Render `/health` foi consultado de novo e respondeu `ok`, sem SHA/version. Nenhum push, deploy, migration, build Production ou publicação Stable. Backup/restore previamente verificados permanecem sem alteração.
+
 ## Revisão de encerramento solicitada pelo proprietário
 
 - O proprietário confirmou visualmente nas duas janelas QA que o avatar remoto não flutua em repouso. Isso homologa somente o estado parado observado; não homologa trajetórias verticais, veículos ou reconexão.
