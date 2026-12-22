@@ -249,3 +249,10 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Backup/restore scripts PowerShell parseiam sem erro; backup atualizado e restore real aguardam rotação da senha PostgreSQL e conexão segura. Neon's seis migrations e deploy Render permanecem pendentes.
 - Editor original está na LoginScene/Production para login manual. Cliente adiciona UUID guard e rota sanitizada no erro; endpoint exato aguarda reprodução com o novo assembly compilado.
 - Stable segue sem origin HTTPS configurado e sem acesso à chave privada oficial. Não publicar ou gerar chave substituta.
+
+
+## Production 16/16 (22/12/2026)
+
+- Backup oficial foi criado e restaurado em PostgreSQL 18.7 local descartável; dump preservado sob .local, com hash e contagens registrados no relatório técnico.
+- As seis migrations pendentes foram ensaiadas em cópia restaurada e aplicadas em Production por prisma migrate deploy. Status 16/16; world_drops e preflight completo validados; contagens existentes preservadas.
+- Build/testes backend: 45 aprovados, 0 falhos, 1 ignorado. Render ainda está no commit informado pelo proprietário até concluir push/deploy e health check.

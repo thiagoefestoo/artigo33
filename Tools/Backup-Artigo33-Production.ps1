@@ -45,7 +45,7 @@ foreach ($entry in @(@{ Name='DIRECT_URL'; Uri=$direct }, @{ Name='DATABASE_URL'
         $hostMatches = $u.Host -eq $pooledExpected
     }
     if (-not $hostMatches -or $u.AbsolutePath.Trim('/') -ne 'neondb') { throw "$($entry.Name) não aponta para production/neondb." }
-    if ($u.Query -notmatch '(?i)(^|&)sslmode=(require|verify-full)(?:&|$)') { throw "$($entry.Name) precisa exigir TLS (sslmode=require ou verify-full)." }
+    if ($u.Query -notmatch '(?i)(?:^|[?&])sslmode=(?:require|verify-full)(?:&|$)') { throw "$($entry.Name) precisa exigir TLS (sslmode=require ou verify-full)." }
     if ([string]::IsNullOrWhiteSpace($u.UserInfo)) { throw "$($entry.Name) não contém usuário de conexão." }
 }
 
@@ -66,11 +66,12 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $dumpPath = Join-Path $backupDir "artigo33-production-$stamp.dump"
 $listingPath = Join-Path $backupDir "artigo33-production-$stamp.restore-list.txt"
 try {
-    $dumpArgs = @('--host', $direct.Host, '--port', $(if ($direct.Port -gt 0) { [string]$direct.Port } else { '5432' }), '--username', $dbUser, '--dbname', 'neondb', '--format=custom', '--no-owner', '--no-acl', '--file', $dumpPath, '--verbose')
-    $dumpOutput = & $pgDump @dumpArgs 2>&1
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $dumpPath -PathType Leaf) -or (Get-Item -LiteralPath $dumpPath).Length -lt 1024) {
+    $dumpArgs = @('--host', $direct.Host, '--port', $(if ($direct.Port -gt 0) { [string]$direct.Port } else { '5432' }), '--username', $dbUser, '--dbname', 'neondb', '--format=custom', '--no-owner', '--no-acl', '--file', $dumpPath)
+    $null = & $pgDump @dumpArgs 2>$null
+    $dumpExitCode = $LASTEXITCODE
+    if ($dumpExitCode -ne 0 -or -not (Test-Path -LiteralPath $dumpPath -PathType Leaf) -or (Get-Item -LiteralPath $dumpPath).Length -lt 1024) {
         Remove-Item -LiteralPath $dumpPath -Force -ErrorAction SilentlyContinue
-        throw 'pg_dump falhou; saída protegida foi suprimida e qualquer arquivo parcial foi removido.'
+        throw "pg_dump falhou (código $dumpExitCode); saída foi suprimida e qualquer arquivo parcial foi removido."
     }
 
     $listOutput = & $pgRestore '--list' $dumpPath 2>&1
@@ -89,7 +90,6 @@ try {
     [pscustomobject]@{ Backup = $dumpPath; Sha256 = $hash; RestoreEntries = $entryCount; SizeBytes = (Get-Item -LiteralPath $dumpPath).Length }
 }
 catch {
-    if ($_.Exception.Message -match 'pg_dump|pg_restore|arquivo|dump') { throw $_.Exception.Message }
     throw 'Backup falhou. A saída do cliente PostgreSQL foi suprimida para evitar vazamento de dados de conexão.'
 }
 finally {
