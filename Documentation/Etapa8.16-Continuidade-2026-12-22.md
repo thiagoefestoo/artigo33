@@ -73,3 +73,11 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 
 - Foram encerradas as instâncias mistas anteriores. Iniciadas duas builds QA 1.0.35 v2 no backend `127.0.0.1:3000`: PID 37484 (`Vert1-776bcad3`) e PID 21692 (`Vert2-776bcad3`, ProductName QA isolado para separar sessão local). Ambos autenticaram, entraram na WorldScene e cada log instrumentado registrou Y local/servidor/remoto em 0,080 m em repouso; a captura `Backend/.local/v2-pair-a-runtime.png` mostra o outro avatar e scaffold. Processos permanecem abertos.
 - Teclas sintéticas de movimento não deslocaram o avatar nesta rodada; não conto subida/queda dinâmica nova como testada. O trajeto v2 instrumentado anterior permanece evidência histórica, mas o proprietário revogou sua homologação e a repetição manual bilateral ainda é exigida. A atualização agora tem duas janelas v2 prontas para input físico.
+
+### Integração experimental MxM 2.3.2 — 22/12/2026
+
+- O proprietário suspendeu Production 1.0.35 e autorizou Motion Matching. MxM foi escolhido para QA no rig visual atual; o Animator ARTIGO33 permanece fallback/camada de upper body. PlayerController, CharacterController, WorldPresence e protocolo v2 seguem donos da física e do XYZ. Root motion e angular warp estão desligados.
+- Unity 6000.6.1f1 compilou o projeto com correções locais de API no asset importado; QA Windows x64 1.0.36 A/B foi compilada. MxM Demo DB tem 195 clipes/65.897 poses e não foi reprocessado para o Avatar ARTIGO33. Sem avaliação runtime, qualidade visual e retarget continuam por homologar.
+- Dois clientes QA 1.0.36 estão abertos, lado a lado, LoginScene, PIDs 42016/16820; backend local health `ok`. Não autenticados. Não alegar validação Motion Matching ou multiplayer. O proprietário precisa autenticar as contas QA manualmente e conduzir a revisão visual; depois fornecer resultado/erros observados.
+- Nenhuma mudança Production, Render, Neon, migrations, Stable ou jogo oficial. 1.0.34 e candidata 1.0.35 preservadas. O `ProjectSettings.asset` foi restaurado ao estado Production depois das builds pareadas.
+- Ver detalhes, dependência Asset Store, arquivos, hash dos EXEs e reversão em `Documentation/Etapa8.16-MotionMatching-MxM-2026-12-22.md`.

@@ -18,6 +18,7 @@ namespace Artigo33
         static readonly int LookPitch = Animator.StringToHash("LookPitch");
         Animator avatar;
         A33MotionMatchingBridge motionMatchingBridge;
+        A33MxMVisualBridge mxmBridge;
         LocalPistol source;
         Transform socket;
         int handLayer, headLayer;
@@ -65,6 +66,7 @@ namespace Artigo33
             headLayer = handLayer = -1;
             avatar = target;
             if (!avatar || !avatar.isHuman) { avatar = null; return; }
+            mxmBridge = avatar.GetComponent<A33MxMVisualBridge>();
             motionMatchingBridge = avatar.GetComponent<A33MotionMatchingBridge>();
             var controller = Resources.Load<RuntimeAnimatorController>("A33Locomotion78");
             if (!controller)
@@ -183,7 +185,9 @@ namespace Artigo33
             float dt = Time.deltaTime;
             if (velocity.sqrMagnitude < 0.0001f) velocity = Vector2.zero;
             float speed = velocity.magnitude;
-            bool motionMatchingActive = motionMatchingBridge && motionMatchingBridge.Present(velocity, transform);
+            bool motionMatchingActive = mxmBridge && mxmBridge.Present(velocity, transform);
+            if (!motionMatchingActive && motionMatchingBridge)
+                motionMatchingActive = motionMatchingBridge.Present(velocity, transform);
             if (!motionMatchingActive)
             {
                 avatar.SetFloat(MoveX, velocity.x);

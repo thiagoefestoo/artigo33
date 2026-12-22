@@ -406,3 +406,10 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 
 - Foram encerradas as instâncias mistas anteriores. Iniciadas duas builds QA 1.0.35 v2 no backend `127.0.0.1:3000`: PID 37484 (`Vert1-776bcad3`) e PID 21692 (`Vert2-776bcad3`, ProductName QA isolado para separar sessão local). Ambos autenticaram, entraram na WorldScene e cada log instrumentado registrou Y local/servidor/remoto em 0,080 m em repouso; a captura `Backend/.local/v2-pair-a-runtime.png` mostra o outro avatar e scaffold. Processos permanecem abertos.
 - Teclas sintéticas de movimento não deslocaram o avatar nesta rodada; não conto subida/queda dinâmica nova como testada. O trajeto v2 instrumentado anterior permanece evidência histórica, mas o proprietário revogou sua homologação e a repetição manual bilateral ainda é exigida. A atualização agora tem duas janelas v2 prontas para input físico.
+
+##### Integração experimental Motion Matching — QA 1.0.36 — 22/12/2026
+
+- O proprietário autorizou avaliar e integrar MxM 2.3.2 antes de retomar a publicação Production 1.0.35. Código adaptador, configuração reversível e prefab foram preparados no rig atual; Animator anterior permanece fallback e camada de upper body. Física/multiplayer continuam sob os controladores e snapshots XYZ existentes; root motion permanece desligado.
+- Compilação Unity e duas builds locais QA 1.0.36 concluídas. Dataset de demonstração: 195 clipes/65.897 poses, retarget para Avatar ARTIGO33 sem avaliação visual. Dependência licenciada MxM não está no Git.
+- Os dois clientes estão abertos, lado a lado na LoginScene, mas não autenticados. O runtime de Motion Matching, multiplayer visual, rampa, veículos, reconexão e desempenho seguem pendentes. Não aprovar visualmente nem publicar antes da homologação manual.
+- Production 1.0.34, candidata 1.0.35, backend, Neon, migrations, Launcher e Stable não foram alterados. Detalhes e caminhos em `Documentation/Etapa8.16-MotionMatching-MxM-2026-12-22.md`.

@@ -10,6 +10,52 @@ namespace Artigo33.EditorTools
 {
     public static class QaBuild
     {
+        [MenuItem("ARTIGO33/Build/QA Windows x64 1.0.36 — MxM Client A and B")]
+        public static void BuildMxMQaPair1036()
+        {
+            if (Environment.GetEnvironmentVariable("ARTIGO33_QA_BUILD_CONFIRM") != "1")
+                throw new BuildFailedException("QA build requires explicit local ARTIGO33_QA_BUILD_CONFIRM=1.");
+
+            var previousVersion = PlayerSettings.bundleVersion;
+            var previousProduct = PlayerSettings.productName;
+            try
+            {
+                PlayerSettings.bundleVersion = "1.0.36";
+                if (!EditorUserBuildSettings.SwitchActiveBuildTarget(NamedBuildTarget.Standalone, BuildTarget.StandaloneWindows64))
+                    throw new BuildFailedException("Could not switch active build target to Windows x64.");
+                var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+                if (scenes.Length == 0 || scenes.Any(scene => !File.Exists(scene)))
+                    throw new BuildFailedException("Enabled scene list is incomplete.");
+
+                string root = Directory.GetParent(UnityEngine.Application.dataPath).FullName;
+                PlayerSettings.productName = "ARTIGO33 QA Client A";
+                BuildOne(root, scenes, "Builds/LocalQA/UnityQA-1.0.36-MxM/Artigo33.exe", "ARTIGO33 QA Client A");
+                PlayerSettings.productName = "ARTIGO33 QA Client B";
+                BuildOne(root, scenes, "Builds/LocalQA/UnityQA-1.0.36-MxM-ClientB/Artigo33.exe", "ARTIGO33 QA Client B");
+            }
+            finally
+            {
+                PlayerSettings.bundleVersion = previousVersion;
+                PlayerSettings.productName = previousProduct;
+            }
+        }
+
+        static void BuildOne(string root, string[] scenes, string relativeOutput, string label)
+        {
+            string output = Path.Combine(root, relativeOutput);
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = output,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.Development | BuildOptions.CompressWithLz4HC
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new BuildFailedException(label + " build failed: " + report.summary.result);
+            UnityEngine.Debug.Log($"{label} 1.0.36 built: {report.summary.totalSize} bytes, output={output}");
+        }
+
         [MenuItem("ARTIGO33/Build/QA Windows x64 1.0.35 — World Vertical")]
         public static void BuildVerticalQa1035()
         {
