@@ -1,5 +1,15 @@
 # Continuidade — Etapa 8.16 — 22/12/2026
 
+## Revisão de encerramento solicitada pelo proprietário
+
+- O proprietário confirmou visualmente nas duas janelas QA que o avatar remoto não flutua em repouso. Isso homologa somente o estado parado observado; não homologa trajetórias verticais, veículos ou reconexão.
+- Na revisão atual, `npm test` concluiu 47 casos: 46 aprovados, zero falhas e um ignorado (o worker requer PostgreSQL nativo com conexões simultâneas). `npm run build` e `npm run schema:validate` também passaram. Os testes automatizados v1/v2 de protocolo e Y permanecem aprovados conforme a seção abaixo.
+- Não foi possível executar nesta sessão os trajetos Unity solicitados de movimento recíproco, altura dinâmica em mapa de teste, entrada/condução/saída de veículo ou reconexão. Também não foi observado em runtime o banner de recebimento PIX. Esses gates permanecem pendentes; a homologação repousada não substitui esses casos.
+- O teste manual de retomada de download interrompido e atualização incremental do Launcher não foi executado. O Launcher 1.1.3 continua sendo a versão Stable conhecida; o catálogo não foi alterado.
+- O executável QA local 1.0.35 existia e foi iniciado (PID 31748); o backend QA respondeu `health: ok`. A janela observada estava na LoginScene, e não havia evidência de dois clientes QA simultaneamente no mundo. O processo não foi encerrado.
+- Não foi criada build Production, não houve push, deploy Render, publicação Stable ou migration. O health check público conhecido é `ok`, mas não identifica o SHA Live; portanto não se confirma o deploy do backend v2.
+- A publicação fica bloqueada até os gates críticos de runtime serem executados e o backend compatível confirmado no Render. Production 1.0.34, Launcher 1.1.3, Neon e os artefatos de rollback permanecem preservados.
+
 ## Estado
 
 - Ponto de partida: checkpoint `bf7685a`; etapa em QA, sem release/deploy.
