@@ -1,0 +1,63 @@
+# Launcher 1.1.3 e distribuicao Stable — avaliacao 22/12/2026
+
+## Estado verificado
+
+- Git local: `main` em `3304fd8`, alinhado ao `origin/main` na verificacao. O worktree ja continha alteracoes do proprietario em `CityAccent.mat`, `UrbanConcrete.mat`, `Assets/Artigo33/Tests/Authentication.meta` e `Launcher/App/public.pem`; foram preservadas.
+- Jogo Production 1.0.34: build existente preservada em `Builds/Production/UnityProduction-1.0.34`; esta tarefa nao recompila o jogo.
+- Launcher: o codigo de distribuicao ainda declara `1.1.0` em `Launcher/App/Artigo33.Launcher.csproj`, portanto nao se deve chamar qualquer artefato local de 1.1.2/1.1.3 sem verificar a versao do executavel. O instalador depende de Inno Setup; a versao oficial anterior nao foi localizada aqui.
+- `Launcher/App/origin.txt` continua vazio. `Launcher/App/public.pem` e um arquivo local nao rastreado, invalido para o Publisher; nao foi lido no relatorio nem alterado.
+- A chave privada Stable anterior nao foi localizada nos caminhos locais pesquisados. Isso nao prova que esteja ausente de cofres ou backups externos.
+- Produzir Launcher 1.1.3 exige uma URL de origem permanente e a nova chave privada criptografada criada localmente. O proprietario autorizou a rotacao e informou que usara uma origem HTTPS existente, mas ainda nao forneceu a URL.
+
+## GitHub Releases
+
+O projeto GitHub usado como `origin` nao deve ser tornado publico para esta distribuicao. Uma consulta anonima a pagina do repositorio mostrou apenas a apresentacao de repositorio vazio; isso nao basta para determinar com seguranca a visibilidade/configuracao que o proprietario ve autenticado. A conta autenticada localmente nao foi consultada por uma ferramenta GitHub.
+
+GitHub Releases permite ate 1000 assets por release e exige que cada asset tenha menos de 2 GiB; a documentacao informa que nao ha limite total de tamanho de release nem de banda. O pacote Unity 1.0.34 tem cerca de 42,8 MB em seis arquivos no diretorio atual, abaixo do limite por arquivo. [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+
+O Publisher/Launcher existente nao consome diretamente os assets de um Release: ele espera `stable/game.json`, `stable/launcher.json`, `stable/releases/<channel>/<version>.json` e `stable/blobs/<SHA256>`. Os downloads usam `origin/stable/blobs/<SHA256>`, com retomada por HTTP Range. GitHub Releases fornece URLs com tag e nome de asset, nao essa arvore mutavel. Portanto, Releases isoladamente nao e compativel com o formato atual. Uma integracao exigiria adaptar Publisher/Launcher para URLs imutaveis de assets e um indice Stable mutavel, ou hospedar a arvore do Publisher numa origem estatica HTTPS existente. Downloads privados nao servem para o Launcher anonimo atual.
+
+Foi autorizada a avaliacao de um repositorio de distribuicao dedicado e publico, sem tornar publico o repositorio do codigo. Ainda falta o nome/URL e a autorizacao para criar ou publicar nele. Um repositorio publico disponibilizaria os binarios a qualquer pessoa; isso nao muda a allowlist do backend, mas revela os instaladores e o jogo para download.
+
+## Fluxo seguro de troca da chave
+
+1. Confirmar a URL HTTPS raiz permanente (barra final; sem credenciais, query ou fragmento). O host precisa entregar a arvore `stable/` e suportar Range para blobs.
+2. Definir com o proprietario um repositorio de distribuicao publico, se esse for o host autorizado. Nao criar ou publicar repositorio remoto sem sua autorizacao explicita.
+3. Gerar RSA 3072 em diretório local protegido fora do Git e do conteudo servido. O Publisher solicita a senha sem eco e grava `private.pem` criptografado e `public.pem`; guardar a senha e a chave em locais de recuperacao separados. Nao copiar a chave privada para o Launcher.
+4. Compilar Launcher 1.1.3 incorporando a nova chave publica e a URL, sem mudar tema ou verificacoes RSA-PSS/SHA-256. Como o binario antigo confia em outra chave, instalar 1.1.3 requer bootstrap manual confiavel; nao existe atualizacao autoassinada transparente da raiz de confianca perdida. Authenticode so pode ser usado se houver certificado de assinatura disponivel; sua ausencia nao substitui a assinatura RSA dos catalogos.
+5. Empacotar a build Production 1.0.34 existente (sem `DefaultCompany`/dados runtime), validar manifesto, assinatura e hashes, carregar blobs e release imutaveis, e atualizar `stable/game.json` por ultimo.
+6. Validar GET anonimo, TLS, Range (206), assinaturas, hashes, instalacao/atualizacao/reparacao e rejeicao de arquivo adulterado. Nao apontar o Launcher 1.1.2 para uma chave nova.
+
+Comando local de geracao (executar no projeto, com pasta protegida fornecida pelo proprietario; a senha sera digitada no console e nao deve ser enviada no chat):
+
+```powershell
+dotnet run --project Launcher/Publisher -c Release -- keygen $KeyDirectory
+```
+
+O Publisher exige senha com ao menos 16 caracteres e confirmacao. O comando falha se arquivos ja existirem, para evitar sobrescrita.
+
+## Etapa 8.15 — proposta para avaliacao, nao autorizada para implementacao
+
+Titulo registrado: **Auditoria e integracao economica**. O roteiro abaixo e uma proposta tecnica baseada nos sistemas existentes, nao substitui a definicao/aprovacao do proprietario.
+
+### Escopo proposto
+
+1. **Mapa de valores e autoridade:** documentar a fonte canonica do saldo do personagem, diferenciar carteira de saldo bancario onde o schema realmente fizer essa distincao e mapear os endpoints de banco/PIX, compras/vendas, trades, drops e armazenamento. Confirmar que o cliente apenas solicita operacoes e recebe estado confirmado pelo servidor.
+2. **Ledger e reconciliacao:** auditar identificadores, sinais debito/credito, precisao monetaria, timestamps, idempotency keys, estados de operacao e relacoes entre ledger, saldo, inventario, estoque e armazenamento. Definir invariantes sem presumir que tabelas distintas usam o mesmo modelo.
+3. **Conservacao de itens e moeda:** reconciliar transferencias de loja, trade, drop/recolhimento e deposito/retirada por transacao; revisar concorrencia, locks, estados de item reservado/equipado e comportamento em timeout/desconexao. Especificar verificacoes read-only para detectar duplicidade, saldo negativo e divergencia de quantidade.
+4. **QA PostgreSQL:** criar auditorias nao destrutivas com dados isolados ja suportados pelo projeto; testar retries, concorrencia e rollback. Nao usar contas reais de Production para testes destrutivos. Registrar lacunas multiplayer separadamente de resultados locais.
+5. **Seguranca e operacao:** rever autorizacao por personagem, limites, abuso/rate limit, logs sem tokens, rastreabilidade de negociacao e compras, e processo de suporte/auditoria sem painel novo nesta etapa.
+6. **Integracao futura:** registrar contratos para bancos, salarios, empregos, estoques empresariais, classe Empresario, fornecedores e organizacoes como dependencias futuras; nao implementa-los dentro da 8.15 sem escopo autorizado.
+7. **Saida esperada:** relatorio de invariantes e fluxos, matriz de operacoes transacionais, findings priorizados, testes de regressao reproduziveis e recomendacao de migrations apenas se uma lacuna real for demonstrada. Nenhuma migration de producao e presumida.
+
+### Fora de escopo da proposta
+
+Nao adicionar taxas, impostos, salarios, classe Empresario, mercado global ou novas mecanicas. Nao alterar Production, saldos reais ou historicos antes de uma aprovacao e plano de recuperacao especificos.
+
+## Bloqueios atuais
+
+- Origem HTTPS permanente nao informada.
+- Repositorio publico dedicado apenas autorizado para avaliacao; nome e permissao de criacao/publicacao pendentes.
+- Chave Stable anterior nao localizada localmente; nova chave autorizada, mas precisa ser gerada no ambiente protegido com senha inserida pelo proprietario.
+- Build oficial de Launcher 1.1.3 e instalador ainda nao gerados. Nenhum pacote Stable foi enviado.
+- Nenhuma alteracao foi feita em Neon, Render, build de jogo, materiais preexistentes ou arquivo `Launcher/App/public.pem`.
