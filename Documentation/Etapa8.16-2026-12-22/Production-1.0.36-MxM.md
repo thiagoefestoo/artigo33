@@ -27,3 +27,11 @@ O backend `/world` exige protocolo v2; cliente Production 1.0.34/v1 não é comp
 Após o commit local, o proprietário deve usar Render Dashboard → serviço `artigo33-api` → **Manual Deploy** → **Deploy latest commit** (main) e informar quando o deploy estiver **Live**. Nenhuma migration será chamada neste deploy. Depois de Live, validar health e SHA, então empacotar/publicar 1.0.36 e atualizar Pages Stable assinado. A 1.0.34 permanece como artefato de rollback, mas não deve ser conectada ao backend v2-only.
 
 Launcher 1.1.3, chave RSA e catálogos públicos não foram alterados. Retomada de download e atualização incremental ainda não foram comprovadas; não declarar distribuição aprovada.
+
+## Atualização — correção dos braços e recompilação final
+
+O teste QA posterior isolou a pose inadequada: a máscara MxM escrevia braços/cabeça e os parâmetros locomotores do Animator ARTIGO33 eram congelados quando MxM estava ativo. Foi aplicada `A33MxMLocomotion.mask` sem braços/cabeça e `BodyAnimation` continua atualizando `MoveX/MoveY/Speed/Sector`. `VehicleDriver` suspende o graph MxM durante entrada/uso/saída do veículo; o teste confirmou o retorno MxM ao sair. Detalhes e logs filtrados em `MxM-Arms-Vehicle-QA.md` e `Evidence/mxm-arms-qa-client-*-telemetry.txt`.
+
+Build Release recompilada depois da correção: `Builds/Production/UnityProduction-1.0.36/Artigo33.exe`, quatro cenas oficiais, 207.001.194 bytes; SHA-256 do exe `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`. O builder usa `BuildOptions.CompressWithLz4HC` e falha se `BuildOptions.Development` estiver ativo. A busca encontrou apenas strings genéricas `localhost` dentro de `UnityPlayer.dll`/`mscorlib.dll`, não configurações/endpoint do cliente; `ApiConfig` validou o endpoint Production. Sem build QA, ramp scaffold, accounts ou nomes de QA na cena Release.
+
+Resultado runtime de braços/veículos está documentado; não houve mudança ou teste de backend nesta correção. `origin/main` permanece no commit publicado `12efaf45b6402b28b531f648a3a29dbac74e69cc`, cujo Render deploy ainda deve ser confirmado. Não publicar Stable antes da confirmação v2 Live. Nenhuma migration ou alteração de dados Production.

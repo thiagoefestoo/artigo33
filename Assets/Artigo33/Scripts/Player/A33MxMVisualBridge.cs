@@ -16,7 +16,8 @@ namespace Artigo33
         [SerializeField] MxMAnimator motionAnimator;
         [SerializeField] MxMTrajectoryGenerator trajectory;
         [SerializeField] Animator targetAnimator;
-        [SerializeField] AvatarMask upperBodyControllerMask;
+        [SerializeField, Tooltip("Mask for the MxM Animator layer. Keep ARTIGO33 arms/head outside this layer so its own locomotion and interaction layers remain authoritative.")]
+        AvatarMask upperBodyControllerMask;
 
         bool failed;
         bool warned;
@@ -102,6 +103,13 @@ namespace Artigo33
         public void Clear()
         {
             if (trajectory) trajectory.InputVector = Vector3.zero;
+        }
+
+        /// <summary>Vehicle seat clips own the visual Animator while the physical controller is suspended.</summary>
+        public void SuspendForVehicle()
+        {
+            Clear();
+            DisableMxM();
         }
 
         void DisableMxM()

@@ -85,6 +85,11 @@ namespace Artigo33
             if (phoneLayer >= 0) avatar.SetLayerWeight(phoneLayer, 0f);
         }
 
+        /// <summary>The avatar currently driven by this local or remote body presenter.</summary>
+        public Animator VisualAnimator => avatar;
+        public bool IsLocal => local;
+        public bool VisualMxMActive => mxmBridge && mxmBridge.IsActive;
+
         // HUD creates the local equipment after binding the camera, before Start.
         void Start() => Connect();
         void OnEnable() => Connect();
@@ -188,12 +193,12 @@ namespace Artigo33
             bool motionMatchingActive = mxmBridge && mxmBridge.Present(velocity, transform);
             if (!motionMatchingActive && motionMatchingBridge)
                 motionMatchingActive = motionMatchingBridge.Present(velocity, transform);
-            if (!motionMatchingActive)
-            {
-                avatar.SetFloat(MoveX, velocity.x);
-                avatar.SetFloat(MoveY, velocity.y);
-                avatar.SetFloat(Speed, speed, speed == 0f ? 0.045f : 0.08f, dt);
-            }
+            // MxM owns the masked lower-body locomotion layer. Keep the ARTIGO33
+            // Animator's locomotion parameters live so its unmasked upper-body clips
+            // continue to provide relaxed idle and coordinated arm swing locally/remotely.
+            avatar.SetFloat(MoveX, velocity.x);
+            avatar.SetFloat(MoveY, velocity.y);
+            avatar.SetFloat(Speed, speed, speed == 0f ? 0.045f : 0.08f, dt);
             avatar.SetBool(Aiming, aiming);
 
             // Missing strafe, diagonal and backward walking cycles stay neutral while facing is locked.
@@ -204,7 +209,7 @@ namespace Artigo33
                 sector = alignment >= cone ? 1f :
                     alignment <= -cone ? -Mathf.InverseLerp(walkRatio, 1f, speed) : 0f;
             }
-            if (!motionMatchingActive) avatar.SetFloat(Sector, sector, speed == 0f ? 0.045f : 0.08f, dt);
+            avatar.SetFloat(Sector, sector, speed == 0f ? 0.045f : 0.08f, dt);
             if (headLayer < 0) return;
 
             // Fade through neutral before switching the one-frame head poses.

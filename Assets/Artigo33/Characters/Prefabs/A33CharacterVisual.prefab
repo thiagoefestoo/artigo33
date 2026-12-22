@@ -681,7 +681,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4ee12650b0ffb1844a7e5173cc46ec9f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Artigo33.CharacterAnimationEventReceiver
 --- !u!114 &2290066938170137656
 MonoBehaviour:
@@ -693,7 +693,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 59ddb0d93a3bb9949adea37bb3a027ec, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.TrajectoryMaker
   CreateTrajectory: 1
   creationSettings:
@@ -728,7 +728,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 06f33b3847904834d9f949989c0cdc22, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33MotionMatchingRootMotionOverride
 --- !u!114 &5054665110022839619
 MonoBehaviour:
@@ -740,7 +740,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: da5393f12a320ee49aba8a40ce31b450, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.MotionMatchingComponent
   trajectoryCreatorOwner: {fileID: 1873668856922791330}
   rootMotionOverrideGameObject: {fileID: 1873668856922791330}
@@ -777,7 +777,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8561659e48182584db9d1518cf214944, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33MotionMatchingBridge
   useMotionMatching: 0
   locomotionMaxSpeed: 5
@@ -793,7 +793,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d6581870d3a3d8a488583561e2c42f72, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp-firstpass::MxM.MxMAnimator
   m_updateInterval: 0.033
   m_playbackSpeed: 1
@@ -801,7 +801,7 @@ MonoBehaviour:
   m_matchBlendTime: 0.3
   m_turnInPlaceThreshold: 45
   m_animationRoot: {fileID: 1246172500567000856}
-  m_animatorControllerMask: {fileID: 31900000, guid: 444eaa43d6280ab4897f6effbb45d253, type: 2}
+  m_animatorControllerMask: {fileID: 31900000, guid: 1a2cc86944580be4bb8b0d9918edde90, type: 2}
   m_animControllerLayer: 1
   m_animData:
   - {fileID: 11400000, guid: 44aad25f13ae3f5449f303814fa1e4bb, type: 2}
@@ -900,7 +900,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e7a93fbd4e9e984a88c05c6dfc0d8ca, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp-firstpass::MxM.MxMTrajectoryGenerator
   p_recordingFrequency: 0
   p_sampleRate: 20
@@ -930,7 +930,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bce58a24ebf54fa29c156b2db4861001, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33MxMVisualBridge
   useMotionMatching: 1
   maxSpeed: 5
