@@ -63,6 +63,10 @@ namespace Artigo33
         }
 
         [Serializable] sealed class RespawnInput { public string requestId; public int hpVersion; }
+        sealed class WorldProtocolMismatchException : Exception
+        {
+            public WorldProtocolMismatchException() : base("World protocol v2 required.") { }
+        }
         State ownerState;
         readonly List<WorldDropData> worldDrops = new();
         internal IReadOnlyList<WorldDropData> Drops => worldDrops;
@@ -221,6 +225,7 @@ namespace Artigo33
                                 if (code == 4003) { status = "Outro personagem ou sessão assumiu a conexão."; return; }
                                 if (code == 4004 || (code == 4001 && renewed && !ready))
                                 { status = "Sessão inválida. Entre novamente."; return; }
+                                if (code == 4005) { status = "Atualize o ARTIGO33 para entrar no mundo multiplayer."; return; }
                                 if (code == 4001) stale = token;
                                 break;
                             }
@@ -234,6 +239,11 @@ namespace Artigo33
                 catch (Exception error)
                 {
                     if (stop.IsCancellationRequested || !Current) return;
+                    if (error is WorldProtocolMismatchException)
+                    {
+                        status = "Servidor requer uma versao atualizada para entrar no mundo multiplayer.";
+                        return;
+                    }
                     if (error is ApiException apiError && apiError.Status == 401)
                     {
                         status = "Sessão expirada. Entre novamente.";
@@ -258,6 +268,7 @@ namespace Artigo33
             if (update?.players == null) throw new WebSocketException();
             var owner = Array.Find(update.players, p => p.id == character);
             if (owner == null) throw new WebSocketException();
+            if (update.players.Any(p => p.protocol != 2)) throw new WorldProtocolMismatchException();
             lastFrame = Time.realtimeSinceStartup;
             retries = 0;
             frame++;

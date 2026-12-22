@@ -174,6 +174,9 @@ export class World implements OnApplicationBootstrap, OnModuleDestroy {
       if (this.server!.clients.size > 64) return socket.close(1013);
       const requestedProtocol = req.headers['x-world-protocol'];
       if (requestedProtocol != null && requestedProtocol !== '2' && requestedProtocol !== '1') return socket.close(1002);
+      // v1 has no authoritative Y. Mixing it with v2 recreates the remote-avatar
+      // float at legacy Y=1, so require the coordinated v2 client release.
+      if (requestedProtocol !== '2') return socket.close(4005, 'Atualize o ARTIGO33 para continuar no mundo.');
       void this.join(socket,req);
     });
     // Accumulate monotonic server time so timer jitter cannot grow the input queue.

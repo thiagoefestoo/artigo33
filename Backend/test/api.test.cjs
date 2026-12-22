@@ -332,7 +332,7 @@ test('world time excludes offline gaps and overlapping reconnects', async t => {
   await pause(150);
   assert.equal(await elapsed(), end);
   const c = await joinWorld(t, character.id, owner.accessToken);
-  const input = { x: 0, z: 0, look: 0, pitch: 0, aim: false, phone: 0, reload: false, recoil: false };
+  const input = { protocol: 2, x: 0, y: 0, z: 0, look: 0, pitch: 0, aim: false, phone: 0, reload: false, recoil: false };
   for (let seq = 1; seq <= 3; seq++) {
     await pause(5200);
     c.socket.send(JSON.stringify({ ...input, seq }));
@@ -398,7 +398,7 @@ test('character retry, concurrent edits and reconnect after restart', async () =
   async function connect() {
     const WS = require('ws');
     const socket = new WS(origin.replace('http:', 'ws:') + '/world', {
-      headers: { authorization: 'Bearer ' + token, 'X-Character-Id': character.id },
+      headers: { authorization: 'Bearer ' + token, 'X-Character-Id': character.id, 'X-World-Protocol': '2' },
     });
     try {
       const frame = await new Promise((resolve, reject) => {
@@ -443,7 +443,7 @@ test('dice boundaries and random sampling across all allowed faces', () => {
   }
 });
 
-async function joinWorld(t, id, access, protocol = null) {
+async function joinWorld(t, id, access, protocol = 2) {
   const WS = require('ws');
   const states = new Map();
   const headers = { authorization: 'Bearer ' + access, 'X-Character-Id': id };
@@ -462,7 +462,7 @@ async function joinWorld(t, id, access, protocol = null) {
   return { socket, received, states };
 }
 
-test('world protocol v2 synchronizes validated Y and remains compatible with v1 clients', async t => {
+test('world protocol v2 synchronizes validated Y and rejects legacy v1 sessions without authoritative Y', async t => {
   const temporary = await call('POST', '/auth/register', 201, {
     email: email('world-protocol'), username: 'world_protocol_' + tag, password,
   });
@@ -511,13 +511,16 @@ test('world protocol v2 synchronizes validated Y and remains compatible with v1 
   invalid.y = 'not-finite';
   await rejectV2(JSON.stringify(invalid));
 
-  const legacy = await joinWorld(t, character.id, owner.accessToken);
-  assert.equal(legacy.states.get(character.id).protocol, 1);
-  assert.equal(legacy.states.get(character.id).y, 1);
-  legacy.socket.send(JSON.stringify({ seq: 1, x: 0, z: 0, look: 0, pitch: 0,
-    aim: false, phone: 0, reload: false, recoil: false }));
-  await new Promise(resolve => setTimeout(resolve, 100));
-  assert.equal(legacy.states.get(character.id).y, 1);
+  for (const legacyProtocol of [undefined, '1']) {
+    const headers = { authorization: 'Bearer ' + owner.accessToken, 'X-Character-Id': character.id };
+    if (legacyProtocol) headers['X-World-Protocol'] = legacyProtocol;
+    const legacy = new (require('ws'))(origin.replace('http:', 'ws:') + '/world', { headers });
+    t.after(() => legacy.terminate());
+    const [legacyCode, legacyReason] = await new Promise(resolve =>
+      legacy.once('close', (code, reason) => resolve([code, reason.toString()])));
+    assert.equal(legacyCode, 4005);
+    assert.match(legacyReason, /Atualize o ARTIGO33/);
+  }
 });
 
 test('dice authorization, validation, duplicate suppression, spam and world delivery', async t => {
@@ -642,7 +645,7 @@ test('HP atomic changes, limits, incapacity, respawn, two clients and reconnect'
   await synced(0);
   const world = app.get(require('../dist/world').World);
   world.loadout(id, (await db.character.findUniqueOrThrow({where:{id},select:{loadoutRevision:true}})).loadoutRevision + 1, true);
-  a.socket.send(JSON.stringify({ seq: 1, x: 0, z: 0, look: 0, pitch: 0, aim: true, phone: 0,
+  a.socket.send(JSON.stringify({ protocol: 2, seq: 1, x: 0, y: 0, z: 0, look: 0, pitch: 0, aim: true, phone: 0,
     reload: false, recoil: true, hp: 130 }));
   for (let i = 0; i < 100 && b.states.get(id)?.ack !== 1; i++) await new Promise(r => setTimeout(r, 10));
   const state = b.states.get(id);
