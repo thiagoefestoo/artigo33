@@ -1,6 +1,6 @@
 # Etapa 8.16 — Validação geral e publicação consolidada em produção
 
-**Status:** implementação QA em andamento por autorização do proprietário; não publicada em Production.
+**Status:** homologação vertical manual e candidata Release 1.0.35 concluídas; publicação bloqueada pela confirmação do SHA Live do Render e pelos testes de retomada/incremental do Launcher.
 
 ## Objetivo
 
@@ -69,3 +69,11 @@ Compatibilidade proposta: backend novo deve tolerar comando sem Y como cliente l
 - QA local com dois personagens distintos (`Vert1`, `Vert2`) em WorldScene, capturas recíprocas e estado vertical plano observados. A movimentação vertical dinâmica e os casos restantes ainda aguardam validação manual; o estado atual não satisfaz todos os critérios de aprovação.
 - Backup Production de leitura criado e restaurado em PostgreSQL loopback descartável; 16 migrations/34 tabelas no snapshot atual. Nenhuma escrita/migration em Production.
 - `https://artigo33.onrender.com/health` responde `ok`, mas o endpoint não revela SHA de deploy. Nenhuma publicação foi feita. Production 1.0.34, Launcher 1.1.3 e Stable permanecem.
+
+## Atualização de execução — 22/12/2026
+
+- O proprietário homologou manualmente os trajetos verticais QA 1.0.35 e confirmou a notificação PIX. Logs instrumentados corroboram o percurso registrado de Vert2.
+- Matriz QA runtime v1/v2: executáveis 1.0.33 e 1.0.35 entraram simultaneamente na WorldScene via backend isolado e exibiram um ao outro. Movimento vertical em versões mistas não foi exercitado.
+- Candidate Production 1.0.35 compilada em Release; API Production, 5 cenas, sem Development Build e sem strings/configurações QA ou scaffold. Build oficial 1.0.34 preservada.
+- `origin/main` foi sincronizada até `9f40044`. Render exige deploy manual (`autoDeployTrigger` registrado desligado); `/health` retorna apenas `status=ok`, sem SHA, então o backend v2 Live ainda não pode ser confirmado. Não publicar cliente/catálogo antes dessa confirmação.
+- Launcher resume/incremental ainda pendentes; Stable e GitHub Releases não foram alterados nesta execução. A etapa permanece em gate, não concluída/publicada.
