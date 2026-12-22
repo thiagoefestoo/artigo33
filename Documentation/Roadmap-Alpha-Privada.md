@@ -347,3 +347,15 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Neon Production consultado em modo de verificação somente leitura: 16 migrations, nenhuma pendente; Render `/health` respondeu `ok`.
 - Testes de backend incluem dois usuários e sockets de presença, mas não são dois clientes Unity. Abertura, envio, extrato, atualização visual de saldo e notificação no app BB continuam sem validação runtime. Não usar saldo Production para homologar; a limitação QA de autenticação impede montar os dois clientes autorizados.
 - Sem mudança em cliente/schema/dados e sem deploy. Publicação Production do código PIX segue pendente da homologação visual/multiplayer exigida.
+
+### Etapa 8.15 — homologação manual aprovada e publicação (22/12/2026)
+
+- O proprietário aprovou a transferência PIX de R$ 500,00 entre os clientes QA online: remetente `PixHom24cab5147`, destinatário `PixHom14cab5147`. Saldos R$ 1.000,00/1.000,00 → R$ 500,00/R$ 1.500,00, total preservado; comprovante e ambos extratos têm o ID `383aabdb-a879-42d4-9268-df441c45b408`.
+- Conferência local read-only: a operação existe uma vez no banco isolado, 50.000 centavos, chaves corretas, saldos 50.000/150.000 centavos, total 200.000 e recibo reconhecido. O acknowledgment do cliente exige canvas/banner ativo e texto TMP populado; não há screenshot específico do banner.
+- Build e schema backend passaram. Suíte com PostgreSQL nativo local: 46 aprovados, zero falhas, zero ignorados. Neon Production somente leitura 16/16; Render health `ok`. Sem migration ou alteração de cliente.
+- Correção backend pronta para `main`; Render está com `autoDeployTrigger: off`, então o deploy precisa ser acionado manualmente após o push. Produção ainda não está atualizada até a confirmação do commit Live. Production 1.0.34, Launcher 1.1.3 e Stable permanecem sem mudança.
+- Registro completo: `Documentation/Etapa8.15-Homologacao-PIX-Continuidade-2026-12-22.md`.
+
+### Proposta Etapa 8.16 — Validação geral e publicação consolidada em produção
+
+- Escopo proposto para avaliação, ainda sem implementação: `Documentation/Etapa8.16-Proposta-Validacao-Publicacao.md`.
