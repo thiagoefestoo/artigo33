@@ -385,3 +385,11 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Banner PIX recebido validado visualmente no Vert2. Para o teste QA, 1 centavo foi enviado e devolvido; cada saldo bancário permaneceu em 100.000 centavos. Evidência PNG local e IDs da operação constam na continuidade da Etapa 8.16.
 - `npm test`: 46 pass, 0 fail, 1 skipped; `npm run build` e `npm run schema:validate` passaram. O Render health permanece `ok`, sem revision/SHA no corpo.
 - Launcher resume e update incremental não executados. Até validar manualmente o trajeto vertical e confirmar o backend compatível Live, não compilar Production 1.0.35, sincronizar commits de release, publicar Render, GitHub Release ou Stable. Production 1.0.34 e Launcher 1.1.3 preservados.
+
+##### Estado após homologação vertical e candidata Production 1.0.35 — 22/12/2026
+
+- O proprietário confirmou a homologação manual de subida, descida, plataforma, queda e aterrissagem nos dois clientes QA 1.0.35, sem flutuação. Também confirmou a notificação visual de recebimento PIX. Registros são classificados como relato manual.
+- Logs instrumentados corroboram ascensão/descida de Vert2 e recepção por Vert1 (Y 0,08–2,56 m). O trajeto vertical reverso não aparece nos logs; é coberto pelo relato do proprietário.
+- QA 1.0.33/v1 e QA 1.0.35/v2 foram executados simultaneamente no backend isolado; ambos chegaram à WorldScene e viram o outro personagem. Não houve movimento vertical entre versões nessa matriz. Compatibilidade automatizada v1/v2 permanece aprovada.
+- Candidata Release Production 1.0.35 compilada no projeto original e inspecionada: 5 cenas, 141.926.301 bytes; nenhuma string localhost, conta QA ou flag da rampa na pasta. A scaffold não entra em Release. Build Production 1.0.34 preservada.
+- O SHA do backend v2 Live precisa ser confirmado no Render; `/health` só retorna `ok`. Launcher resume/incremental seguem sem teste numa candidata isolada. Portanto 1.0.35 não foi enviada nem Stable atualizado; nenhum dado/migration Production foi alterado. Continuidade: `Documentation/Etapa8.16-Continuidade-2026-12-22.md`.

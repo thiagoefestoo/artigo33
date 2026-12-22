@@ -52,3 +52,10 @@ O timestamp registrado é UTC (`2026-12-22T17:29:51.281Z`). O cliente usa `DateT
 1. Os dois clientes QA distintos continuam abertos: PID 44452 (`Vert1`) e PID 1956 (`Vert2`), alternáveis por Alt+Tab; o backend local permanece em `127.0.0.1:3000`. A build é `Builds/LocalQA/UnityQA-1.0.35-WorldVertical/Artigo33.exe`.
 2. A homologação manual ainda deve exercitar WASD enquanto a outra tela observa, salto/queda/aterrissagem se houver forma legítima no cenário, rampa/nível elevado, veículo e reconexão. Capturas atuais provam observação recíproca em repouso no terreno plano; não provam esses trajetos.
 3. Motion Matching permanece desativado por padrão e o Animator original está ativo como fallback. Não publicar em Stable, Render ou Production antes de concluir os casos pendentes e da homologação do proprietário.
+
+## Homologação manual e matriz runtime mista — 22/12/2026
+
+- O proprietário relata ter validado em ambos os clientes QA 1.0.35: subida, descida, plataforma, queda e aterrissagem, sem flutuação. Também confirma banner visual de recebimento PIX. Isso é evidência manual declarada, não automatizada.
+- Os logs QA finais corroboram a trajetória de Vert2: Y local e do servidor alcançou 2,56 m, Vert1 recebeu Y remoto 2,56 m e ambos retornaram a 0,08 m. Não há trajeto instrumentado equivalente de Vert1.
+- Executei QA 1.0.33 (v1 legado) e QA 1.0.35 Development (v2) simultaneamente contra `127.0.0.1:3000`, com duas contas exclusivamente temporárias. Ambos autenticaram, entraram na WorldScene e os dois screenshots de runtime mostram os nomes/avatares remotos e a ação Negociar. Capturas estão em `Backend/.local/crossversion-world-45564.png` e `crossversion-world-44104.png` (ignoradas pelo Git). Coexistência/visibilidade foi observada; movimento vertical dinâmico em mistura de versões não foi exercitado.
+- Produção 1.0.35 foi compilada localmente em Release para avaliação de distribuição. O scaffold está excluído por `#if DEVELOPMENT_BUILD`; scan do artefato não encontrou a flag, endpoint localhost ou identidade de conta QA. Nenhuma distribuição foi publicada.
