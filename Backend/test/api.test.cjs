@@ -1,4 +1,5 @@
 require('reflect-metadata');
+process.env.NODE_ENV = 'test';
 const assert = require('node:assert/strict');
 const { test, before, after, mock } = require('node:test');
 const { createHash, randomBytes, randomUUID } = require('node:crypto');

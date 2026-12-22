@@ -218,3 +218,12 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Movimento local W/A/S/D, W+A, caminhada lenta, parada, bloqueio/restauração, giro de câmera e colisão foram exercitados na cena com dois controladores locais. Há PNGs em `Documentation/MotionMatching-Review/`. Isso não é validação multiplayer.
 - O banco permanece com quatro ciclos ARTIGO33: Idle, Walk_N, Run_N e Run_S. Não há clipes específicos de strafe/diagonal/backwalk, sprint, partida/parada ou giros; salto não existe no controlador. IK/foot locking e qualidade superior ainda não foram comprovados. A avaliação visual do proprietário continua pendente.
 - Sem build distribuível, alterações de backend/banco ou publicação. QA mantida em 1.0.33 e Launcher 1.1.2. Detalhes, evidências e reversão: `Documentation/Etapa8.14.2-ValidacaoMotionMatching.md`.
+
+## Consolidação para Production — verificação 22/12/2026
+
+- API Neon identificou `artigo33` (`summer-glitter-33747582`): `production/neondb` com 10 migrations e `qa-urban-profile/neondb` com 16/16 migrations. Branch `backup-pre-urban-profile` é anterior e não cobre as seis pendentes. Os 10 checksums aplicados em Production correspondem ao histórico local; seis migrations aditivas continuam pendentes.
+- Conta do proprietário observada em consulta read-only: ativa, com um personagem. A causa do login negado não é conclusiva porque o Render não expõe sua allowlist/variáveis nesta sessão; o backend verifica allowlist antes das credenciais e devolve mensagem genérica.
+- Render health respondeu `ok`; revisão implantada e configuração da Alpha privada não foram verificadas. Local não contém Render API token.
+- Backend build passou. A suíte foi estabilizada definindo `NODE_ENV=test` antes de inicializar o app: 45 aprovados, zero falhas, um ignorado por exigir PostgreSQL nativo multi-worker. QA foi verificada novamente com 16 migrations, zero pendentes.
+- O backup antigo é de 20/12 e não representa o estado atual. A tentativa de gerar novo dump falhou antes de conectar e expôs a conexão local na mensagem de erro; nenhuma migration, dump, push ou deploy foi concluído. Proprietário decidiu não rotacionar credenciais; a credencial comprometida não será reutilizada.
+- Launcher Stable permanece indisponível: `origin.txt` vazio, chave pública local inválida para o Publisher e chave privada Stable não localizada. Nenhuma build Production foi gerada. Estado completo e condições: `Documentation/ConsolidacaoProducao-Estado-2026-12-22.md`.
