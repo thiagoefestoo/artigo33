@@ -6,7 +6,6 @@ services:
     rootDir: Backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    preDeployCommand: npm run neon:deploy
     healthCheckPath: /health
     autoDeployTrigger: "off"
     envVars:
