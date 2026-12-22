@@ -241,3 +241,11 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Cliente valida UUIDs de personagem antes das rotas e registra rota sanitizada para erros UUID; endpoint exato aguarda reprodução manual pois a captura original não foi preservada.
 - Backend falha cedo, antes de inicializar serviços, se as seis migrations/tabelas requeridas estiverem ausentes; sem alterações em Production nesta execução.
 - A consolidação Production permanece bloqueada por rotação da credencial PostgreSQL exposta e backup atual com restauração validada. Não avançar Etapa 8.15/9.
+
+
+## Consolidação Production — status em 22/12/2026
+
+- Nenhuma feature/build QA nova. Migration SQL local revisada: seis arquivos aditivos, sem comandos destrutivos detectados. Checksum local não foi reconciliado com produção nesta sessão.
+- Backup/restore scripts PowerShell parseiam sem erro; backup atualizado e restore real aguardam rotação da senha PostgreSQL e conexão segura. Neon's seis migrations e deploy Render permanecem pendentes.
+- Editor original está na LoginScene/Production para login manual. Cliente adiciona UUID guard e rota sanitizada no erro; endpoint exato aguarda reprodução com o novo assembly compilado.
+- Stable segue sem origin HTTPS configurado e sem acesso à chave privada oficial. Não publicar ou gerar chave substituta.

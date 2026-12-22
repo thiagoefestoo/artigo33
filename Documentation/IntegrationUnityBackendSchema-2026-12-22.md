@@ -35,3 +35,21 @@ Antes de produção, o proprietário precisa rotacionar a senha da role `neondb_
 ## Editor original
 
 O perfil `ARTIGO33_USE_PRODUCTION_API=1` e o inicializador do Editor do checkpoint `07a0eed` permanecem. O Editor principal estava aberto na LoginScene ao verificar o processo, e nenhum login automático foi feito. O endpoint Production havia sido confirmado em runtime no registro anterior; esta alteração não modifica ambiente, scenes ou interfaces. Reproduza a falha de entrada manualmente para obter a nova rota UUID sanitizada no Console.
+## Consolidação Production — preparo sem escrita
+
+A revisão SQL local das seis migrations não encontrou `DROP`, `TRUNCATE`, `DELETE FROM` ou remoção de coluna/constraint. Os SHA-256 dos arquivos locais foram calculados, mas não comparados de novo ao histórico remoto por não reutilizar a credencial antiga. O último `neon:check` registrado havia confirmado correspondência dos dez checksums então aplicados e seis migrations pendentes; isso não é uma conferência atual.
+
+Os scripts `Tools/Backup-Artigo33-Production.ps1` e `Tools/Restore-Verify-Artigo33-Production.ps1` passaram pelo parser PowerShell (zero erros). O primeiro requer `-ConfirmCredentialRotated`, valida destino Production/neondb/TLS, chama `pg_dump` com argumentos separados e suprime a saída do cliente. O segundo aceita somente destino local loopback `a33_restore_verify_*` e restaura em transação única. Não há backup novo nem restauração desta execução. As ferramentas `pg_dump`, `pg_restore` e `psql` existem no projeto; disponibilidade de um servidor PostgreSQL nativo local não foi confirmada.
+
+### Passos após intervenção do proprietário
+
+1. No Neon Console, projeto `artigo33` → branch `production` → database `neondb` → role `neondb_owner` → reset da senha. Não enviar a senha no chat.
+2. Em **Connect**, selecionar essa mesma branch/database/role. No Render Dashboard → serviço `artigo33` → **Environment**, atualizar `DATABASE_URL` com a URL pooled, `DIRECT_URL` com a URL direta e `NEON_EXPECTED_HOST` com o host direto. Atualizar os mesmos valores em `Backend/.env` local. Ambos URLs devem exigir TLS.
+3. Executar `npm.cmd run neon:check` em `Backend/` para conferir destino e histórico sem aplicar migration.
+4. Executar `Tools/Backup-Artigo33-Production.ps1 -ConfirmCredentialRotated`; guardar o SHA-256 exibido. Restaurar em um PostgreSQL nativo local descartável chamado `a33_restore_verify_<sufixo>` configurando `ARTIGO33_RESTORE_VERIFY_URL` só no processo e executar `Tools/Restore-Verify-Artigo33-Production.ps1 -DumpPath <caminho-do-dump>`. A base de verificação deve ser nova e vazia.
+5. Restaurar uma cópia QA/local a partir do dump e ensaiar as seis migrations na cópia isolada, validar checksum, Prisma status, dados e testes. Não apontar esse ensaio a Production.
+6. Confirmados backup e ensaio, executar `npm.cmd run neon:deploy` com a conexão direta Production atualizada. O comando confere histórico/checksums antes, chama `prisma migrate deploy` e verifica completude depois. Só então publicar backend compatível no Render e confirmar health/rotas.
+
+A senha anteriormente exposta permanece sem rotação por decisão anterior do proprietário; portanto, os passos 3–6 estão bloqueados. A origem Stable (`Launcher/App/origin.txt`) está vazia e a chave privada Stable correspondente à chave pública confiada pelo Launcher não está disponível neste workspace. Não gerar/substituir chaves nem desabilitar assinatura. Para liberar Stable, restaurar o origin HTTPS oficial e localizar a chave privada legítima no cofre do proprietário, sem transferi-la pelo chat.
+
+A conta e os dados do proprietário não foram usados em testes. O Editor está aberto na LoginScene para autenticação manual. Após o Unity recompilar os scripts alterados, reproduzir o carregamento e, se reaparecer, copiar apenas a linha sanitizada `API UUID validation failed: METHOD /route/{uuid} status=...` do Console. A seleção e o endpoint de progresso/economia/loadout ainda não foram exercitados manualmente nesta sessão.

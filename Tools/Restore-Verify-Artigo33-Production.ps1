@@ -30,6 +30,13 @@ $env:PGPASSWORD = $userinfo.Substring($sep + 1)
 $env:PGSSLMODE = 'disable'
 $port = if ($target.Port -gt 0) { [string]$target.Port } else { '5432' }
 try {
+    # Refuse to merge a production snapshot into an existing local database.
+    $preflightSql = "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';"
+    $preflightArgs = @('--host', $target.Host, '--port', $port, '--username', $dbUser, '--dbname', $dbName, '--no-psqlrc', '--tuples-only', '--no-align', '--set=ON_ERROR_STOP=1', '--command', $preflightSql)
+    $existingTables = @(& $psql @preflightArgs 2>&1)
+    if ($LASTEXITCODE -ne 0 -or $existingTables.Count -ne 1 -or $existingTables[0] -notmatch '^0$') {
+        throw 'Restauração recusada: o banco local de verificação precisa ser novo e vazio.'
+    }
     $restoreArgs = @('--host', $target.Host, '--port', $port, '--username', $dbUser, '--dbname', $dbName, '--no-owner', '--no-acl', '--exit-on-error', '--single-transaction', $DumpPath)
     $null = & $pgRestore @restoreArgs 2>&1
     if ($LASTEXITCODE -ne 0) { throw 'Restauração falhou; saída com dados foi suprimida.' }
