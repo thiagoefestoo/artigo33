@@ -328,6 +328,13 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - PostgreSQL local isolado: build e validação Prisma aprovadas; suíte completa 46 aprovada, 0 reprovadas, 0 ignoradas. Cobertura de API inclui propriedade, entradas inválidas, idempotência/retry, concorrência, conservação e rollback. Sem operação com saldos ou contas Production.
 - Homologação visual do PIX em Unity permanece pendente; também não houve teste real de dois clientes nem de notificação UI. Não houve publicação Render/Stable. Solicitar aprovação do proprietário após revisar resultados antes de deploy econômico.
 
+#### Reteste integrado QA local — atualização de 22/12/2026
+
+- A suíte continua em 46/46 (zero falhas/ignorados), build e schema válidos. Dois clientes QA 1.0.33 entraram simultaneamente na WorldScene conectada ao backend/PostgreSQL local isolado; as contas foram temporárias e removidas após os testes.
+- Uma transferência REST enquanto os dois clientes estavam conectados atualizou os saldos e extratos de ambos no banco de teste. Uma segunda transferência, com o destinatário Unity fechado, ficou persistida e pendente; após nova autenticação REST, o recibo e os extratos foram encontrados. Nenhuma movimentação usou Production.
+- O fluxo PIX pelo app BB e a notificação/atualização visual pelo cliente ainda não foram comprovados. O input automatizado não abriu o telefone e a captura de gameplay não mostra o banner. A 8.15 permanece incompleta; não publicar a correção econômica até completar a homologação e revisar os resultados.
+- Registro detalhado e limites da evidência: `Documentation/Etapa8.15-Homologacao-PIX-Continuidade-2026-12-22.md`. A proposta 8.16 permanece sem início.
+
 ### Etapa 8.15 — Reteste de homologação PIX (22/12/2026)
 
 - Suíte repetida no PostgreSQL local isolado: 46 aprovados, zero falhas/ignorados; build backend e schema válidos.

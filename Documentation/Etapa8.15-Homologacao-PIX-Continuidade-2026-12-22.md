@@ -1,21 +1,23 @@
-# Continuidade — Etapa 8.15 PIX
+# Continuidade — Etapa 8.15, homologação PIX
 
-Data: 22/12/2026. Retomada do checkpoint `39ffc04`.
+Data: 22/12/2026. Retomada local em `99e6fd3`; este registro substitui os apontamentos de continuidade anteriores sobre o teste Unity desta data.
 
-## Estado desta retomada
+## Resultados
 
-- A suíte completa foi repetida contra o PostgreSQL local isolado existente `127.0.0.1:55433/artigo33_dev`: 46 aprovados, 0 falhas, 0 ignorados. Build do backend e validação do schema Prisma passaram.
-- O Neon Production foi verificado sem escrita: endpoint direto e pooled acessíveis, 16 migrations aplicadas, nenhuma pendente e tabelas requeridas presentes. O health público do Render respondeu `ok`.
-- O teste API cobre dois usuários de fixture, presença WebSocket, PIX por REST, notificação persistida e saldo/extrato. Nenhum frame de presença expõe saldo/chaves. Isso não constitui validação de dois clientes Unity ou da UI do smartphone.
-- O Unity Editor atual é uma instância da LoginScene no perfil Production. Não foi autenticado. O login QA não permite atualmente preparar dois clientes Unity de teste; usar saldo Production para isso não é permitido.
-- Resultado visual do app BB, confirmação de envio e aviso de recebimento em runtime, saldo/extrato vistos nos dois clientes, e reconexão visual permanecem pendentes.
+- Backend: build aprovada, `prisma validate` aprovado e suíte completa repetida contra o PostgreSQL descartável já existente em `127.0.0.1:55433/artigo33_dev`: **46 aprovados, 0 falhas, 0 ignorados**.
+- Serviço: dois clientes Windows QA 1.0.33 autenticaram com contas temporárias e entraram simultaneamente na WorldScene do backend local. Capturas de runtime foram feitas; isto não é um teste contra o serviço QA hospedado nem Production.
+- PIX online: com ambos os clientes conectados, uma transferência REST de teste atualizou as duas contas do banco local, conservou o total e apareceu uma vez no extrato de cada participante. O envio foi feito pela API, não pelo smartphone. A captura não mostra o app BB nem um banner; polling visual e acknowledgment do cliente não foram comprovados.
+- PIX offline: o cliente destinatário foi fechado graciosamente. Uma transferência REST de 37 centavos foi feita no banco local; ao autenticar novamente o destinatário pela API, o saldo e ambos os extratos refletiam a operação, e o recibo permanecia pendente. Isso verifica persistência/API offline, não reconexão visual pelo Unity.
+- Fixtures: as duas contas/personagens de teste e suas contas bancárias/transações foram removidas em uma transação do banco local isolado. A execução confirmou `artigo33_dev`, 2 usuários removidos, 2 contas removidas, 2 transferências de fixture removidas. O arquivo DPAPI temporário e logs específicos também foram apagados. Nenhuma conta/saldo Production foi usada ou alterada.
+- Produção, somente leitura: health do Render respondeu `ok`; verificação Neon indicou 16 migrations aplicadas, 0 pendentes e tabelas requeridas presentes. Isso não publica o código local.
 
-## Decisão de publicação
+## Pendências e decisão
 
-Nenhuma migration, alteração de conta/saldo ou mudança de cliente foi necessária. O código backend da correção PIX não foi publicado no Render e não foi promovido à distribuição Stable: o requisito de homologação visual/multiplayer Unity permanece aberto. O health `ok` não comprova que a correção local está publicada. Versões continuam ARTIGO33 Production 1.0.34 e Launcher 1.1.3.
+- O app bancário não foi aberto pelo input automatizado no build QA usado. A tela de gameplay e o hint `I celular` foram capturados; isso não prova que o controle do telefone funcione nem que a falha seja do código, pois foco/input do cliente automatizado não foi isolado de forma conclusiva.
+- Permanecem pendentes: abrir o telefone em runtime de modo interativo, fazer o fluxo PIX pelo smartphone, validar comprovante/erros, visualizar atualização de saldo e recibo/notificação no destinatário online, e validar visualmente a reconexão do destinatário offline. Não declarar homologação visual/multiplayer integral.
+- Nenhuma alteração Unity, schema, migration, conta ou saldo Production foi feita. Versões permanecem jogo Production 1.0.34 e Launcher 1.1.3.
+- O backend local contém a correção de limites `BIGINT`, mas não houve push/deploy nesta retomada. Publicação no Render e promoção Stable permanecem bloqueadas pela homologação visual exigida e revisão/aprovação dos resultados.
 
-## Próxima ação necessária
+## Próxima etapa registrada
 
-Executar a homologação com dois clientes Unity autenticados em ambiente isolado autorizado, incluindo UI do remetente e do destinatário online/offline. Se QA não permitir autenticação, é necessário resolver esse acesso ou obter autorização explícita para um método seguro que não altere contas/saldos Production. Não repetir a suíte API como substituto do teste visual.
-
-Relatório completo: `Documentation/Etapa8.15-Auditoria-Economia-PIX.md`.
+O roadmap contém **Etapa 8.16 — Validação geral e publicação consolidada em produção** como proposta posterior. Não foi iniciada; a Etapa 8.15 ainda não está integralmente homologada.
