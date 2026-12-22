@@ -12,12 +12,12 @@ namespace Artigo33.EditorTools
     /// <summary>Explicit Release build entry point for the original Production client.</summary>
     public static class ProductionBuild
     {
-        private const string Version = "1.0.35";
+        private const string Version = "1.0.36";
         private const string ProductionApi = "https://artigo33.onrender.com";
         private const string DevelopmentApiAsset = "Assets/Artigo33/Resources/Artigo33ApiDevelopment.asset";
         private const string QuarantinedDevelopmentApiAsset = "Assets/Artigo33/Editor/Artigo33ApiDevelopment.BuildExcluded.asset";
 
-        [MenuItem("ARTIGO33/Build/Production Windows x64 1.0.35")]
+        [MenuItem("ARTIGO33/Build/Production Windows x64 1.0.36")]
         public static void BuildWindowsX64()
         {
             var endpoint = ApiConfig.ConfiguredAddress(false);
@@ -27,9 +27,20 @@ namespace Artigo33.EditorTools
             if (!EditorUserBuildSettings.SwitchActiveBuildTarget(NamedBuildTarget.Standalone, BuildTarget.StandaloneWindows64))
                 throw new BuildFailedException("Could not switch active target to Windows x64.");
 
-            var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
-            if (scenes.Length == 0 || scenes.Any(scene => !File.Exists(scene)))
-                throw new BuildFailedException("Enabled scene list is incomplete.");
+            // Ship only the four official game scenes; QA/test and sample/demo scenes stay out
+            // even if somebody enables them in EditorBuildSettings.
+            var approvedScenes = new[]
+            {
+                "Assets/Artigo33/Scenes/LoginScene.unity",
+                "Assets/Artigo33/Scenes/CharacterSelectionScene.unity",
+                "Assets/Artigo33/Scenes/CharacterCreationScene.unity",
+                "Assets/Artigo33/Scenes/WorldScene.unity",
+            };
+            var enabledScenes = EditorBuildSettings.scenes.Where(scene => scene.enabled)
+                .Select(scene => scene.path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var scenes = approvedScenes.Where(enabledScenes.Contains).ToArray();
+            if (scenes.Length != approvedScenes.Length || scenes.Any(scene => !File.Exists(scene)))
+                throw new BuildFailedException("The four approved Production scenes are not all enabled and present.");
 
             PlayerSettings.bundleVersion = Version;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;

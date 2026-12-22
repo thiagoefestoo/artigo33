@@ -21,6 +21,9 @@ namespace Artigo33
         bool failed;
         bool warned;
         bool controllerLayerReady;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        bool activeLogged;
+#endif
 
         public bool IsActive => useMotionMatching && !failed && motionAnimator && trajectory &&
             motionAnimator.IsInitialized && targetAnimator && targetAnimator.isHuman;
@@ -81,6 +84,13 @@ namespace Artigo33
             }
 
             if (!motionAnimator.IsInitialized) return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!activeLogged)
+            {
+                activeLogged = true;
+                Debug.Log($"[A33Motion] MxM active on visual Animator '{targetAnimator.name}'; root motion off.", this);
+            }
+#endif
             if (!controllerLayerReady)
             {
                 motionAnimator.SetControllerLayerWeight(1f);

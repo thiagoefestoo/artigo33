@@ -528,19 +528,24 @@ namespace Artigo33
             {
                 var animator = remote.body.GetComponentInChildren<Animator>();
                 float feetClearance = float.NaN;
+                float remoteFootY = float.NaN;
+                float surfaceY = float.NaN;
                 if (animator && animator.isHuman)
                 {
                     var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                     var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
                     if (left && right)
                     {
-                        float footY = (left.position.y + right.position.y) * .5f;
-                        if (Physics.Raycast(new Vector3(left.position.x, footY + .2f, left.position.z),
+                        remoteFootY = (left.position.y + right.position.y) * .5f;
+                        if (Physics.Raycast(new Vector3(left.position.x, remoteFootY + .2f, left.position.z),
                                 Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore))
-                            feetClearance = footY - hit.point.y;
+                        {
+                            surfaceY = hit.point.y;
+                            feetClearance = remoteFootY - surfaceY;
+                        }
                     }
                 }
-                Debug.Log($"[WorldVertical] localRootY={transform.position.y:F3} capsuleBottomY={capsuleBottom:F3} sentDeltaY={lastSentVertical:F3} serverY={(ownerState != null ? ownerState.y : float.NaN):F3} remoteStateY={remote.state.y:F3} remoteRootY={remote.body.transform.position.y:F3} remoteFeetClearance={feetClearance:F3}", this);
+                Debug.Log($"[WorldVertical] localRoot=({transform.position.x:F3},{transform.position.y:F3},{transform.position.z:F3}) capsuleBottomY={capsuleBottom:F3} sentDeltaY={lastSentVertical:F3} ownerServer=({ownerState?.x ?? float.NaN:F3},{ownerState?.y ?? float.NaN:F3},{ownerState?.z ?? float.NaN:F3}) ownerDeltaY={(ownerState?.y ?? float.NaN)-transform.position.y:F3} remoteState=({remote.state.x:F3},{remote.state.y:F3},{remote.state.z:F3}) remoteRoot=({remote.body.transform.position.x:F3},{remote.body.transform.position.y:F3},{remote.body.transform.position.z:F3}) remoteYError={remote.body.transform.position.y-remote.state.y:F3} remoteFootY={remoteFootY:F3} surfaceY={surfaceY:F3} remoteFeetClearance={feetClearance:F3}", this);
             }
         }
 #endif
