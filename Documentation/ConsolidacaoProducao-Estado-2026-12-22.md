@@ -52,3 +52,12 @@ Consulta somente leitura confirmou a conta de teste do proprietário como `ACTIV
 6. Depois disso, abrir o Unity Editor com `ARTIGO33_USE_PRODUCTION_API=1` para teste manual. QA permanece separado; não usar fixtures ou endpoints QA em Production.
 
 Nenhuma migration, deploy, build Production, catálogo Stable ou push foi realizado nesta consolidação.
+
+## Retomada do Editor original (22/12/2026)
+
+- O projeto original foi salvo antes da reabertura. Foi corrigida uma chamada de Editor incompatível com Unity 6000.6.1f1; o assembly do Editor compilou com sucesso.
+- O Editor foi iniciado pelo script local, a opção Production foi aplicada pelo menu e resolvida em runtime para `https://artigo33.onrender.com`. A LoginScene está em Play Mode, campos vazios, sem envio de autenticação; o proprietário pode digitar as credenciais manualmente.
+- O `ApiConfig` registrou `AMBIENTE PRODUCTION`; a telemetria visual de login em Editor informa 1920×1080, Canvas Screen Space Overlay e escala 1. Nenhuma conexão direta ao Neon existe no cliente.
+- O erro de login ainda pode ser allowlist da Alpha ou credencial; a conta existe e está ativa, mas as variáveis do Render não foram verificadas. Instruções para a verificação restrita em Render e o backup seguro estão em `Documentation/RestabelecimentoAcessoUnity-2026-12-22.md`.
+- Scripts de backup/restauração foram preparados e tiveram sintaxe PowerShell validada. Não executados: backup exige rotação da credencial PostgreSQL exposta; não há dump atual para restaurar.
+- A branch `production` permanece com último estado confirmado de 10 migrations aplicadas/6 pendentes; sem migrations, deploy, build/catálogo Stable, push ou escrita em dados.

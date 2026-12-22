@@ -28,6 +28,11 @@ namespace Artigo33
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetAddress() => activeAddress = null;
 
+#if UNITY_EDITOR
+        /// <summary>Clears the cached origin after the Editor environment is switched from its menu.</summary>
+        public static void ResetAddressForEditor() => activeAddress = null;
+#endif
+
         public static string Address()
         {
             return activeAddress ??= ConfiguredAddress(IsDevelopmentEnvironment);
