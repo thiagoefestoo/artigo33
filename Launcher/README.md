@@ -16,6 +16,8 @@ $PublicKey = Join-Path $KeyDirectory 'public.pem'
 $PrivateKey = Join-Path $KeyDirectory 'private.pem'
 ```
 
+For GitHub Releases assets, sign the release manifest with the immutable asset base URL as the final argument. For example, the Production 1.0.34 game assets are addressed under `https://github.com/thiagoefestoo/artigo33-distribution/releases/download/game-1.0.34/`. The catalog and signed manifests stay on GitHub Pages; upload every hash-named blob from `stable/blobs` to that tagged release before publishing the updated Pages branch. The Launcher follows only HTTPS redirects to `github.com` and `*.githubusercontent.com`, then verifies the signed SHA-256 and size. Do not publish Pages' mutable channel index until every referenced release asset is available.
+
 ## Compilação e assinatura
 
 Aumente a versão X.Y.Z no projeto WPF ao lançar o launcher. O script incorpora somente a chave pública validada e a URL HTTPS. Os arquivos de configuração padrão do repositório permitem compilar o código sem habilitar uma distribuição real.
@@ -35,6 +37,12 @@ $LauncherVersion = ([xml](Get-Content -Raw App/Artigo33.Launcher.csproj)).Projec
 $LauncherBuild = Join-Path $PWD "out/stable-$LauncherVersion/windows"
 dotnet run --project Publisher -c Release -- pack launcher $LauncherVersion $LauncherBuild $Site $PrivateKey
 dotnet run --project Publisher -c Release -- pack game $GameVersion $GameBuild $Site $PrivateKey
+```
+
+For a GitHub Release, append its asset base URL to `pack`; the URL is part of the RSA-signed manifest:
+
+```powershell
+dotnet run --project Publisher -c Release -- pack game 1.0.34 $GameBuild $Site $PrivateKey 'https://github.com/thiagoefestoo/artigo33-distribution/releases/download/game-1.0.34/'
 ```
 
 Empacote apenas o produto alterado. A build do jogo deve conter Artigo33.exe, UnityPlayer.dll e Artigo33_Data. Revise o conteúdo antes do envio. Não inclua configurações de desenvolvimento, chaves ou dados pessoais. O empacotador assina com RSA-PSS e SHA-256, exige versões crescentes por produto e conserva as versões anteriores. Para republicar código antigo corrija a versão e gere um novo pacote.

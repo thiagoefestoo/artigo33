@@ -190,7 +190,7 @@ internal static class DistributionClient
                 await using var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true);
                 await input.CopyToAsync(output, ct);
             }
-            else await Download(file, temp, Update, ct);
+            else await Download(file, temp, Update, ct, next.AssetBaseUrl);
 
             if (!await Release.Matches(temp, file, ct))
             {
@@ -246,7 +246,8 @@ internal static class DistributionClient
         Installed(root, candidate.Channel, "rejected") is { } bad &&
         Version.Parse(candidate.Version) <= Version.Parse(bad.Info.Version);
 
-    static async Task Download(Asset asset, string temp, Action<long,int> progress, CancellationToken ct)
+    static async Task Download(Asset asset, string temp, Action<long,int> progress, CancellationToken ct,
+        string? assetBaseUrl)
     {
         for (int attempt = 0; ; attempt++)
         {
@@ -256,7 +257,7 @@ internal static class DistributionClient
             if (offset >= asset.Size && File.Exists(temp)) { File.Delete(temp); offset = 0; }
             try
             {
-                await Receive(asset, temp, offset, progress, ct);
+                await Receive(asset, temp, offset, progress, ct, assetBaseUrl);
                 if (offset == 0 || await Release.Matches(temp, asset, ct)) return;
                 File.Delete(temp);
                 throw new IOException("Fragmento inválido. Reiniciando download.");
@@ -269,13 +270,17 @@ internal static class DistributionClient
         }
     }
 
-    static async Task Receive(Asset asset, string temp, long offset, Action<long,int> progress, CancellationToken ct)
+    static async Task Receive(Asset asset, string temp, long offset, Action<long,int> progress, CancellationToken ct,
+        string? assetBaseUrl)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, Url("blobs/" + asset.Sha256));
+        Uri downloadUri = assetBaseUrl is null
+            ? Url("blobs/" + asset.Sha256)
+            : new Uri(new Uri(assetBaseUrl, UriKind.Absolute), asset.Sha256);
+        using var request = new HttpRequestMessage(HttpMethod.Get, downloadUri);
         if (offset > 0) request.Headers.Range = new RangeHeaderValue(offset, null);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(45000);
-        using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using var response = await SendDownload(request, timeout.Token);
         if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable && offset > 0)
         {
             File.Delete(temp);
@@ -310,5 +315,34 @@ internal static class DistributionClient
             progress(offset, count);
         }
         if (offset != asset.Size) throw new IOException("Download incompleto.");
+    }
+
+    static async Task<HttpResponseMessage> SendDownload(HttpRequestMessage initial, CancellationToken ct)
+    {
+        var request = initial;
+        for (int hop = 0; hop <= 5; hop++)
+        {
+            var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (response.StatusCode is not (HttpStatusCode.MovedPermanently or HttpStatusCode.Redirect or
+                HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect))
+            {
+                if (!ReferenceEquals(request, initial)) request.Dispose();
+                return response;
+            }
+            Uri? next = response.Headers.Location is { } location
+                ? (location.IsAbsoluteUri ? location : new Uri(request.RequestUri!, location)) : null;
+            response.Dispose();
+            if (next is null || next.Scheme != "https" || next.UserInfo.Length != 0 ||
+                !(next.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+                  next.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("Redirecionamento HTTPS de download não autorizado.");
+            if (hop == 5) throw new HttpRequestException("Redirecionamentos de download excedidos.");
+            var redirected = new HttpRequestMessage(HttpMethod.Get, next);
+            foreach (var header in request.Headers) redirected.Headers.TryAddWithoutValidation(header.Key, header.Value);
+            if (!ReferenceEquals(request, initial)) request.Dispose();
+            request = redirected;
+        }
+        if (!ReferenceEquals(request, initial)) request.Dispose();
+        throw new HttpRequestException("Redirecionamento de download inválido.");
     }
 }

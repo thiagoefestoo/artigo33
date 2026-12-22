@@ -7,7 +7,8 @@ namespace Artigo33.Distribution;
 
 internal record Asset(string Path, long Size, string Sha256);
 internal record Envelope(byte[] Payload, byte[] Signature);
-internal record Release(string Product, string Channel, string Version, Asset[] Files, string? Track)
+internal record Release(string Product, string Channel, string Version, Asset[] Files, string? Track,
+    string? AssetBaseUrl = null)
 {
     public const int Limit = 16 * 1024 * 1024;
     public const string Game = "Artigo33.exe", Launcher = "Artigo33.Launcher.exe";
@@ -31,6 +32,12 @@ internal record Release(string Product, string Channel, string Version, Asset[] 
             !System.Version.TryParse(Version, out var version) || version.Build < 0 || version.Revision != -1 ||
             version.ToString() != Version || Files is not { Length: > 0 and <= 60000 })
             throw new InvalidDataException("Produto, versão ou canal inválido.");
+        if (AssetBaseUrl is not null &&
+            (!Uri.TryCreate(AssetBaseUrl, UriKind.Absolute, out var assetRoot) || assetRoot.Scheme != "https" ||
+             assetRoot.UserInfo.Length != 0 || assetRoot.Query.Length != 0 || assetRoot.Fragment.Length != 0 ||
+             !AssetBaseUrl.EndsWith("/", StringComparison.Ordinal) || assetRoot.HostNameType != UriHostNameType.Dns ||
+             !assetRoot.Host.Contains('.')))
+            throw new InvalidDataException("Origem HTTPS de arquivos inválida.");
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in Files)
         {

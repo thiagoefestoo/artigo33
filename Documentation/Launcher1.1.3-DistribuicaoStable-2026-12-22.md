@@ -54,10 +54,26 @@ Titulo registrado: **Auditoria e integracao economica**. O roteiro abaixo e uma 
 
 Nao adicionar taxas, impostos, salarios, classe Empresario, mercado global ou novas mecanicas. Nao alterar Production, saldos reais ou historicos antes de uma aprovacao e plano de recuperacao especificos.
 
+## Atualizacao de implementacao — 22/12/2026
+
+- O repositorio `thiagoefestoo/artigo33-distribution` ja existia e foi confirmado via API como publico. A credencial GitHub local possui permissao administrativa. Contem somente README no branch main; nao foi alterada a visibilidade do repositorio do codigo.
+- GitHub Pages esta configurado em `main:/`; a raiz `https://thiagoefestoo.github.io/artigo33-distribution/` respondeu HTTP 200. Catalogos ainda nao foram enviados.
+- Publisher e Launcher foram adaptados: manifesto RSA agora pode conter a base HTTPS dos assets; launcher segue ate cinco redirecionamentos HTTPS, restritos a `github.com` e `*.githubusercontent.com`, preserva Range e valida tamanho/SHA-256 apos download. Campos ausentes permanecem compativeis com manifests anteriores.
+- `Launcher/Publish-GitHubRelease.ps1` foi criado para enviar blobs com nome SHA-256 a um Release por produto/versao, autenticar pelo Git Credential Manager sem gravar token e recusar conteudo divergente. O script passou pela verificacao sintatica.
+- Compilacoes Release de Publisher e Launcher passaram com 0 erros e 0 avisos. Inno Setup 6.7.3 gratuito foi instalado em escopo de usuario. O projeto do Launcher declara 1.1.3.
+- Build staging Production 1.0.34: 180 arquivos, 141.688.172 bytes, excluindo checksum local, dados runtime e pasta Unity de backup. Busca em 11 arquivos textuais nao encontrou padroes de segredos. A licenca MIT MotionMatchingByDreaw foi incluida em `ThirdPartyNotices/MotionMatchingByDreaw-LICENSE.txt`. A build original nao foi alterada.
+- Limite Releases: <2 GiB por asset, ate 1000 assets por release, sem limite documentado de banda. Pages: site ate 1 GB, soft bandwidth 100 GB/mes e elegibilidade gratuita em repo publico; a documentacao restringe hospedagem gratuita de negocios/SaaS e transacoes. O catalogo nao recebe credenciais/pagamentos, mas o uso futuro comercial do jogo deve ser reavaliado conforme os termos. [GitHub Pages: elegibilidade e estrutura](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages), [limites/termos](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [limites de Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
+
 ## Bloqueios atuais
 
-- Origem HTTPS permanente nao informada.
-- Repositorio publico dedicado apenas autorizado para avaliacao; nome e permissao de criacao/publicacao pendentes.
-- Chave Stable anterior nao localizada localmente; nova chave autorizada, mas precisa ser gerada no ambiente protegido com senha inserida pelo proprietario.
-- Build oficial de Launcher 1.1.3 e instalador ainda nao gerados. Nenhum pacote Stable foi enviado.
-- Nenhuma alteracao foi feita em Neon, Render, build de jogo, materiais preexistentes ou arquivo `Launcher/App/public.pem`.
+- Nao ha arquivos de chave em `%LOCALAPPDATA%\\Artigo33\\Signing\\Stable-Launcher-1.1.3`. A janela interativa de geracao nao permaneceu aberta. O proprietario precisa executar no PowerShell local:
+
+  ```powershell
+  dotnet run --project C:\Users\TH\Documents\unity\artigo33\Artigo33\Launcher\Publisher -c Release -- keygen $env:LOCALAPPDATA\Artigo33\Signing\Stable-Launcher-1.1.3
+  ```
+
+  Digite e confirme no prompt uma senha de pelo menos 16 caracteres. A senha nao e exibida nem deve ser enviada no chat. O diretório de chave tem ACL restrita ao usuario atual e SYSTEM; guardar backup criptografado e senha em locais separados.
+- Sem a chave, nao e possivel assinar catalogos/manifests, criar o Launcher 1.1.3 funcional, validar o jogo, gerar o instalador ou publicar assets. Nenhum pacote Stable foi enviado.
+- Pages respondeu HTTP 200 na raiz, mas `/stable/game.json` ainda nao existe. Sem index Stable nao ha instalacao/atualizacao pelo Launcher para validar.
+- Build/teste funcional do Launcher, instalacao isolada, integridade adulterada e retomada de Range ainda pendentes da chave e da publicacao.
+- Nenhuma alteracao foi feita em Neon, Render, build original 1.0.34, materiais preexistentes ou arquivo nao rastreado `Launcher/App/public.pem`.

@@ -30,8 +30,8 @@ try
         return 0;
     }
 
-    if (args is not ["pack", "game" or "launcher", _, _, _, _])
-        throw new ArgumentException("keygen PASTA ou pack game|launcher X.Y.Z ORIGEM SAIDA CHAVE_PRIVADA");
+    if (args.Length is not (6 or 7) || args[0] != "pack" || args[1] is not ("game" or "launcher"))
+        throw new ArgumentException("keygen PASTA ou pack game|launcher X.Y.Z ORIGEM SAIDA CHAVE_PRIVADA [ASSET_BASE_HTTPS]");
     var channel = args[1];
     var source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[3]));
     var publicRoot = Path.GetFullPath(args[4]);
@@ -85,7 +85,8 @@ try
         input.Position = 0;
         Atomic(blob, input);
     }
-    var release = new Release("Artigo33", channel, args[2], assets.ToArray(), "stable");
+    string? assetBase = args.Length == 7 ? args[6] : null;
+    var release = new Release("Artigo33", channel, args[2], assets.ToArray(), "stable", assetBase);
     release.Validate(channel);
     var payload = JsonSerializer.SerializeToUtf8Bytes(release);
     var signature = key.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
