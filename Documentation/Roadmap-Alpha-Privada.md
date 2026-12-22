@@ -277,3 +277,10 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Exe aberto diretamente, janela em 1920x1080 no monitor 1920x1080; login sem autenticacao automatica. Editor original reaberto no perfil Production e log confirma LoginScene/API Render.
 - Endpoint de QA foi excluido do pacote final; asset de Development voltou ao projeto. SHA-256 verificados para 181 arquivos. Captura D3D12 indisponivel nesta sessao; revisao visual e fluxo de personagem continuam manuais.
 - A build direta esta em `Builds/Production/UnityProduction-1.0.34/Artigo33.exe`. Launcher 1.1.2 nao foi reconfigurado nem distribuido por falta de origem HTTPS Stable e chave privada correspondente.
+### Fechamento Production 1.0.34 — aprovacao manual (22/12/2026)
+
+- O proprietario relatou funcionamento satisfatorio da build Production 1.0.34 e aprovou especificamente smartphone e ESC para sair. A aprovacao nao se estende a fluxos nao declarados como testados.
+- Neon: 16/16, sem migrations pendentes; Render health `ok`, commit Live informado `941d5c4`. GitHub main estava em `941d5c4`, local em `86a208e` (dois commits Unity-build/documentacao a frente); nenhum novo backend esta nesses dois commits.
+- Unity comunica-se por configuracao Production e LoginScene permanece manual. Health esta validado; a mensagem de conexao da sessao anterior e o erro UUID nao aparecem no Player.log atual e nao permitem diagnostico retroativo.
+- Proximo item listado: proposta Etapa 8.15 `Auditoria e integracao economica`. O roadmap nao define escopo completo; detalhamento pendente, nao iniciar nem inferir funcionalidades.
+- Launcher Stable continua bloqueado por origem HTTPS e chave confiada; plano de recuperacao/rotacao controlada esta documentado no relatorio dedicado.
