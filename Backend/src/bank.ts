@@ -8,6 +8,8 @@ import { BankTransfer } from '@prisma/client';
 import { AuthModule, AccessGuard, UserId } from './auth';
 import { Database } from './database';
 
+const MAX_BANK_BALANCE = 9_223_372_036_854_775_807n;
+
 class PixInput {
   @IsUUID('4') requestId!: string;
   @IsUUID('4') recipientKey!: string;
@@ -82,6 +84,7 @@ export class Bank {
 
   async send(user: string, id: string, input: PixInput) {
     const amount = BigInt(input.cents);
+    if (amount > MAX_BANK_BALANCE) throw new BadRequestException('Valor fora do limite permitido.');
     const recipientKey = input.recipientKey.toLowerCase();
     const requestId = input.requestId;
     return this.db.$transaction(async tx => {
@@ -106,6 +109,8 @@ export class Bank {
       const to = accounts.find(a => a.key === recipientKey);
       if (!from || !to) throw missing();
       if (amount > from.balance) throw new ConflictException('Saldo bancário insuficiente.');
+      if (to.balance > MAX_BANK_BALANCE - amount)
+        throw new ConflictException('Saldo do destinatário fora do limite permitido.');
       await tx.bankAccount.update({ where: { pixKey: senderKey }, data: { balance: { decrement: amount } } });
       await tx.bankAccount.update({ where: { pixKey: recipientKey }, data: { balance: { increment: amount } } });
       return receipt(await tx.bankTransfer.create({

@@ -319,3 +319,11 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Instalação limpa 1.0.34 via **Instalar**: 181 arquivos do jogo + manifesto, estado “Pronto para jogar”; 181/181 hashes e tamanhos conferidos. **Jogar** iniciou o executável da pasta instalada. Login permaneceu manual.
 - Requests Range de blob e instalador: 206. Manifesto alterado: rejeitado. Instalação/update em jogo aberto foi bloqueado; instalação com jogo fechado e Unity Editor aberto permitida; Launcher aberto não impediu a instalação.
 - Retomada de download interrompido e atualização incremental sobre uma instalação anterior não foram simuladas. Continuidade detalhada: `Documentation/Launcher1.1.3-Publicacao-Continuidade-2026-12-22.md`.
+
+### Etapa 8.15 — Auditoria e integração econômica (22/12/2026)
+
+- Auditoria executada do saldo em mãos, BB/PIX, extratos, lojas, trocas, armazenamento, drops e rotas veiculares. Matriz, limitações e riscos: `Documentation/Etapa8.15-Auditoria-Economia-PIX.md`.
+- PIX usa saldo bancário virtual em centavos e ledger próprio `BankTransfer`; carteira em mãos (`Character.money`) permanece separada. Sem depósitos/saques ou conversão carteira/BB implementados. Lojas negociam carteira; trocas transferem recursos sem criar moeda. Não foi encontrado fluxo financeiro veicular.
+- Correção backend: limite explícito de `BIGINT` em PIX e prevenção de overflow de crédito destinatário; débito/crédito/histórico continuam na mesma transação. Nenhuma migration.
+- PostgreSQL local isolado: build e validação Prisma aprovadas; suíte completa 46 aprovada, 0 reprovadas, 0 ignoradas. Cobertura de API inclui propriedade, entradas inválidas, idempotência/retry, concorrência, conservação e rollback. Sem operação com saldos ou contas Production.
+- Homologação visual do PIX em Unity permanece pendente; também não houve teste real de dois clientes nem de notificação UI. Não houve publicação Render/Stable. Solicitar aprovação do proprietário após revisar resultados antes de deploy econômico.

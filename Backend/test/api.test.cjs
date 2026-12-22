@@ -635,8 +635,10 @@ test('BB private balances, Pix idempotency, conservation, overdraft, pagination 
   await call('GET', b + '/history', 404, undefined, token);
   const input = { requestId: randomUUID(), cents: '1', recipientKey: y.pixKey };
   const send = (body, status = 201) => call('POST', a + '/pix', status, body, token);
+  await call('POST', a + '/pix', 401, input);
   await call('POST', b + '/pix', 404, input, token);
-  for (const cents of ['0', '-5', '1.5', '1e5', '001', '99999999999999999999', 12, null])
+  await send({ ...input, requestId: randomUUID(), recipientKey: randomUUID() }, 404);
+  for (const cents of ['0', '-5', '1.5', '1e5', '001', '9223372036854775808', '99999999999999999999', 12, null])
     await send({ ...input, cents }, 400);
   await send({ ...input, senderKey: x.pixKey }, 400);
   await send({ ...input, recipientKey: x.pixKey }, 400);
@@ -651,11 +653,27 @@ test('BB private balances, Pix idempotency, conservation, overdraft, pagination 
   assert.equal((await other()).pending.id, first.id);
   await ack(b, first.id, owner.accessToken);
   assert.equal((await other()).pending, null);
+  const interrupted = { ...input, requestId: randomUUID(), cents: '2' };
+  const balanceBeforeInterrupted = BigInt((await account()).balance);
+  const abort = new AbortController();
+  const uncertain = fetch(origin + a + '/pix', { method: 'POST', signal: abort.signal,
+    headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+    body: JSON.stringify(interrupted) });
+  abort.abort();
+  await Promise.allSettled([uncertain]);
+  const recovered = await send(interrupted);
+  assert.deepEqual(await send(interrupted), recovered);
+  assert.equal((await account()).balance, String(balanceBeforeInterrupted - 2n));
+  assert.equal(await db.bankTransfer.count({ where: { senderKey: x.pixKey, requestId: interrupted.requestId } }), 1);
+  await ack(b, recovered.id, owner.accessToken);
   const left = await joinWorld(t, payer.id, token);
   const right = await joinWorld(t, character.id, owner.accessToken);
   for (const socket of [left.socket, right.socket]) socket.on('message', frame =>
     assert.doesNotMatch(frame.toString(), /balance|senderKey|recipientKey|pixKey|bank_transfers/i));
   await Promise.all(Array.from({ length: 4 }, () => send({ ...input, requestId: randomUUID() })));
+  const onlineReceipt = await call('GET', b, 200, undefined, owner.accessToken);
+  assert.ok(onlineReceipt.pending?.id);
+  assert.equal(onlineReceipt.pending.senderKey, x.pixKey);
   const opposite = { ...input, requestId: randomUUID(), recipientKey: x.pixKey };
   await Promise.all([call('POST', b + '/pix', 201, opposite, owner.accessToken),
     send({ ...input, requestId: randomUUID() })]);
@@ -663,14 +681,44 @@ test('BB private balances, Pix idempotency, conservation, overdraft, pagination 
     headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
     body: JSON.stringify({ ...input, requestId: randomUUID(), cents: '90000' }) })));
   assert.deepEqual(race.map(r => r.status).sort(), [201, 409]);
-  assert.equal((await account()).balance, '9995');
+  assert.equal((await account()).balance, '9993');
   assert.equal(BigInt((await account()).balance) + BigInt((await other()).balance), 300000n);
   assert.equal((await db.character.findUnique({ where: { id: payer.id } })).money, 0);
+  const recipientBalance = BigInt((await other()).balance);
+  const senderBalance = BigInt((await account()).balance);
+  const recipientTransfers = await db.bankTransfer.count({ where: { recipientKey: y.pixKey } });
+  await db.bankAccount.update({ where: { pixKey: y.pixKey }, data: { balance: 9223372036854775807n } });
+  try {
+    await send({ ...input, requestId: randomUUID(), cents: '1' }, 409);
+    assert.equal((await account()).balance, String(senderBalance));
+    assert.equal((await other()).balance, '9223372036854775807');
+    assert.equal(await db.bankTransfer.count({ where: { recipientKey: y.pixKey } }), recipientTransfers);
+  } finally {
+    await db.bankAccount.update({ where: { pixKey: y.pixKey }, data: { balance: recipientBalance } });
+  }
+  const failFunction = `test_pix_fail_${tag}`;
+  const failTrigger = `test_pix_fail_trigger_${tag}`;
+  const senderBeforeFailure = BigInt((await account()).balance);
+  const recipientBeforeFailure = BigInt((await other()).balance);
+  const countBeforeFailure = await db.bankTransfer.count({ where: { senderKey: x.pixKey } });
+  await db.$executeRawUnsafe(`CREATE FUNCTION public.${failFunction}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected isolated PIX failure'; END $$`);
+  await db.$executeRawUnsafe(`CREATE TRIGGER ${failTrigger} BEFORE INSERT ON public.bank_transfers FOR EACH ROW EXECUTE FUNCTION public.${failFunction}()`);
+  try {
+    await call('POST', a + '/pix', 500, { ...input, requestId: randomUUID(), cents: '1' }, token);
+  } finally {
+    await db.$executeRawUnsafe(`DROP TRIGGER IF EXISTS ${failTrigger} ON public.bank_transfers`);
+    await db.$executeRawUnsafe(`DROP FUNCTION IF EXISTS public.${failFunction}()`);
+  }
+  assert.equal(BigInt((await account()).balance), senderBeforeFailure);
+  assert.equal(BigInt((await other()).balance), recipientBeforeFailure);
+  assert.equal(await db.bankTransfer.count({ where: { senderKey: x.pixKey } }), countBeforeFailure);
   const page = await call('GET', a + '/history', 200, undefined, token);
   const tail = await call('GET', a + '/history?before=' + page.next, 200, undefined, token);
-  assert.equal(new Set([...page.items, ...tail.items].map(i => i.id)).size, 8);
-  assert.equal(tail.next, null);
-  assert.equal(tail.items.at(-1).id, first.id);
+  const last = await call('GET', a + '/history?before=' + tail.next, 200, undefined, token);
+  assert.equal(new Set([...page.items, ...tail.items, ...last.items].map(i => i.id)).size, 9);
+  assert.ok(tail.next);
+  assert.equal(last.next, null);
+  assert.equal(last.items[0].id, first.id);
   await assert.rejects(db.bankAccount.update({ where: { pixKey: x.pixKey }, data: { balance: -1n } }));
 });
 
