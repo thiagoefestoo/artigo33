@@ -284,3 +284,9 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Unity comunica-se por configuracao Production e LoginScene permanece manual. Health esta validado; a mensagem de conexao da sessao anterior e o erro UUID nao aparecem no Player.log atual e nao permitem diagnostico retroativo.
 - Proximo item listado: proposta Etapa 8.15 `Auditoria e integracao economica`. O roadmap nao define escopo completo; detalhamento pendente, nao iniciar nem inferir funcionalidades.
 - Launcher Stable continua bloqueado por origem HTTPS e chave confiada; plano de recuperacao/rotacao controlada esta documentado no relatorio dedicado.
+### Situacao das etapas e sincronizacao — 22/12/2026
+
+- Etapas 8.10 (catalogo), 8.11/8.11.1 (drops), 8.11.2 (Design System/cursor), 8.12 (lojas), 8.12.1 (menu ESC), 8.13 (trade) e 8.14 (armazenamento) estao implementadas no codigo consolidado; schema de Production cobre 16 migrations. Isso nao significa aprovacao manual feature por feature. Proprietario aprovou o teste geral da build 1.0.34 com destaque explicito para smartphone e ESC/sair.
+- Negociacao multiplayer, lojas, drops, deposito, persistencia e sincronizacao remota nao foram declarados aprovados individualmente neste registro. Motion Matching 8.14.1/8.14.2 permanece experimental, desativado por padrao e sem superioridade visual ou multiplayer comprovados; Animator legado e fallback.
+- `main` local/GitHub: `3b1cafd`; Render backend Live: `941d5c4` (confirmado pelo proprietario; os commits seguintes nao alteram backend); Neon `production/neondb`: 16 migrations, zero pendentes. Build direta Production 1.0.34 foi preservada no caminho registrado.
+- O unico proximo titulo no roadmap e a proposta Etapa 8.15 — `Auditoria e integracao economica`; nao ha escopo completo escrito. Nao inventar nem iniciar a etapa.
