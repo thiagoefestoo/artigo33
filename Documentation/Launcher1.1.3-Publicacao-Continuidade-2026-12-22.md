@@ -12,9 +12,14 @@ Data: 22/12/2026. Origem autorizada: `https://thiagoefestoo.github.io/artigo33-d
 - HTTPS Pages e URL de download do instalador responderam 200. Requests de intervalo aos assets de Releases responderam 206. `AssetBaseUrl` restringe redirects HTTPS a `github.com` e `*.githubusercontent.com`, e o cliente valida tamanho e SHA-256 após baixar.
 - A nova chave privada permanece no diretório local protegido `%LOCALAPPDATA%\Artigo33\Signing\Stable-Launcher-1.1.3`, fora do Git. A senha foi inserida somente nos prompts locais; nenhum valor foi salvo em documentação ou logs. A chave pública não é segredo e foi adicionada em `Launcher/App/public-stable-1.1.3.pem` para builds reproduzíveis. O arquivo preexistente não relacionado `Launcher/App/public.pem` foi preservado sem alterações.
 
-## Validação final pendente
+## Auditoria do bloqueio e validação final
 
-O Launcher abre e consulta o backend Production (`Servidor online`). A pasta de instalação de teste isolada é `Builds/StableTest/Games`. O Launcher informa **“Feche o Artigo33 antes de continuar.”** porque existe um processo `Artigo33.exe` Production ativo, iniciado antes do teste e não encerrado pelo agente. Para não interromper a sessão do proprietário, instalação/atualização automatizada e inicialização pelo Launcher não foram concluídas. O proprietário precisa fechar esse jogo e então clicar **Instalar** na janela aberta do Launcher 1.1.3; após isso, validar **Jogar** e a atualização. Não há alegação de fluxo integral aprovado enquanto esse passo não for executado.
+- O processo que disparava o bloqueio foi identificado como `Artigo33.exe` PID 44804, no caminho da build Production 1.0.34 original, sem janela principal (`MainWindowHandle=0`). O processo havia iniciado às 02:06; o `Player.log` terminava com limpeza/shutdown do Unity às 02:25. Foi enviado `taskkill` gracioso somente a esse PID identificado; o processo encerrou sem opção forçada. Não foi encerrado nenhum processo Unity Editor, Hub, Launcher ou auxiliar.
+- A rotina existente `EnsureStopped` consulta o nome exato `Artigo33`, portanto não corresponde ao Launcher `Artigo33.Launcher`, ao `Unity.exe`, Unity Hub, Publisher, instalador ou nomes apenas semelhantes. O bloqueio era um processo residual real com nome/path do jogo, não falso positivo de Launcher ou Editor. Depois de removê-lo graciosamente, a instalação funcionou com o Unity Editor aberto; não houve mudança no código do Launcher e não é necessária a versão 1.1.4.
+- A primeira tentativa isolada também expôs uma quebra de linha CR/LF na configuração temporária `folder.txt` criada para o teste, gerando um caminho inválido. O arquivo de teste foi regravado sem quebra de linha e o Launcher foi reiniciado. Não é defeito do valor produzido pelo seletor normal da interface.
+- Instalação pela ação **Instalar** concluída em `Builds/StableTest/Games`: 182 arquivos (181 do jogo e manifesto assinado), 141.726.881 bytes; tela mostrou `Versão instalada 1.0.34` e `Pronto para jogar`. Os 181 caminhos do pacote foram comparados por tamanho e SHA-256 com zero divergências.
+- A ação **Jogar** verificou os arquivos e abriu `Builds/StableTest/Games/game/1.0.34/Artigo33.exe`. O processo foi confirmado ativo. Unity Editor também permanecia aberto; instalação/jogo não foram bloqueados por ele. Nenhuma credencial foi inserida e não houve login automático.
+- Catalog game/launcher e manifests versionados foram verificados novamente. Requests HTTP Range para blob de jogo e instalador retornaram 206, uma byte. Manifesto com assinatura adulterada foi rejeitado. Não foi simulado corte de uma transferência completa seguido de retomada.
 
 Não foi encontrado certificado Authenticode de código. O instalador não tem assinatura Authenticode; a verificação criptográfica do catálogo de distribuição continua ativa e é independente dessa assinatura.
 
@@ -22,8 +27,6 @@ Não foi encontrado certificado Authenticode de código. O instalador não tem a
 
 Sem mudanças em Unity/Production 1.0.34, Neon, Render, bancos, contas, personagens, migrations, Motion Matching, ou Launcher 1.1.2. A build existente foi empacotada sem recompilação. Nenhuma chave privada, credencial, backup ou arquivo de build foi adicionada ao Git. A etapa 8.15 e a etapa 9 não foram iniciadas.
 
-## Próximo passo manual
+## Estado para teste manual
 
-1. Fechar o jogo Production já aberto.
-2. Na janela `Artigo33` do Launcher 1.1.3, pressionar **Instalar** e aguardar a verificação SHA-256 e o download.
-3. Pressionar **Jogar** e confirmar manualmente login/personagem. Isso não substitui a validação dos demais fluxos do jogo.
+O jogo iniciado pelo Launcher e a janela do Launcher permanecem abertos. A LoginScene está disponível para autenticação manual. Não foi autenticado nem alterado qualquer dado de conta/personagem. A verificação de retomada após interrupção de download e o teste de atualização sobre uma versão anterior permanecem pendentes; a instalação limpa 1.0.34, a verificação de hash e a inicialização pelo Launcher foram efetivamente executadas.
