@@ -56,7 +56,11 @@ foreach ($file in $payload.Files) {
     }
     $uploadBase = ([string]$release.upload_url -replace '\{.*$','')
     $name = [Uri]::EscapeDataString([string]$file.Sha256)
-    Invoke-RestMethod -Uri "$uploadBase`?name=$name" -Headers $headers -Method Post -ContentType 'application/octet-stream' -InFile $blob | Out-Null
+    $uploaded = Invoke-RestMethod -Uri "$uploadBase`?name=$name" -Headers $headers -Method Post -ContentType 'application/octet-stream' -InFile $blob
+    if ($uploaded.size -ne $file.Size -or $uploaded.digest -and $uploaded.digest -cne "sha256:$($file.Sha256.ToLowerInvariant())") {
+        throw "GitHub confirmou asset com tamanho/digest divergente: $($file.Sha256)."
+    }
+    $existing[$file.Sha256] = $uploaded
 }
 if ($InstallerPath) {
     if (!(Test-Path -LiteralPath $InstallerPath -PathType Leaf)) { throw 'Instalador local ausente.' }

@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <Version>1.1.3</Version>
     <PlatformTarget>x64</PlatformTarget>
-    <StablePublicKey Condition="'$(StablePublicKey)' == ''">public.pem</StablePublicKey>
+    <StablePublicKey Condition="'$(StablePublicKey)' == ''">public-stable-1.1.3.pem</StablePublicKey>
     <StableOrigin Condition="'$(StableOrigin)' == ''">origin.txt</StableOrigin>
     <AssemblyName>Artigo33.Launcher</AssemblyName>
     <RootNamespace>Artigo33.Launcher</RootNamespace>

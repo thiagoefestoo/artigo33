@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][uri]$Origin,
-    [Parameter(Mandatory)][string]$PublicKey,
+    [string]$PublicKey = (Join-Path $PSScriptRoot 'App\public-stable-1.1.3.pem'),
     [string]$Compiler = 'ISCC.exe',
     [string]$SigningThumbprint,
     [uri]$TimestampUrl

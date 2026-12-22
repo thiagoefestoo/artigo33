@@ -80,12 +80,4 @@ Nao adicionar taxas, impostos, salarios, classe Empresario, mercado global ou no
 
 ## Estado corrente apos autorizacao de distribuicao
 
-Os bloqueios registrados acima foram atualizados assim: a chave agora existe localmente (2665 bytes criptografados/624 bytes publicos, ACL protegida); o Launcher 1.1.3 e o instalador estao compilados. A origem Pages respondeu 200. O par RSA ainda precisa ser confirmado pelo prompt interativo, e os manifests ainda nao foram gerados/publicados.
-
-Para finalizar sem enviar a senha pelo chat, execute num PowerShell visivel:
-
-```powershell
-powershell -NoExit -ExecutionPolicy Bypass -File C:\Users\TH\Documents\unity\artigo33\Artigo33\Builds\Create-StableManifests.ps1
-```
-
-Digite a mesma senha da chave nos tres prompts protegidos (`key-check`, `pack game`, `pack launcher`). Depois deste passo, o agente pode enviar assets por GitHub Releases e publicar os catalogos no branch Pages. A build do instalador nao foi Authenticode-assinada (nenhum certificado disponivel); manifests assinados RSA-PSS/SHA-256 permanecem obrigatorios.
+Os itens acima foram concluídos e substituídos pelo registro de continuidade em `Documentation/Launcher1.1.3-Publicacao-Continuidade-2026-12-22.md`. A chave publica versionada em `Launcher/App/public-stable-1.1.3.pem` e segura para distribuir; a chave privada continua fora do Git. O Launcher instala com assinatura do catálogo RSA-PSS/SHA-256. O instalador não possui assinatura Authenticode porque não há certificado de assinatura de código configurado.
