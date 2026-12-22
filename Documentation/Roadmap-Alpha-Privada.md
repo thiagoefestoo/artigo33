@@ -256,3 +256,8 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Backup oficial foi criado e restaurado em PostgreSQL 18.7 local descartável; dump preservado sob .local, com hash e contagens registrados no relatório técnico.
 - As seis migrations pendentes foram ensaiadas em cópia restaurada e aplicadas em Production por prisma migrate deploy. Status 16/16; world_drops e preflight completo validados; contagens existentes preservadas.
 - Build/testes backend: 45 aprovados, 0 falhos, 1 ignorado. Render ainda está no commit informado pelo proprietário até concluir push/deploy e health check.
+
+### Atualizacao posterior — consolidacao Production (22/12/2026)
+
+- Estado posterior descrito em `Documentation/IntegrationUnityBackendSchema-2026-12-22.md`: backup novo restaurado e validado, seis migrations aplicadas em Production (16/16), push fast-forward `main` para `d3dff4b`, health Render `ok` e rota nova de storage presente (401 sem autenticacao).
+- Como `render.yaml` tem deploy automatico desligado e o SHA Live nao e exposto por health, a confirmacao final do deploy exige conferir `d3dff4b` no painel Render. Login, selecao e WorldScene continuam aguardando autenticacao manual e reproducao segura do erro UUID; nenhuma credencial foi usada pelo agente.
