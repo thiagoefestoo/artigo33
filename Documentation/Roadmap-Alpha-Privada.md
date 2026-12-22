@@ -234,3 +234,10 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - A sessão original foi salva e reaberta no mesmo projeto. A primeira compilação revelou chamada de API Unity inexistente, corrigida para `SaveCurrentModifiedScenesIfUserWants()`. O menu compilou, Production foi selecionado e confirmado no Console (`https://artigo33.onrender.com`) e no rótulo da LoginScene (`AMBIENTE PRODUCTION`). O Editor permanece no Play Mode na LoginScene, campos vazios, pronto para o proprietário digitar credenciais; nenhuma autenticação foi feita.
 - A causa do erro de login segue inconclusiva até conferir `ALPHA_PRIVATE_MODE`/`ALPHA_ALLOWED_EMAILS` no Render. Nenhum mecanismo de segurança foi desativado.
 - Procedimentos seguros de backup e restauração local foram preparados em `Tools/Backup-Artigo33-Production.ps1` e `Tools/Restore-Verify-Artigo33-Production.ps1`. A geração de backup exige rotação da credencial PostgreSQL comprometida; nenhum dump ou migration foi executado.
+
+
+## Correção de integração (22/12/2026)
+
+- Cliente valida UUIDs de personagem antes das rotas e registra rota sanitizada para erros UUID; endpoint exato aguarda reprodução manual pois a captura original não foi preservada.
+- Backend falha cedo, antes de inicializar serviços, se as seis migrations/tabelas requeridas estiverem ausentes; sem alterações em Production nesta execução.
+- A consolidação Production permanece bloqueada por rotação da credencial PostgreSQL exposta e backup atual com restauração validada. Não avançar Etapa 8.15/9.

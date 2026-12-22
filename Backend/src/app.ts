@@ -9,7 +9,7 @@ import helmet from 'helmet';
 import { AuthModule } from './auth';
 import { BankModule } from './bank';
 import { CharactersModule } from './characters';
-import { Database, DatabaseModule } from './database';
+import { Database, DatabaseModule, SchemaCompatibilityError } from './database';
 import { databaseDiagnostics } from './database-diagnostics';
 import { EconomyModule } from './economy';
 import { GameOperationsModule } from './game-operations';
@@ -111,6 +111,15 @@ export async function createApp() {
     logger: new ConsoleLogger({ json: true }),
     bodyParser: false,
   });
+  // Run this before app.listen()/onModuleInit so DropsService and other services cannot issue
+  // Prisma queries against a schema that the deployed database has not received yet.
+  try {
+    await app.get(Database).assertSchemaCompatibility();
+  } catch (error) {
+    await app.close();
+    if (error instanceof SchemaCompatibilityError) throw error;
+    throw new SchemaCompatibilityError('Falha segura na validação prévia do schema.');
+  }
   app.set('trust proxy', trustProxy);
   app.use(helmet());
   app.useBodyParser('json', { limit: '32kb' });

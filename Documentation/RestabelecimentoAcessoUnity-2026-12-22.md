@@ -46,3 +46,10 @@ Checkpoint de origem: `421ea70`
 6. Recuperar `origin.txt` oficial e a chave privada Stable no cofre/local seguro; não criar nova identidade de assinatura sem um plano de migração do Launcher.
 
 Nenhuma conta, personagem, saldo, inventário, banco QA/Production ou branch foi alterado. Nenhum backend foi publicado, nenhum push foi feito e nenhuma build foi gerada.
+
+## Correção da integração Unity/backend (22/12/2026)
+
+- UUID: `CharacterApiClient.List()` agora exige GUID para cada personagem e todas as rotas `/characters/{id}` normalizam a entrada como UUID. `ApiClient` registra somente método, rota com UUIDs mascarados e status quando uma resposta contém erro UUID. A captura local do erro original não existe; o endpoint exato ainda precisa ser confirmado na próxima reprodução manual.
+- Backend: startup agora verifica migration history e tabelas requeridas antes de iniciar workers. O erro de drops decorre de `DropsService.onModuleInit()` usar `worldDrop.updateMany()` enquanto `public.world_drops` não existe, correspondente à migration `20261221000200_world_item_drops` pendente no estado de produção anteriormente observado.
+- `npm.cmd run build` passou; `npm.cmd test`: 45 aprovados, 0 reprovados, 1 ignorado (PostgreSQL nativo multi-connection).
+- Nenhuma conexão autenticada, migration, alteração de banco, backup, publicação, push ou build foi realizada. A rotação da credencial e backup recuperável continuam bloqueios para produção.

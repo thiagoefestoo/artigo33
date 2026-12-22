@@ -2,6 +2,7 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { createApp } from './app';
+import { SchemaCompatibilityError } from './database';
 
 async function start() {
   const port = Number(process.env.PORT ?? 3000);
@@ -12,6 +13,10 @@ async function start() {
 }
 
 void start().catch(error => {
-  new Logger('Bootstrap').error({ event: 'startup_failed', errorType: error.name, message: error.message });
+  new Logger('Bootstrap').error({
+    event: 'startup_failed',
+    errorType: error instanceof Error ? error.name : 'Unknown',
+    ...(error instanceof SchemaCompatibilityError ? { message: error.message } : {}),
+  });
   process.exitCode = 1;
 });

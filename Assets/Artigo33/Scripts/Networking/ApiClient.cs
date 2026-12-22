@@ -40,11 +40,13 @@ namespace Artigo33
             var json = request.downloadHandler.text;
             if (request.result != UnityWebRequest.Result.Success)
             {
-                if (request.responseCode <= 0) throw new ApiException(0, "Falha de conexão com a API. Tente novamente.");
+                if (request.responseCode <= 0) throw new ApiException(0, "Falha de conex\u00e3o com a API. Tente novamente.");
                 string message = null;
                 try { message = JsonUtility.FromJson<ApiError>(json)?.message; }
                 catch (ArgumentException) { }
-                throw new ApiException(request.responseCode, message ?? $"A API recusou a operação ({request.responseCode}).");
+                if (!string.IsNullOrEmpty(message) && message.IndexOf("uuid", StringComparison.OrdinalIgnoreCase) >= 0)
+                    Debug.LogError($"API UUID validation failed: {method} {DiagnosticRoute(path)} status={request.responseCode}. Request credentials and body omitted.");
+                throw new ApiException(request.responseCode, message ?? $"A API recusou a opera\u00e7\u00e3o ({request.responseCode}).");
             }
             if (string.IsNullOrWhiteSpace(json)) return default;
             if (typeof(T) == typeof(CharacterList) || typeof(T) == typeof(Artigo33.Tests.InventoryEquipment.ItemCatalogResponse) ||
@@ -52,7 +54,15 @@ namespace Artigo33
                 typeof(T) == typeof(PlayerTradeActiveResponse) || typeof(T) == typeof(PlayerTradeInventoryResponse))
                 json = "{\"items\":" + json + "}";
             try { return JsonUtility.FromJson<T>(json); }
-            catch (ArgumentException) { throw new ApiException(request.responseCode, "Resposta inválida da API."); }
+            catch (ArgumentException) { throw new ApiException(request.responseCode, "Resposta inv\u00e1lida da API."); }
+        }
+
+        private static string DiagnosticRoute(string path)
+        {
+            var parts = (path ?? string.Empty).Split('/');
+            for (int i = 0; i < parts.Length; i++)
+                if (Guid.TryParse(parts[i], out _)) parts[i] = "{uuid}";
+            return "/" + string.Join("/", parts).TrimStart('/');
         }
     }
 }

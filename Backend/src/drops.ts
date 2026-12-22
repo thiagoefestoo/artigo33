@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, Get, Headers, Injectable, Module, Param, ParseUUIDPipe, Post, UnauthorizedException } from '@nestjs/common';
+import { Body, ConflictException, Controller, Get, Headers, Injectable, Logger, Module, Param, ParseUUIDPipe, Post, UnauthorizedException } from '@nestjs/common';
 import { IsInt, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { Auth, AuthModule } from './auth';
@@ -22,9 +22,16 @@ const ttlSeconds = () => {
 
 @Injectable()
 export class DropsService {
+  private readonly logger = new Logger(DropsService.name);
   private timer?:NodeJS.Timeout;
   constructor(private readonly db:Database, private readonly world:World) {}
-  async onModuleInit() { await this.refresh(); this.timer=setInterval(()=>void this.refresh(),15000); this.timer.unref(); }
+  async onModuleInit() {
+    await this.refresh();
+    this.timer=setInterval(()=>void this.refresh().catch(error => {
+      this.logger.warn({ event: 'world_drop_refresh_failed', errorType: error instanceof Error ? error.name : 'Unknown' });
+    }),15000);
+    this.timer.unref();
+  }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
   async refresh() {

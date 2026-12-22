@@ -20,7 +20,7 @@ namespace Artigo33
             if (response?.items == null)
                 throw new ApiException(502, "A API retornou uma lista de personagens inválida.");
             if (response.items.Length > 3 || Array.Exists(response.items, item => item == null ||
-                string.IsNullOrWhiteSpace(item.id) || string.IsNullOrWhiteSpace(item.name)))
+                !Guid.TryParse(item.id, out _) || string.IsNullOrWhiteSpace(item.name)))
                 throw new ApiException(502, "A API retornou dados de personagem inválidos.");
             return response.items;
         }
@@ -54,10 +54,16 @@ namespace Artigo33
             if (File.Exists(path) && File.ReadAllText(path) == input.requestId) File.Delete(path);
             return saved;
         }
-        public Task<CharacterData> Get(string id) => api.Send<CharacterData>("GET", "/characters/" + id);
-        public Task<CharacterData> Select(string id) => api.Send<CharacterData>("POST", "/characters/" + id + "/select");
+        public Task<CharacterData> Get(string id) => api.Send<CharacterData>("GET", CharacterRoute(id));
+        public Task<CharacterData> Select(string id) => api.Send<CharacterData>("POST", CharacterRoute(id) + "/select");
         public Task<CharacterData> Update(string id, Appearance appearance, int appearanceVersion) =>
-            api.Send<CharacterData>("PATCH", "/characters/" + id, new UpdateAppearance { appearanceVersion = appearanceVersion, appearance = appearance });
-        public Task Delete(string id) => api.Send<object>("DELETE", "/characters/" + id);
+            api.Send<CharacterData>("PATCH", CharacterRoute(id), new UpdateAppearance { appearanceVersion = appearanceVersion, appearance = appearance });
+        public Task Delete(string id) => api.Send<object>("DELETE", CharacterRoute(id));
+        private static string CharacterRoute(string id)
+        {
+            if (!Guid.TryParse(id, out var parsed))
+                throw new ApiException(502, "O identificador de personagem recebido da API n\u00e3o \u00e9 um UUID; nenhuma rota foi chamada.");
+            return "/characters/" + parsed.ToString("D");
+        }
     }
 }
