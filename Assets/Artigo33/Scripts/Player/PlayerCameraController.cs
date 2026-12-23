@@ -97,8 +97,8 @@ namespace Artigo33
             shotShakeRendered = true;
             float remaining = Mathf.Clamp01((shotShakeUntil - Time.unscaledTime) / 0.065f);
             float phase = (shotShakeUntil - Time.unscaledTime) * 165f;
-            transform.position += transform.right * (Mathf.Sin(phase) * 0.0049f * remaining);
-            transform.rotation = preShotRenderRotation * Quaternion.Euler(-0.308f * remaining, 0f, Mathf.Sin(phase) * 0.112f * remaining);
+            transform.position += transform.right * (Mathf.Sin(phase) * 0.005635f * remaining);
+            transform.rotation = preShotRenderRotation * Quaternion.Euler(-0.3542f * remaining, 0f, Mathf.Sin(phase) * 0.1288f * remaining);
         }
 
         private void EndShotRender(ScriptableRenderContext context, Camera camera)

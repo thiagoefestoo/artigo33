@@ -491,3 +491,10 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - GitHub Release `game-1.0.42` e Stable Pages commit `1b4a205`; Launcher 1.1.3. Manifesto público assinado RSA-PSS/SHA-256 validado.
 - 180 caminhos/175 blobs; 175 assets no Release, 0 ausentes e 0 divergências de tamanho/digest. Download HTTPS do exe: 667.136 bytes, SHA-256 confere; Range 206 com 65.536 bytes. Production 1.0.41 permanece rollback.
 - Smoke test aprovado; validação visual/multiplayer automatizada dispensada, homologação do proprietário pendente. Render/Neon/dados persistentes sem alteração; nenhuma migration.
+
+### Production 1.0.43 — reação ao disparo (23/12/2026)
+
+- Tronco de 1,4° para 1,82° (+30%) no mesmo ciclo de recoil local e remoto. Screen Shake local +15% nos três componentes, mantendo 65 ms e restauração da câmera após renderizar.
+- Sem mudanças em braços, mira, efeitos de boca, Animator, BodyAnimation, locomoção, escala 0,9, física, rede ou serviços. Sem migrações.
+- Unity 6000.6.1f1 Release Windows x64, quatro cenas, 141.911.032 bytes. Smoke sem login por mais de 12 s, fechamento normal via WM_CLOSE (código 0).
+- Homologar conforto em rajadas e reação local/remota após reconexão. Stable 1.0.42 preservada para rollback. Manifesto RSA-PSS/SHA-256 e 180 hashes locais validados.
