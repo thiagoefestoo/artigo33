@@ -509,3 +509,10 @@ Base Stable 1.0.43 em `02dba8e`. Apenas backend. Civil mantém o código UNEMPLO
 - Configuração de objetivos, missões e patentes vazia por padrão. Ingresso e promoções permanecem bloqueados até autorização do conteúdo. Sem rotas novas, cliente, mapa ou interfaces.
 - Build e validação Prisma aprovados. PostgreSQL nativo descartável e teste de migração com dados existentes, 48/48 testes aprovados. Sem homologação multiplayer em clientes reais.
 - Pendente de autorização para QA e implantação. Conferir backup e rollback antes de aplicar `20261223000100_character_training` e só depois implantar o backend. Não remover colunas com progresso salvo. Nenhuma alteração em Neon, Render ou Launcher Stable.
+## 9.2 — Missões no backend · candidata 1.0.44
+
+- Catálogo interno vazio até aprovação do conteúdo. Usar chaves novas ao mudar objetivos ou recompensas. Sem rotas públicas.
+- Missões gerais e de classe são únicas por personagem. Formação e prova final usam a tentativa da 9.1. Trocar de formação invalida o progresso anterior. Estados persistidos ACTIVE, READY e COMPLETED.
+- Eventos do servidor validam dono, classe, formação, nível e objetivos na transação. XP geral opcional de 100 nas missões gerais e de classe. XP de classe conforme regras da 9.1. A prova final permite ingresso a partir do nível 10 com formação completa.
+- Build, Prisma e 50/50 testes locais aprovados em PostgreSQL nativo descartável. Reconexão e multiplayer em clientes reais ainda não homologados.
+- QA e implantação pendentes. Verificar backup e rollback antes de aplicar 20261223000200_missions após a migration da 9.1. Preservar MissionRun em reversão do backend. Sem aplicação no Neon ou publicação em Render e Stable.

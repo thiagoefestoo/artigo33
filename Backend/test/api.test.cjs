@@ -277,6 +277,71 @@ test('voluntary drops are server-owned, protected-item safe, and idempotent', as
   assert.equal(await db.worldDrop.count({where:{itemId:item.id}}),1);
 });
 
+test('mission catalog rejects ambiguous objectives, duplicate keys and invalid rewards', () => {
+  const { Missions } = require('../dist/missions');
+  const d = { key: 'one', kind: 'general', minLevel: 1, objectives: ['a'] };
+  for (const list of [[d, d], [{ ...d, objectives: [] }], [{ ...d, objectives: ['a', 'a'] }],
+    [{ ...d, awardXp: 500 }], [{ ...d, minLevel: 0 }]])
+    assert.throws(() => new Missions(null, null, list), RangeError);
+});
+
+test('mission ownership, persisted objectives, expired training, admission and single rewards', async () => {
+  const { Missions } = require('../dist/missions');
+  const { Careers } = require('../dist/careers');
+  const { Progression } = require('../dist/progression');
+  const db = app.get(Database);
+  const rules = { objectives: ['credit'], xpPerLevel: 50, missionXp: { job: 75 }, ranks: [] };
+  const careers = new Careers({ POLICE: rules, BUSINESS: rules, CRIMINAL: rules });
+  const base = { path: 'POLICE', minLevel: 1, objectives: ['a'] };
+  const definitions = [
+    { ...base, key: 'prep', kind: 'training', credit: 'credit' },
+    { ...base, key: 'exam', kind: 'final' },
+    { ...base, key: 'job', kind: 'career', objectives: ['a', 'b'], awardXp: true },
+    { ...base, key: 'bad', kind: 'career', awardXp: true },
+  ];
+  const service = () => new Missions(careers, app.get(Progression), definitions);
+  const m = service();
+  const id = character.id;
+  const rollback = new Error('mission rollback');
+  await assert.rejects(db.$transaction(async tx => {
+    const args = [tx, profile.id, id];
+    const first = await careers.start(...args, 'POLICE');
+    await assert.rejects(app.get(Missions).start(...args, 'prep', first), RangeError);
+    await assert.rejects(m.start(tx, randomUUID(), id, 'prep', first), RangeError);
+    await assert.rejects(m.start(...args, 'job'), RangeError);
+    await assert.rejects(m.start(...args, 'exam', first), RangeError);
+    await m.start(...args, 'prep', first);
+    await careers.start(...args, 'BUSINESS');
+    const attempt = await careers.start(...args, 'POLICE');
+    await assert.rejects(m.objective(...args, 'prep', 'a', first), RangeError);
+    await tx.character.update({ where: { id }, data: { level: 10, totalXp: 4500, currentXp: 0 } });
+    await m.start(...args, 'exam', attempt);
+    await m.objective(...args, 'exam', 'a', attempt);
+    await assert.rejects(m.complete(...args, 'exam', attempt), RangeError);
+    await m.start(...args, 'prep', attempt);
+    await m.objective(...args, 'prep', 'a', attempt);
+    await m.complete(...args, 'prep', attempt);
+    await m.complete(...args, 'exam', attempt);
+    await assert.rejects(m.complete(...args, 'exam', attempt), RangeError);
+    await m.start(...args, 'bad');
+    await m.objective(...args, 'bad', 'a');
+    await assert.rejects(m.complete(...args, 'bad'), RangeError);
+    await m.start(...args, 'job');
+    await assert.rejects(m.objective(...args, 'job', 'fake'), RangeError);
+    await m.objective(...args, 'job', 'a');
+    await m.objective(...args, 'job', 'a');
+    assert.deepEqual((await service().start(...args, 'job')).objectives, ['a']);
+    await assert.rejects(m.complete(...args, 'job'), RangeError);
+    assert.equal((await m.objective(...args, 'job', 'b')).state, 'READY');
+    await m.complete(...args, 'job');
+    assert.equal((await service().complete(...args, 'job')).state, 'COMPLETED');
+    const c = await tx.character.findUniqueOrThrow({ where: { id } });
+    assert.deepEqual([c.career, c.careerXp, c.careerLevel, c.totalXp], ['POLICE', 75, 2, 4600]);
+    throw rollback;
+  }), rollback);
+  assert.equal(await db.missionRun.count({ where: { characterId: id } }), 0);
+});
+
 test('server-only training, permanent career, independent XP and eight ranks', async () => {
   const db = app.get(Database);
   const { Careers } = require('../dist/careers');

@@ -18,6 +18,7 @@ import { WorldModule } from './world';
 import { InventoryModule } from './inventory';
 import { ProfileModule } from './profile';
 import { ProgressionModule } from './progression';
+import { MissionsModule } from './missions';
 import { neonUrls } from './neon-config';
 import { OperationsModule } from './operations';
 import { AlphaAccess } from './alpha-access';
@@ -88,7 +89,7 @@ class ApiErrors implements ExceptionFilter {
 @Module({
   imports: [
     DatabaseModule, AuthModule, CharactersModule, OperationsModule, GameOperationsModule,
-    EconomyModule, BankModule, InventoryModule, ProgressionModule, ProfileModule, VehiclesModule, WorldModule,
+    EconomyModule, BankModule, InventoryModule, ProgressionModule, ProfileModule, MissionsModule, VehiclesModule, WorldModule,
     DropsModule, StoresModule, PlayerTradesModule, StorageModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   controllers: [HealthController],

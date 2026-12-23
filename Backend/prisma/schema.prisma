@@ -191,6 +191,24 @@ model CareerChange {
   toCareer Career
 }
 
+enum MissionState {
+  ACTIVE
+  READY
+  COMPLETED
+}
+
+model MissionRun {
+  characterId String @db.Uuid
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  key String
+  scope String
+  state MissionState @default(ACTIVE)
+  objectives String[] @default([])
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+  @@id([characterId, key, scope])
+}
+
 model CareerMission {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   characterId String @db.Uuid
@@ -224,6 +242,7 @@ model Character {
   careerJoinedAt DateTime?
   careerHistory CareerChange[]
   completedMissions CareerMission[]
+  missionRuns MissionRun[]
   criminalRecords CriminalRecord[]
   profession String @default("Desempregado")
   respect Int @default(0)
