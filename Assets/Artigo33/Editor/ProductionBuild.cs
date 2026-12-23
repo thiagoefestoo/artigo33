@@ -12,12 +12,12 @@ namespace Artigo33.EditorTools
     /// <summary>Explicit Release build entry point for the original Production client.</summary>
     public static class ProductionBuild
     {
-        private const string Version = "1.0.38";
+        private const string Version = "1.0.39";
         private const string ProductionApi = "https://artigo33.onrender.com";
         private const string DevelopmentApiAsset = "Assets/Artigo33/Resources/Artigo33ApiDevelopment.asset";
         private const string QuarantinedDevelopmentApiAsset = "Assets/Artigo33/Editor/Artigo33ApiDevelopment.BuildExcluded.asset";
 
-        [MenuItem("ARTIGO33/Build/Production Windows x64 1.0.38")]
+        [MenuItem("ARTIGO33/Build/Production Windows x64 1.0.39")]
         public static void BuildWindowsX64()
         {
             var endpoint = ApiConfig.ConfiguredAddress(false);

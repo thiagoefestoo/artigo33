@@ -456,3 +456,11 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 
 - Escala uniforme 90% aplicada somente à raiz visual compartilhada do prefab; local e remoto usam o mesmo visual. Corpo/animações originais preservados. Física, collider, câmera, veículos e protocolo não foram modificados; MxM continua removido.
 - Smoke test da candidata aprovado. Production 1.0.38 publicada em GitHub Releases e Stable; 180 entradas, 175 blobs únicos, RSA-PSS/SHA-256, hashes e amostra HTTPS verificados, Range 206. Homologação visual de tamanho e posição dos pés aguarda o proprietário. Release 1.0.37 permanece para rollback. Detalhes: `Documentation/Etapa8.16-EscalaPersonagem-Production-1.0.38.md`.
+
+### Etapa 8.16 — pacotes de locomoção normal e pistola — candidata Production 1.0.39
+
+- Os FBXs usados foram importados como Humanoid (`CreateFromThisModel`); clips referenciados têm `isHumanMotion=true` e Avatars válidos. `ArmatureAvatar` permanece válido; o prefab visual segue em escala uniforme 0,9.
+- Árvores 2D instaladas em `A33Locomotion78` e `A33Locomotion78_SmartphoneTransformMaskTest`, preservando camadas de mira, pose da pistola e smartphone. `IsEquipped` alterna suavemente entre árvores normal e pistola nos presenters local/remoto. Root Motion, controle físico e protocolo XYZ não mudaram.
+- O ciclo `Run_S` anterior segue para ré, ausente no pacote normal. Pistola usa idle, walk/run frontal e reverso, strafe e arcos diagonais. Clipes discretos de giro, salto e ajoelhar não foram conectados sem gatilho/estado correspondente; não há clipes dedicados de partida/parada.
+- Release Windows x64 1.0.39 compilada; smoke test básico (12 s, saída normal) aprovado. Homologação visual manual segue com o proprietário. Release 1.0.38 é o rollback.
+- Stable ainda não foi atualizado. Render `577df79`, Neon e dados persistentes não mudaram; sem migrations. Detalhes: `Documentation/Etapa8.16-LocomotionPacks-Production-1.0.39.md`.

@@ -134,3 +134,10 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 - Unity compilou Release x64, quatro cenas, 141.906.232 bytes. Smoke test de abertura/fechamento passou. Stable 1.0.38 publicado; Launcher 1.1.3. RSA-PSS/SHA-256 válido; 180 itens, 175 blobs e digests verificados. Amostra HTTPS hash-validada e Range 206/65.536 bytes.
 - Homologação visual manual de escala/pés pendente, conforme solicitação do proprietário. Release 1.0.37 continua como rollback. Render permanece no SHA informado `577df79`; sem migrations ou mudanças de banco.
 - Detalhes: `Documentation/Etapa8.16-EscalaPersonagem-Production-1.0.38.md`.
+
+### Production 1.0.39 — novos pacotes de locomoção
+
+- 14 FBXs normais e 21 FBXs de pistola foram inspecionados; 13 e 20, respectivamente, foram importados Humanoid (o X Bot de demonstração foi excluído). Todos os clips importados têm Avatar válido e motion Humanoid. Controllers ativos/fallback de smartphone preservam camadas existentes.
+- Base normal usa idle, walk, run, side walk/run e mantém o antigo `Run_S` para ré. Árvore equipada usa idle, walk/run para frente e ré, strafe e arcos. Transições usam `IsEquipped` com blend de 0,22 s. Movimento e input continuam responsabilidade de PlayerController/CharacterController; escala 0,9, Root Motion desligado, XYZ e veículos não foram alterados.
+- Candidata Windows x64 Release 1.0.39 compilada. Smoke básico: abriu durante 12 s, aceitou fechamento e saiu normalmente. Não foi feito teste visual nem multiplayer nesta rodada; estes ficam para homologação manual. Production 1.0.38 permanece preservada.
+- Launcher 1.1.3 e backend `577df79` mantidos; sem Render/Neon/migrations. Distribuição Stable ainda pendente de publicação. Relatório: `Documentation/Etapa8.16-LocomotionPacks-Production-1.0.39.md`.
