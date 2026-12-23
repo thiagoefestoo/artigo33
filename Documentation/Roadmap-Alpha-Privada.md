@@ -437,3 +437,9 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - O prefab compartilhado mantém os seis offsets de `A33ManualArmPose` em zero, preservando a pose de mira.
 - Production 1.0.36 foi recompilada como Release Windows x64 (4 cenas, 206.988.393 bytes; SHA-256 do executável `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`). A candidata permanece local.
 - `/health` Render está `ok`, mas não divulga SHA Live; `render.yaml` exige Manual Deploy. Stable continua em 1.0.34/Launcher 1.1.3. Retomada e atualização incremental não foram testadas; não houve publicação nem migration.
+### Publicação Stable Production 1.0.36 concluída — 23/12/2026
+
+- Render `artigo33-api` Live em `577df79` (SHA informado/confirmado no Dashboard pelo proprietário), health `ok`; sem migrations. Neon e dados não foram alterados.
+- GitHub Release `game-1.0.36` publicado com 176 assets imutáveis (181 arquivos/176 hashes únicos no manifesto). Pages `stable/game.json` live em 1.0.36; Launcher segue 1.1.3. Manifesto live RSA-PSS/SHA-256 validado; commit Pages `d0dedc3`.
+- Atualizador real reutilizou 174 arquivos da instalação 1.0.34, baixou 7 e retomou fragmento Range de 1 MiB; todos os hashes finais foram verificados. HTTPS Range retornou 206. Build Release cumulativa existente: 4 cenas, 206.988.393 bytes; SHA-256 exe `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`.
+- Rollback é coordenado: para cliente 1.0.34, reverter backend ao commit anterior ao gate v2 (`e51b91e^`) e só então retornar catálogo game a 1.0.34. Detalhes: `Documentation/Etapa8.16-Production-1.0.36-Publicacao.md`.
