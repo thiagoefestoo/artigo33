@@ -9,7 +9,7 @@ namespace Artigo33
         internal ShoulderPose pose;
         void LateUpdate()
         {
-            if (pose) pose.ApplyVisualRecoil(4.2f);
+            if (pose) pose.ApplyVisualRecoil(5.46f);
         }
     }
 }

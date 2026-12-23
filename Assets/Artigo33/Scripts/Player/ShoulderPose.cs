@@ -294,6 +294,9 @@ namespace Artigo33
             }
             MoveArm(right);
             MoveArm(left);
+            // The same short recoil envelope drives a tiny additive chest response.
+            // SavePose/Restore brackets this each frame, so it cannot accumulate.
+            chest.localRotation = chest.localRotation * Quaternion.Euler(-1.4f * recoil, 0f, 0f);
         }
 
         void LateUpdate()

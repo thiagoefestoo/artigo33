@@ -26,7 +26,7 @@ namespace Artigo33.Combat
             main.duration = .07f;
             main.startLifetime = .07f;
             main.startSpeed = 0f;
-            main.startSize = .30f;
+            main.startSize = .36f;
             main.maxParticles = 2;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             var emission = burst.emission;
@@ -71,13 +71,13 @@ namespace Artigo33.Combat
             var outer = new ParticleSystem.EmitParams
             {
                 startLifetime = .065f,
-                startSize = .30f,
+                startSize = .36f,
                 startColor = new Color(1f, .55f, .16f, .72f)
             };
             var core = new ParticleSystem.EmitParams
             {
                 startLifetime = .045f,
-                startSize = .15f,
+                startSize = .18f,
                 startColor = new Color(1f, .90f, .62f, .98f)
             };
             burst.Emit(outer, 1);
