@@ -1,6 +1,7 @@
 import { Controller, Get, Header, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, UseGuards } from '@nestjs/common';
-import { Career, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { AccessGuard, AuthModule, UserId } from './auth';
+import { Careers } from './careers';
 import { Database } from './database';
 import { xpToNextLevel } from './progression';
 
@@ -12,17 +13,6 @@ type Skill = typeof skills[number];
 // Server-only operations. Caller validates the activity and owns the transaction.
 @Injectable()
 export class UrbanProgress {
-  async transition(tx: Prisma.TransactionClient, id: string, expected: Career, next: Career) {
-    if (expected === next || !Object.values(Career).includes(next)) throw new RangeError('Carreira inválida');
-    await tx.character.update({
-      where: { id, career: expected },
-      data: { career: next, careerLevel: 0, careerXp: 0,
-        careerJoinedAt: next === Career.UNEMPLOYED ? null : new Date(),
-        careerHistory: { create: { fromCareer: expected, toCareer: next } } },
-      select: { id: true },
-    });
-  }
-
   adjust(tx: Prisma.TransactionClient, id: string, key: Vital, delta: number) {
     if (!vitals.includes(key)) throw new RangeError('Indicador inválido');
     return this.change(tx, id, key, delta);
@@ -68,5 +58,5 @@ class ProfileController {
   }
 }
 
-@Module({ imports: [AuthModule], controllers: [ProfileController], providers: [UrbanProgress], exports: [UrbanProgress] })
+@Module({ imports: [AuthModule], controllers: [ProfileController], providers: [UrbanProgress, Careers], exports: [UrbanProgress, Careers] })
 export class ProfileModule {}

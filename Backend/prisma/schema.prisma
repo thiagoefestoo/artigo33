@@ -212,6 +212,12 @@ model CriminalRecord {
 }
 
 model Character {
+  trainingCareer Career?
+  trainingId String? @db.Uuid
+  trainingObjectives String[] @default([])
+  trainingFinalPassed Boolean @default(false)
+  careerRank Int @default(0)
+  factionSlot Int?
   career Career @default(UNEMPLOYED)
   careerLevel Int @default(0)
   careerXp Int @default(0)

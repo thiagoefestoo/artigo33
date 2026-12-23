@@ -277,6 +277,58 @@ test('voluntary drops are server-owned, protected-item safe, and idempotent', as
   assert.equal(await db.worldDrop.count({where:{itemId:item.id}}),1);
 });
 
+test('server-only training, permanent career, independent XP and eight ranks', async () => {
+  const db = app.get(Database);
+  const { Careers } = require('../dist/careers');
+  const rules = { objectives: ['a'], xpPerLevel: 50, missionXp: { a: 100, b: 0, c: 50 },
+    ranks: Array.from({ length: 8 }, () => ({ xp: 150, missions: 3 })) };
+  const service = new Careers({ POLICE: rules, BUSINESS: rules, CRIMINAL: rules });
+  const id = character.id;
+  const run = (method, ...args) => db.$transaction(tx => service[method](tx, profile.id, id, ...args));
+  const read = () => db.character.findUniqueOrThrow({ where: { id } });
+  const before = await read();
+  assert.deepEqual([before.level, before.careerRank, before.trainingCareer, before.factionSlot], [1, 0, null, null]);
+  await assert.rejects(db.$transaction(tx => service.start(tx, randomUUID(), id, 'POLICE')), RangeError);
+  await assert.rejects(run('start', 'UNEMPLOYED'), RangeError);
+  const first = await run('start', 'POLICE');
+  await assert.rejects(run('approveFinal', first), RangeError);
+  await run('objective', first, 'a');
+  await run('approveFinal', first);
+  await assert.rejects(run('join', first), RangeError);
+  await assert.rejects(db.$transaction(tx => app.get(Careers).approveFinal(tx, profile.id, id, first)), RangeError);
+  const second = await run('start', 'BUSINESS');
+  assert.equal(await run('start', 'BUSINESS'), second);
+  const switched = await read();
+  assert.deepEqual([switched.career, switched.trainingObjectives, switched.trainingFinalPassed,
+    switched.level, switched.totalXp], ['UNEMPLOYED', [], false, before.level, before.totalXp]);
+  await assert.rejects(run('objective', first, 'a'), RangeError);
+  await assert.rejects(run('completeMission', 'BUSINESS', 'a'), RangeError);
+  // Roll back simulated level and official admission to leave the shared fixture intact.
+  const rollback = new Error('rollback');
+  await assert.rejects(db.$transaction(async tx => {
+    const args = [tx, profile.id, id];
+    await tx.character.update({ where: { id }, data: { level: 10, totalXp: 4500 } });
+    const attempt = await service.start(...args, 'CRIMINAL');
+    await service.objective(...args, attempt, 'a');
+    await assert.rejects(service.join(...args, attempt), RangeError);
+    await service.approveFinal(...args, attempt);
+    await service.join(...args, attempt);
+    await assert.rejects(service.start(...args, 'POLICE'), RangeError);
+    await assert.rejects(service.completeMission(...args, 'POLICE', 'a'), RangeError);
+    await assert.rejects(service.completeMission(...args, 'CRIMINAL', 'invalid'), RangeError);
+    for (const key of ['a', 'a', 'b']) await service.completeMission(...args, 'CRIMINAL', key);
+    await assert.rejects(service.promote(...args, 0), RangeError);
+    await service.completeMission(...args, 'CRIMINAL', 'c');
+    for (let rank = 0; rank < 8; rank++) await service.promote(...args, rank);
+    await assert.rejects(service.promote(...args, 8), RangeError);
+    const c = await tx.character.findUniqueOrThrow({ where: { id } });
+    assert.deepEqual([c.career, c.trainingId, c.careerXp, c.careerLevel, c.careerRank, c.level, c.totalXp],
+      ['CRIMINAL', null, 150, 4, 8, 10, 4500]);
+    assert.equal(await tx.careerChange.count({ where: { characterId: id } }), 1);
+    throw rollback;
+  }), e => e === rollback);
+});
+
 test('private urban profile, authorized transitions, persistence and bounds', async () => {
   const db = app.get(Database);
   const service = app.get(require('../dist/profile').UrbanProgress);
@@ -295,20 +347,18 @@ test('private urban profile, authorized transitions, persistence and bounds', as
     'driving','piloting','fitness','mechanics','technology','medicine','negotiation','cooking','fishing','marksmanship'])
     assert.equal(original[key], 0);
   await db.$transaction(async tx => {
-    await service.transition(tx, sibling.id, 'UNEMPLOYED', 'CRIMINAL');
     await service.adjust(tx, sibling.id, 'energy', -100);
     await service.adjust(tx, sibling.id, 'energy', -2);
     await service.advance(tx, sibling.id, 'driving', 99);
     await service.advance(tx, sibling.id, 'driving', 2);
   });
-  await assert.rejects(db.$transaction(tx => service.transition(tx, sibling.id, 'UNEMPLOYED', 'POLICE')));
   await assert.rejects(db.character.update({ where: { id }, data: { careerLevel: 1 } }));
   await assert.rejects(db.character.update({ where: { id }, data: { hunger: -1 } }));
   await assert.rejects(db.character.update({ where: { id }, data: { driving: 101 } }));
   const other = await call('GET', '/characters/' + sibling.id + '/profile', 200, undefined, owner.accessToken);
   assert.deepEqual([other.career, other.careerLevel, other.level, other.records, other.energy, other.driving],
-    ['CRIMINAL', 0, 1, 0, 0, 100]);
-  assert.equal(await db.careerChange.count({ where: { characterId: sibling.id } }), 1);
+    ['UNEMPLOYED', 0, 1, 0, 0, 100]);
+  assert.equal(await db.careerChange.count({ where: { characterId: sibling.id } }), 0);
   assert.deepEqual(await read(), original);
   assert.equal(original.bankCents, (await call('GET', '/bank/' + id, 200, undefined, owner.accessToken)).balance);
 });

@@ -499,3 +499,13 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Unity 6000.6.1f1 Release Windows x64, quatro cenas, 141.911.032 bytes. Smoke sem login por mais de 12 s, fechamento normal via WM_CLOSE (código 0).
 - Homologar conforto em rajadas e reação local/remota após reconexão. Stable 1.0.42 preservada para rollback. Manifesto RSA-PSS/SHA-256 e 180 hashes locais validados.
 - Publicada no Launcher Stable 1.1.3. Release game-1.0.43, Pages 19209fe, código 64b4f0e. Catálogo público idêntico ao assinado, RSA-PSS/SHA-256 válido. 175 arquivos únicos com tamanho e digest conferidos. Download do executável validado por SHA-256 e Range HTTP 206 de 65.536 bytes. Homologação manual pendente.
+
+### Etapa 9.1 — candidata 1.0.44 (23/12/2026)
+
+Base Stable 1.0.43 em `02dba8e`. Apenas backend. Civil mantém o código UNEMPLOYED e nível geral inicial 1. POLICE, CRIMINAL e BUSINESS representam Policial, Bandido e Empresário. Civil pode permanecer sem formação indefinidamente. Nível de carreira 0 enquanto Civil, 1 no ingresso, patente 0 indica ausência de patente.
+
+- Formação desde o nível 1. Troca invalida a tentativa anterior sem alterar XP geral. Ingresso permanente exige nível geral 10 ou superior, objetivos e aprovação final, sem tempo mínimo.
+- Operações internas com propriedade, bloqueio por personagem e histórico transacional. XP geral mantém a curva existente. XP cumulativo de classe independente, oito patentes por classe com requisitos de XP e missões distintas. Dois identificadores opcionais de facção sem conteúdo.
+- Configuração de objetivos, missões e patentes vazia por padrão. Ingresso e promoções permanecem bloqueados até autorização do conteúdo. Sem rotas novas, cliente, mapa ou interfaces.
+- Build e validação Prisma aprovados. PostgreSQL nativo descartável e teste de migração com dados existentes, 48/48 testes aprovados. Sem homologação multiplayer em clientes reais.
+- Pendente de autorização para QA e implantação. Conferir backup e rollback antes de aplicar `20261223000100_character_training` e só depois implantar o backend. Não remover colunas com progresso salvo. Nenhuma alteração em Neon, Render ou Launcher Stable.

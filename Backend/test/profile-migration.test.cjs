@@ -30,4 +30,16 @@ test('urban profile upgrades a populated stage 7 database without changing old d
   assert.equal(after.avatar.cityMs,0);
   assert.equal(after.avatar.assetCents,0);
   assert.equal(after.avatar.energy,100);
+
+  const training = '20261223000100_character_training';
+  await apply(training);
+  const migrated = await snapshot();
+  for (const key in after.avatar) assert.deepEqual(migrated.avatar[key], after.avatar[key]);
+  assert.deepEqual(migrated.bank, after.bank);
+  assert.deepEqual(migrated.grant_record, after.grant_record);
+  assert.equal(migrated.avatar.trainingId, null);
+  assert.equal(migrated.avatar.careerRank, 0);
+  await assert.rejects(db.exec(`UPDATE characters SET career='POLICE', "careerJoinedAt"=now()`),
+    /Invalid career change/);
+  await assert.rejects(db.exec('UPDATE characters SET "factionSlot"=3'));
 });
