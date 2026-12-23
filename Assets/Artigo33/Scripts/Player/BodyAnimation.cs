@@ -17,8 +17,6 @@ namespace Artigo33
         static readonly int ShotSequence = Animator.StringToHash("ShotSequence");
         static readonly int LookPitch = Animator.StringToHash("LookPitch");
         Animator avatar;
-        A33MotionMatchingBridge motionMatchingBridge;
-        A33MxMVisualBridge mxmBridge;
         LocalPistol source;
         Transform socket;
         int handLayer, headLayer;
@@ -66,8 +64,6 @@ namespace Artigo33
             headLayer = handLayer = -1;
             avatar = target;
             if (!avatar || !avatar.isHuman) { avatar = null; return; }
-            mxmBridge = avatar.GetComponent<A33MxMVisualBridge>();
-            motionMatchingBridge = avatar.GetComponent<A33MotionMatchingBridge>();
             var controller = Resources.Load<RuntimeAnimatorController>("A33Locomotion78");
             if (!controller)
             {
@@ -84,11 +80,6 @@ namespace Artigo33
             int phoneLayer = avatar.GetLayerIndex("Smartphone_TransformMask_Test");
             if (phoneLayer >= 0) avatar.SetLayerWeight(phoneLayer, 0f);
         }
-
-        /// <summary>The avatar currently driven by this local or remote body presenter.</summary>
-        public Animator VisualAnimator => avatar;
-        public bool IsLocal => local;
-        public bool VisualMxMActive => mxmBridge && mxmBridge.IsActive;
 
         // HUD creates the local equipment after binding the camera, before Start.
         void Start() => Connect();
@@ -190,12 +181,6 @@ namespace Artigo33
             float dt = Time.deltaTime;
             if (velocity.sqrMagnitude < 0.0001f) velocity = Vector2.zero;
             float speed = velocity.magnitude;
-            bool motionMatchingActive = mxmBridge && mxmBridge.Present(velocity, transform);
-            if (!motionMatchingActive && motionMatchingBridge)
-                motionMatchingActive = motionMatchingBridge.Present(velocity, transform);
-            // MxM owns the masked lower-body locomotion layer. Keep the ARTIGO33
-            // Animator's locomotion parameters live so its unmasked upper-body clips
-            // continue to provide relaxed idle and coordinated arm swing locally/remotely.
             avatar.SetFloat(MoveX, velocity.x);
             avatar.SetFloat(MoveY, velocity.y);
             avatar.SetFloat(Speed, speed, speed == 0f ? 0.045f : 0.08f, dt);

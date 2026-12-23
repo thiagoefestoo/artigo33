@@ -443,3 +443,9 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - GitHub Release `game-1.0.36` publicado com 176 assets imutáveis (181 arquivos/176 hashes únicos no manifesto). Pages `stable/game.json` live em 1.0.36; Launcher segue 1.1.3. Manifesto live RSA-PSS/SHA-256 validado; commit Pages `d0dedc3`.
 - Atualizador real reutilizou 174 arquivos da instalação 1.0.34, baixou 7 e retomou fragmento Range de 1 MiB; todos os hashes finais foram verificados. HTTPS Range retornou 206. Build Release cumulativa existente: 4 cenas, 206.988.393 bytes; SHA-256 exe `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`.
 - Rollback é coordenado: para cliente 1.0.34, reverter backend ao commit anterior ao gate v2 (`e51b91e^`) e só então retornar catálogo game a 1.0.34. Detalhes: `Documentation/Etapa8.16-Production-1.0.36-Publicacao.md`.
+
+### Reprovação do MxM e rollback seletivo — candidata 1.0.37
+
+- O proprietário reprovou MxM 2.3.2 após teste Stable. A integração do MxM e ferramentas/preview exclusivos foram removidos seletivamente; a pilha Animator ARTIGO33 e animações de veículo foram restauradas do checkpoint `86e83da`. Controllers `A33Locomotion78/76H`, `Driver.controller` e clips `Entering Car`/`Exiting Car` conferidos com blobs idênticos ao checkpoint.
+- `WorldPresence`/backend e protocolo XYZ não foram alterados. Unity compilou candidata Production 1.0.37 (Release x64, quatro cenas, 141.906.206 bytes), ainda não executada em runtime nem publicada.
+- Capturas de dois clientes QA autenticados mostram presença mútua e mudanças após comandos, mas são escuras e não comprovam mira ou animações de entrada/saída de veículo. Gate crítico incompleto: Stable permanece em 1.0.36; Render não foi alterado (último SHA informado: `577df79`). Registro: `Documentation/Etapa8.16-Rollback-MxM-1.0.37-2026-12-22.md`.

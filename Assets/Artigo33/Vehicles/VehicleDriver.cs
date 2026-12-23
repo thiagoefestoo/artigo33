@@ -20,7 +20,6 @@ namespace Artigo33
         PhoneInventoryTest phone;
         CharacterController motor;
         Animator animator;
-        A33MxMVisualBridge mxmVisual;
         RuntimeAnimatorController walking;
         SeatPose seatPose;
         Transform hips, socket, leftFoot, rightFoot;
@@ -38,7 +37,6 @@ namespace Artigo33
             movement = GetComponent<PlayerController>(); body = GetComponent<BodyAnimation>();
             pose = GetComponent<ShoulderPose>(); equipment = GetComponent<LocalPistol>();
             motor = GetComponent<CharacterController>(); animator = GetComponentInChildren<Animator>();
-            mxmVisual = animator ? animator.GetComponent<A33MxMVisualBridge>() : null;
             seatPose = animator.gameObject.AddComponent<SeatPose>();
             hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
@@ -235,23 +233,11 @@ namespace Artigo33
             var car = target.Car;
             try
             {
-                if (!await car.Enter(id, target.seatId))
-                {
-#if DEVELOPMENT_BUILD
-                    Debug.LogWarning("[A33MotionQA][Vehicle] server lease denied or returned empty.", this);
-#endif
-                    return;
-                }
-#if DEVELOPMENT_BUILD
-                Debug.Log($"[A33MotionQA][Vehicle] server lease accepted; reserve-check={target.QaReserveBlocker(id, transform)}", this);
-#endif
+                if (!await car.Enter(id, target.seatId)) return;
                 if (!this || !isActiveAndEnabled || !target || near != target || equipment.MenuOpen ||
                     (phone && phone.OwnsInput) || equipment.Ammo?.Reloading == true || !motor.isGrounded || !Application.isFocused ||
                     !target.Reserve(id, transform))
                 {
-#if DEVELOPMENT_BUILD
-                    if (target) Debug.LogWarning($"[A33MotionQA][Vehicle] local reserve rejected; focused={Application.isFocused}, nearSame={near == target}, grounded={motor && motor.isGrounded}, blocker={target.QaReserveBlocker(id, transform)}", this);
-#endif
                     if (car && target) car.Leave(id, target.seatId);
                     return;
                 }
@@ -265,49 +251,12 @@ namespace Artigo33
             yaw = orbit.transform.eulerAngles.y;
             armLength = Vector3.Distance(orbit.transform.position, active.focus.position);
             start = transform.position; startRot = transform.rotation;
-            // The seat controller replaces the character visual controller below. Stop MxM's
-            // playable layer first so it cannot keep writing a stale locomotion pose over entry,
-            // driving, or exit clips. BodyAnimation reactivates it after the normal release path.
-            if (mxmVisual) mxmVisual.SuspendForVehicle();
             movement.enabled = pose.enabled = body.enabled = equipment.enabled = motor.enabled = false;
             if (socket) { visible = socket.gameObject.activeSelf; socket.gameObject.SetActive(false); }
             outside = start - Vector3.up;
             orbit.enabled = false;
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
         }
-#if DEVELOPMENT_BUILD
-        internal bool QaRequestNearestVehicle()
-        {
-            if (riding || pending || !motor || !motor.isGrounded) return false;
-            VehicleInteraction candidate = null;
-            float best = float.MaxValue;
-            foreach (var car in cars)
-            {
-                if (!car || !car.Near(transform.position) || !car.Reachable(transform)) continue;
-                float distance = (transform.position - car.entry.position).sqrMagnitude;
-                if (distance < best) { best = distance; candidate = car; }
-            }
-            if (!candidate) return false;
-            near = candidate;
-            Request(candidate); // Exercise the normal server reservation and vehicle state path.
-            return true;
-        }
-
-        internal bool QaRequestVehicleExit()
-        {
-            if (!riding || !active || active.State != VEHICLE_DRIVING || active.Car.Speed >= active.safeSpeed ||
-                !active.FindExit(transform, motor, out var landing, out _)) return false;
-            outside = landing;
-            exitLocal = active.transform.InverseTransformPoint(landing);
-            if (active.IsDriver) active.Car.Command(default, false);
-            if (!Change(VEHICLE_EXITING)) return false;
-            if (TryGetComponent<WorldPresence>(out var session)) active.Car.RequestLights(id, session, exiting: true);
-            return true;
-        }
-
-        internal bool QaIsRiding => riding;
-        internal bool QaIsDriving => riding && active && active.State == VEHICLE_DRIVING;
-#endif
         void LateUpdate()
         {
             if (!active) return;

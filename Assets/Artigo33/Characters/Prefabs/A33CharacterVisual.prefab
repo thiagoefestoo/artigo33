@@ -265,7 +265,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6369960446814371757}
-  - component: {fileID: 431321843054064002}
   m_Layer: 0
   m_Name: A33CharacterVisual
   m_TagString: Untagged
@@ -289,25 +288,6 @@ Transform:
   - {fileID: 1246172500567000856}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &431321843054064002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 366385215602574820}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5dfc54cf3d773694f9bd5ede0704b4e6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33ManualArmPose
-  correctionsEnabled: 1
-  leftShoulder: {x: 0, y: 0, z: 0}
-  leftUpperArm: {x: 0, y: 0, z: 0}
-  leftForearm: {x: 0, y: 0, z: 0}
-  rightShoulder: {x: 0, y: 0, z: 0}
-  rightUpperArm: {x: 0, y: 0, z: 0}
-  rightForearm: {x: 0, y: 0, z: 0}
 --- !u!1 &472781463101183688
 GameObject:
   m_ObjectHideFlags: 0
@@ -638,13 +618,6 @@ GameObject:
   - component: {fileID: 1246172500567000856}
   - component: {fileID: 5164335325682982242}
   - component: {fileID: 1540114695785004370}
-  - component: {fileID: 2290066938170137656}
-  - component: {fileID: 1582373914009373276}
-  - component: {fileID: 5054665110022839619}
-  - component: {fileID: 4427273059839751676}
-  - component: {fileID: 185149367401194488}
-  - component: {fileID: 8844480466566121327}
-  - component: {fileID: 6688397506965624729}
   m_Layer: 0
   m_Name: Humanoid
   m_TagString: Untagged
@@ -703,261 +676,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ee12650b0ffb1844a7e5173cc46ec9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Artigo33.CharacterAnimationEventReceiver
---- !u!114 &2290066938170137656
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873668856922791330}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 59ddb0d93a3bb9949adea37bb3a027ec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.TrajectoryMaker
-  CreateTrajectory: 1
-  creationSettings:
-    CreationType: 2
-    Bias: 1.5
-    Stiffness: 0.1
-    MaxTimeToCalculateFactor: 1
-    MaxSpeed: 5
-    Acceleration: 4
-    Deceleration: 4
-    Strafe: 0
-    PastTrajectoryCreationType: 0
-  trajectoryRecordUpdateTime: 0.033
-  keepRecordedTrajectoryFlat: 0
-  capsuleHeight: 1.7
-  capsuleRadius: 0.3
-  capsuleDeltaFromObstacle: 0.05
-  collisionMask:
-    serializedVersion: 2
-    m_Bits: 0
-  drawDebug: 1
-  pointRadius: 0.04
-  drawRecordedPoints: 0
-  drawTrajecotryVelocities: 0
---- !u!114 &1582373914009373276
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873668856922791330}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 06f33b3847904834d9f949989c0cdc22, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33MotionMatchingRootMotionOverride
---- !u!114 &5054665110022839619
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873668856922791330}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: da5393f12a320ee49aba8a40ce31b450, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MotionMatching.Gameplay.MotionMatchingComponent
-  trajectoryCreatorOwner: {fileID: 1873668856922791330}
-  rootMotionOverrideGameObject: {fileID: 1873668856922791330}
-  initWithOwnPlayableGraph: 1
-  initializeOnAwake: 0
-  motionMatchingController: {fileID: 11400000, guid: 65ba1bce9f805984489310650c5f63b4, type: 2}
-  customPlayables: []
-  mecanimConnectionPlace: 1
-  mecanimAnimator: {fileID: 9100000, guid: 581fa1c0c6794a37bdbbd2508d68a237, type: 2}
-  mecanimAvatarMask: {fileID: 0}
-  isAnimatorLayerAdditive: 0
-  trajectoryCorrection:
-    CorrectionType: 0
-    MinSpeedToPerformCorrection: 0
-    MinAngle: 0
-    MaxAngle: 0
-    MinAngleSpeed: 0
-    MaxAngleSpeed: 0
-    ForceTrajectoryCorrection: 0
-  drawAnimationTrajectory: 1
-  drawBonesPositions: 0
-  drawBoneVelocities: 0
-  drawCharacterForward: 0
-  drawStrafeDirrection: 0
-  drawAnimationVelocity: 0
-  pointRadius: 0.05
---- !u!114 &4427273059839751676
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873668856922791330}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8561659e48182584db9d1518cf214944, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33MotionMatchingBridge
-  useMotionMatching: 0
-  locomotionMaxSpeed: 5
-  motionMatching: {fileID: 5054665110022839619}
-  trajectoryMaker: {fileID: 2290066938170137656}
---- !u!114 &185149367401194488
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873668856922791330}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d6581870d3a3d8a488583561e2c42f72, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp-firstpass::MxM.MxMAnimator
-  m_updateInterval: 0.033
-  m_playbackSpeed: 1
-  m_playbackSpeedSmoothRate: 1
-  m_matchBlendTime: 0.3
-  m_turnInPlaceThreshold: 45
-  m_animationRoot: {fileID: 1246172500567000856}
-  m_animatorControllerMask: {fileID: 31900000, guid: 1a2cc86944580be4bb8b0d9918edde90, type: 2}
-  m_animControllerLayer: 1
-  m_animData:
-  - {fileID: 11400000, guid: 44aad25f13ae3f5449f303814fa1e4bb, type: 2}
-  m_calibrationOverride: {fileID: 0}
-  m_doNotSearch: 0
-  m_debugGoal: 0
-  m_debugChosenTrajectory: 0
-  m_debugPoses: 0
-  m_debugCurrentPose: 1
-  m_debugPoseId: 0
-  m_debugAnimDataId: 0
-  m_recordAnalytics: 0
-  m_poseMatchMethod: 1
-  m_rootMotionMode: 0
-  m_transitionMethod: 1
-  m_pastTrajectoryMode: 0
-  m_applyHumanoidFootIK: 1
-  m_applyPlayableIK: 1
-  m_favourTagMethod: 0
-  m_applyTrajectoryBlending: 0
-  m_trajectoryBlendingWeight: 0.5
-  m_favourCurrentPose: 0
-  m_transformGoal: 1
-  m_currentPoseFavour: 0.95
-  m_nextPoseToleranceTest: 0
-  m_nextPoseToleranceDist: 0.2
-  m_nextPoseToleranceAngle: 2
-  m_blendOutEarly: 0
-  m_tagBlendMethod: 0
-  m_priorityUpdate: 1
-  m_maxUpdateDelay: 0.5
-  m_overrideWarpSettings: {fileID: 0}
-  m_angularWarpType: 0
-  m_angularWarpMethod: 0
-  m_angularErrorWarpRate: 45
-  m_angularErrorWarpThreshold: 0.5
-  m_angularErrorWarpAngleThreshold: 60
-  m_angularErrorWarpMinAngleThreshold: 0.5
-  m_longErrorWarpType: 0
-  m_speedWarpLimits: {x: 0, y: 0}
-  m_blendSpaceSmoothing: 0
-  m_blendSpaceSmoothRate: {x: 0.25, y: 0.25}
-  m_maxMixCount: 4
-  m_primaryBlendChannel: 0
-  p_DIYPlayableGraph: 0
-  p_manualInitialize: 0
-  m_autoCreateAnimatorController: 0
-  m_minFootstepInterval: 0.2
-  m_cachedLastLeftFootstepId: 0
-  m_cachedLastRightFootstepId: 0
-  m_generalFoldout: 1
-  m_animDataFoldout: 1
-  m_optionsFoldout: 1
-  m_warpingFoldout: 1
-  m_optimisationFoldout: 0
-  m_debugFoldout: 0
-  m_callbackFoldout: 0
-  m_onSetupComplete:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onIdleTriggered:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onIdleEnd:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onEventComplete:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onRequireTagsChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onEventStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onEventContactReached:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onLeftFootStepStart:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onRightFootStepStart:
-    m_PersistentCalls:
-      m_Calls: []
-  m_onPoseChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_enableIdle: 1
---- !u!114 &8844480466566121327
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873668856922791330}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e7a93fbd4e9e984a88c05c6dfc0d8ca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp-firstpass::MxM.MxMTrajectoryGenerator
-  p_recordingFrequency: 0
-  p_sampleRate: 20
-  p_flattenTrajectory: 0
-  m_simulationSpeedScale: 1
-  m_maxSpeed: 5
-  m_posBias: 15
-  m_dirBias: 10
-  m_trajectoryMode: 0
-  m_controlMode: 0
-  m_customInput: 1
-  m_resetDirectionOnOnInput: 1
-  m_stoppingDistance: 1
-  m_applyRootSpeedToNavAgent: 1
-  m_faceDirectionOnIdle: 0
-  m_scaleAdjustment: 1
-  m_camTransform: {fileID: 0}
-  m_mxmInputProfile: {fileID: 0}
-  m_trajectoryGeneratorModule: {fileID: 0}
---- !u!114 &6688397506965624729
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873668856922791330}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bce58a24ebf54fa29c156b2db4861001, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Artigo33.A33MxMVisualBridge
-  useMotionMatching: 1
-  maxSpeed: 5
-  motionAnimator: {fileID: 185149367401194488}
-  trajectory: {fileID: 8844480466566121327}
-  targetAnimator: {fileID: 5164335325682982242}
-  upperBodyControllerMask: {fileID: 31900000, guid: 444eaa43d6280ab4897f6effbb45d253, type: 2}
 --- !u!1 &1995843359174558444
 GameObject:
   m_ObjectHideFlags: 0
@@ -1762,6 +1480,37 @@ Transform:
   - {fileID: 7604000000000000002}
   m_Father: {fileID: 8329068291274908039}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7604000000000000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7604000000000000002}
+  m_Layer: 0
+  m_Name: WeaponSocket_RightHand
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7604000000000000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7604000000000000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8601834646153950135}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5664798366429979719
 GameObject:
   m_ObjectHideFlags: 0
@@ -2367,37 +2116,6 @@ Transform:
   m_Children:
   - {fileID: 5122773099267944566}
   m_Father: {fileID: 8660758861524263306}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &7604000000000000001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7604000000000000002}
-  m_Layer: 0
-  m_Name: WeaponSocket_RightHand
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7604000000000000002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7604000000000000001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8601834646153950135}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7732479089553986359
 GameObject:

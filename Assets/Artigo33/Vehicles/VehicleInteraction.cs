@@ -196,18 +196,6 @@ namespace Artigo33
             if (!Car.Owns(seatId) || string.IsNullOrEmpty(driver) || Driver != null || !Near(player.position) || !Reachable(player) || !ClearEntry(player, entry, out _)) return false;
             Driver = driver; State = VEHICLE_RESERVED; Phase = 0; return true;
         }
-#if DEVELOPMENT_BUILD
-        internal string QaReserveBlocker(string driver, Transform player)
-        {
-            if (!Car.Owns(seatId)) return "server-lease-not-held";
-            if (string.IsNullOrEmpty(driver)) return "character-id-empty";
-            if (Driver != null) return "local-seat-occupied";
-            if (!Near(player.position)) return "local-proximity";
-            if (!Reachable(player)) return "entry-path-blocked";
-            if (!ClearEntry(player, entry, out _)) return "door-or-landing-clearance";
-            return "clear";
-        }
-#endif
         public bool Transition(string driver, VehicleState next)
         {
             if (Driver == null || driver != Driver) return false;

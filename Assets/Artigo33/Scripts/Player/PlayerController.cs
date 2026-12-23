@@ -15,11 +15,6 @@ namespace Artigo33
         private float fallingSpeed;
         private bool inputSuspended, phoneOpen;
         private Quaternion walkingView;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        private bool previewInputOverride;
-        private Vector2 previewInput;
-        private bool previewSlowWalk;
-#endif
         internal bool WorldReady { get; set; } = true;
         internal Vector3 PredictedStep { get; private set; }
         internal bool WorldAim { get; private set; }
@@ -44,16 +39,6 @@ namespace Artigo33
 
         public void SetInputSuspended(bool suspended) => inputSuspended = suspended;
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // Isolated Motion Matching preview only. It feeds the same CharacterController path
-        // without changing network/session input or adding a player-facing control.
-        public void SetMotionPreviewInput(Vector2 input, bool slowWalk)
-        {
-            previewInputOverride = true;
-            previewInput = Vector2.ClampMagnitude(input, 1f);
-            previewSlowWalk = slowWalk;
-        }
-#endif
 
         private void Update()
         {
@@ -67,14 +52,6 @@ namespace Artigo33
             }
             var keyboard = GameplayInput.Blocked ? null : Keyboard.current;
             var input = Vector2.zero;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (previewInputOverride)
-            {
-                input = previewInput;
-                keyboard = null;
-            }
-            else
-#endif
             if (keyboard != null)
             {
                 input.x = (GameplayInput.Pressed(keyboard.dKey) ? 1f : 0f) - (GameplayInput.Pressed(keyboard.aKey) ? 1f : 0f);
@@ -90,9 +67,6 @@ namespace Artigo33
             bool aiming = GameplayInput.Pressed(Mouse.current?.rightButton) && Cursor.lockState == CursorLockMode.Locked;
             fallingSpeed = motor.isGrounded ? -2f : fallingSpeed - 18f * Time.deltaTime;
             bool slowWalk = keyboard != null && GameplayInput.Pressed(keyboard.leftShiftKey);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (previewInputOverride) slowWalk = previewSlowWalk;
-#endif
             float speed = slowWalk ? RunSpeed * WalkRatio : RunSpeed;
             motor.Move((move.normalized * speed + Vector3.up * fallingSpeed) * Time.deltaTime);
             // Network prediction carries the controller's actual vertical displacement as
