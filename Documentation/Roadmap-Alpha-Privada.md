@@ -498,3 +498,4 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Sem mudanças em braços, mira, efeitos de boca, Animator, BodyAnimation, locomoção, escala 0,9, física, rede ou serviços. Sem migrações.
 - Unity 6000.6.1f1 Release Windows x64, quatro cenas, 141.911.032 bytes. Smoke sem login por mais de 12 s, fechamento normal via WM_CLOSE (código 0).
 - Homologar conforto em rajadas e reação local/remota após reconexão. Stable 1.0.42 preservada para rollback. Manifesto RSA-PSS/SHA-256 e 180 hashes locais validados.
+- Publicada no Launcher Stable 1.1.3. Release game-1.0.43, Pages 19209fe, código 64b4f0e. Catálogo público idêntico ao assinado, RSA-PSS/SHA-256 válido. 175 arquivos únicos com tamanho e digest conferidos. Download do executável validado por SHA-256 e Range HTTP 206 de 65.536 bytes. Homologação manual pendente.
