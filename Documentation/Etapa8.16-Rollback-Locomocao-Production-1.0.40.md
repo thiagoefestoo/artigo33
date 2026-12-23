@@ -17,4 +17,6 @@
 
 - Launcher permanece 1.1.3; manter RSA-PSS/SHA-256 e verificar manifesto, assets, SHA/digests, download e Range apos publicar.
 - Ultimo backend informado `577df79`; nenhum deploy, banco, conta ou saldo alterado.
-- Estado inicial deste registro: manifesto Stable 1.0.40 ainda nao publicado.
+- Release `game-1.0.40` publicada e catálogo Stable Live em 1.0.40 (Pages commit `645e872`): [catálogo](https://thiagoefestoo.github.io/artigo33-distribution/stable/game.json), [Release](https://github.com/thiagoefestoo/artigo33-distribution/releases/tag/game-1.0.40).
+- RSA-PSS/SHA-256 validada contra chave pública do Launcher; 180 arquivos/175 assets únicos; zero digest ausente/divergente na API GitHub; download HTTPS amostrado validou SHA-256; Range HTTP 206/65.536 bytes. Launcher segue 1.1.3. Rollback 1.0.38 mantido.
+- Não foram executados testes visuais, multiplayer ou de atualização incremental; dispensados/fora do escopo desta correção. Smoke e verificações criptográficas/distribuição foram executados.
