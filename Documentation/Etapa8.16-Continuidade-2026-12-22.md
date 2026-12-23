@@ -153,3 +153,8 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 - Release x64 compilada em Unity 6000.6.1f1 com 4 cenas oficiais, sem Development Build; payload de 141.911.032 bytes. Smoke test: processo iniciou, permaneceu ativo por 12 s e encerrou normalmente, exit code 0.
 - Burst curto no muzzle, alcance de luz 2,4, recoil visual levemente aumentado (3,9 → 4,2) e tremor render-only de 65 ms que restaura a transformação da câmera ao fim de cada render. Disparos remotos confirmados reproduzem o clip/flash da arma sem áudio local duplicado. Nenhuma alteração em combate, rede, backend ou banco.
 - 1.0.40 mantida para rollback. Testes visuais/multiplayer automatizados dispensados pelo proprietário, portanto pendentes de homologação manual. Sem migrations. Assinatura/upload/Stable ainda pendentes.
+### Stable Production 1.0.41 publicada — 23/12/2026
+
+- Release `game-1.0.41` publicada; Launcher 1.1.3. Stable Pages commit `0676569`; ambos os manifestos públicos/verificados RSA-PSS/SHA-256.
+- 180 caminhos, 175 blobs únicos e assets; 0 faltantes/divergentes. Download HTTPS do `Artigo33.exe` confere SHA-256 `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`; HTTP Range 206 com 65.536 bytes. Smoke: processo ativo por 12 s, saída 0.
+- Código e documentação: commit `4a43abe` em `origin/main`. Release 1.0.40 permanece rollback. Testes visuais/multiplayer dispensados, aguardando teste manual; demais dados/serviços/migrations não alterados.

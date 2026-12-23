@@ -476,3 +476,8 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Ajuste visual pontual: burst de muzzle flash breve, alcance de luz aumentado moderadamente, recoil visual reversível levemente reforçado e microvibração render-only de 65 ms, com posição/rotação da câmera restauradas ao fim de cada render. Tiros remotos confirmados usam o mesmo flash e clip da arma.
 - Dano, precisão, cadência, trajetória, física, regras de combate, animações de veículo, escala 0,9 e protocolo não foram alterados. Release x64 compilada no Unity 6000.6.1f1, 4 cenas oficiais, 141.911.032 bytes, sem Development Build. Smoke: abriu, permaneceu ativo por 12 s e saiu normalmente (exit 0).
 - 1.0.40 permanece como rollback. Render/Neon/dados/migrations sem alteração. Testes visuais e multiplayer foram dispensados e não são declarados aprovados. O catálogo Stable aguarda assinatura local, upload dos assets e atualização atômica de Pages.
+### Stable Production 1.0.41 publicada — efeitos audiovisuais de disparo
+
+- Publicação concluída em `game-1.0.41`; Launcher 1.1.3. Pages commit `0676569`; manifesto Stable público e manifesto versionado validados RSA-PSS/SHA-256.
+- 180 caminhos no manifesto, 175 blobs únicos; os 175 assets do GitHub Release conferem em nomes, tamanhos e SHA-256. Download HTTPS do executável validou SHA-256 `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`; HTTP Range retornou 206/65.536 bytes.
+- Smoke de Production 1.0.41 passou. 1.0.40 mantida para rollback. Visual/multiplayer automatizados dispensados; homologação manual do proprietário pendente. Render `577df79`, Neon e dados persistentes preservados; sem migrations.
