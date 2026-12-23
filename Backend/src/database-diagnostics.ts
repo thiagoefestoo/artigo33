@@ -22,13 +22,23 @@ export function isTransientDatabaseError(error: unknown) {
 }
 
 export function databaseDiagnostics(error: unknown) {
-  const failure = (error ?? {}) as DatabaseError;
-  const codes = [
-    failure.code, failure.errorCode, failure.meta?.code,
-    failure.meta?.driverAdapterError?.cause?.originalCode,
-    failure.cause?.code, failure.cause?.originalCode,
-  ].filter((value): value is string =>
-    typeof value === 'string' && (/^[A-Z0-9]{5}$/.test(value) || networkCodes.has(value) || tlsCodes.has(value)));
+  const pending = [error];
+  const visited = new Set<unknown>();
+  const codes: string[] = [];
+  while (pending.length) {
+    const value = pending.pop();
+    if (!value || typeof value !== 'object' || visited.has(value)) continue;
+    visited.add(value);
+    const failure = value as DatabaseError & { errors?: unknown[] };
+    for (const code of [failure.code, failure.errorCode, failure.meta?.code,
+      failure.meta?.driverAdapterError?.cause?.originalCode, failure.cause?.code, failure.cause?.originalCode]) {
+      if (typeof code === 'string' && (/^[A-Z0-9]{5}$/.test(code) || networkCodes.has(code) || tlsCodes.has(code))) codes.push(code);
+    }
+    if (failure.cause) pending.push(failure.cause);
+    if (Array.isArray(failure.errors)) pending.push(...failure.errors);
+    const adapterCause = failure.meta?.driverAdapterError?.cause;
+    if (adapterCause) pending.push(adapterCause);
+  }
 
   const categories = [
     ['tls', codes.some(code => code === 'P1011' || tlsCodes.has(code))],
@@ -38,5 +48,6 @@ export function databaseDiagnostics(error: unknown) {
     ['connection', codes.some(code => ['P1001', 'P1002', 'P1017', 'P2024', '57P01', '57P02', '57P03'].includes(code) ||
       /^08[A-Z0-9]{3}$/.test(code) || networkCodes.has(code))],
   ] as const;
-  return { codes: [...new Set(codes)], category: categories.find(([, match]) => match)?.[0] ?? 'unknown' };
+  const uniqueCodes = [...new Set(codes)];
+  return { codes: uniqueCodes, category: categories.find(([, match]) => match)?.[0] ?? 'unknown' };
 }

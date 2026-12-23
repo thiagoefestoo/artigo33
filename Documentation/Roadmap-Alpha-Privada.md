@@ -516,3 +516,9 @@ Base Stable 1.0.43 em `02dba8e`. Apenas backend. Civil mantém o código UNEMPLO
 - Eventos do servidor validam dono, classe, formação, nível e objetivos na transação. XP geral opcional de 100 nas missões gerais e de classe. XP de classe conforme regras da 9.1. A prova final permite ingresso a partir do nível 10 com formação completa.
 - Build, Prisma e 50/50 testes locais aprovados em PostgreSQL nativo descartável. Reconexão e multiplayer em clientes reais ainda não homologados.
 - QA e implantação pendentes. Verificar backup e rollback antes de aplicar 20261223000200_missions após a migration da 9.1. Preservar MissionRun em reversão do backend. Sem aplicação no Neon ou publicação em Render e Stable.
+
+## Diagnóstico Neon do checker (23/12/2026)
+
+- O checker oficial autentica nos endpoints direto e pooled, valida identidade e checksums. Adicionado diagnóstico sanitizado que percorre `cause` e `AggregateError.errors`; o relatório agora nomeia migrations pendentes.
+- `neon:check`: 16 aplicadas, checksums válidos, sem falha/inconsistência; pendem `20261223000100_character_training` e `20261223000200_missions` (etapas 9.1 e 9.2). Nenhuma migration foi executada.
+- Build aprovado. Testes: 49 aprovados, 0 falhas, 1 ignorado (concorrência exige PostgreSQL local). Backup não iniciado porque checker reporta migrations pendentes e não foi validada restauração atual nesta tarefa.

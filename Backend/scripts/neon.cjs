@@ -85,6 +85,7 @@ async function inspect(requireComplete = false) {
   }, 'endpoint pooled');
   if (directDatabase !== pooledDatabase) throw new CheckError('As conexões retornaram bancos diferentes.');
   console.log(`Neon direto e pooled acessíveis. Migrations aplicadas: ${applied.size}. Pendentes: ${pending.length}.`);
+  if (pending.length) console.log(`Pendentes: ${pending.map(migration => migration.name).join(', ')}.`);
   if (requireComplete) console.log(`${tables.length} tabelas ARTIGO33 verificadas.`);
   return urls;
 }

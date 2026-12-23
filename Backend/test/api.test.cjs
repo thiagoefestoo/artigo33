@@ -111,6 +111,13 @@ test('database diagnostics classify failures and omit raw error messages', () =>
     assert.deepEqual(databaseDiagnostics({ code, message: 'private connection details' }), { codes: [code], category });
   }
   assert.deepEqual(databaseDiagnostics({ code: 'private connection details' }), { codes: [], category: 'unknown' });
+  const aggregate = new AggregateError([
+    Object.assign(new Error('postgres://user:secret@host/db'), { code: '28P01' }),
+    Object.assign(new Error('TLS private detail'), { cause: Object.assign(new Error(), { code: 'CERT_HAS_EXPIRED' }) }),
+  ], 'private aggregate message');
+  const result = databaseDiagnostics(aggregate);
+  assert.deepEqual(result, { codes: ['CERT_HAS_EXPIRED', '28P01'], category: 'tls' });
+  assert.equal(JSON.stringify(result).includes('secret'), false);
 });
 
 test('health probe logs only technical results and respects a per-instance cooldown', async t => {
