@@ -25,5 +25,7 @@
 
 - Build: `Builds/Production/UnityProduction-1.0.39/Artigo33.exe`.
 - Release 1.0.38 preservada para rollback. Launcher 1.1.3 e backend Render SHA `577df79` preservados. Neon e migrations nao foram tocados.
-- A publicacao GitHub Releases/Stable ainda requer empacotar e assinar manifests com a chave Stable e depois validar os assets publicados. Nenhum arquivo de distribuicao Stable foi alterado neste registro.
+- GitHub Release `game-1.0.39` e catalogo Stable HTTPS publicados. Pages commit `f3329de`. O catalogo e manifesto versionado live foram validados com a chave publica do Launcher: RSA-PSS/SHA-256; 180 entradas, 175 blobs unicos, zero digest ausente/divergente. Download HTTPS amostrado correspondeu ao tamanho/hash assinado; HTTP Range retornou 206 e 65.536 bytes.
+- Manifesto: `https://thiagoefestoo.github.io/artigo33-distribution/stable/game.json`; versao `1.0.39`. Release: `https://github.com/thiagoefestoo/artigo33-distribution/releases/tag/game-1.0.39`. Launcher continua 1.1.3. Rollback: Stable 1.0.38 continua disponivel.
+- Nenhum teste de atualizacao incremental do Launcher foi executado nesta tarefa; validacao manual de pose, mira, veiculo e multiplayer tambem segue pendente. O smoke test cobre somente abertura/fechamento do executavel.
 - Os FBXs vieram do projeto/pastas adicionados localmente pelo proprietario; nao havia arquivo de licenca junto aos dois diretorios. Os FBXs usados sao dependencias do projeto Unity. Nenhum FBX ou demo separado foi publicado como asset de GitHub Release.
