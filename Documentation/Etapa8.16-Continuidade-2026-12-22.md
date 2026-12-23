@@ -100,3 +100,10 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 - Backend/Render não mudou nesta rodada. `origin/main` segue em `12efaf45b6402b28b531f648a3a29dbac74e69cc`; deploy manual e SHA Live continuam pendentes. Não executei migrations e não alterei Neon/Production. Manifesto `render.yaml` não declara pre-deploy; valor override no Dashboard permanece por confirmar.
 - Stable e Launcher 1.1.3 não foram alterados. Assinatura, retomada de download e atualização incremental ainda não testadas nesta candidata. A publicação espera o Render v2 compatível confirmado Live.
 - Evidência detalhada: `Documentation/Etapa8.16-2026-12-22/MxM-Arms-Vehicle-QA.md`; logs filtrados (sem tokens) em `Documentation/Etapa8.16-2026-12-22/Evidence/mxm-arms-qa-client-a-telemetry.txt` e `...client-b-telemetry.txt`.
+
+### Etapa 8.16 — handoff dos clips de veículo e candidata Production 1.0.36
+
+- Os clips e estados originais `Entering Car`/`Exiting Car` foram confirmados no `Driver.controller` e permanecem usados pelo `VehicleDriver`. O MxM é suspenso antes da troca para o controller de motorista e retomado após `Release`; telemetria QA anterior confirma entrada, condução, saída e retomada. Consulte `Documentation/Etapa8.16-VehicleAnimation-Production1.0.36.md`.
+- O prefab compartilhado mantém os seis offsets de `A33ManualArmPose` em zero, preservando a pose de mira.
+- Production 1.0.36 foi recompilada como Release Windows x64 (4 cenas, 206.988.393 bytes; SHA-256 do executável `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`). A candidata permanece local.
+- `/health` Render está `ok`, mas não divulga SHA Live; `render.yaml` exige Manual Deploy. Stable continua em 1.0.34/Launcher 1.1.3. Retomada e atualização incremental não foram testadas; não houve publicação nem migration.

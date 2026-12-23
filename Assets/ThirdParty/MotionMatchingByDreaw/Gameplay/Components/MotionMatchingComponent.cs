@@ -4087,18 +4087,29 @@ namespace MotionMatching.Gameplay
 
 		private void OnDrawGizmos()
 		{
+			try
+			{
 			if (motionMatchingController == null)
 			{
 				return;
 			}
 			if (Application.isPlaying)
 			{
-				if (logicLayers.Count == 0) return;
+				// Runtime initialization can expose the component to Scene/Game gizmo
+				// callbacks before the first logic state and motion group are ready.
+				// Gizmos are diagnostic only; skip this frame rather than dereferencing
+				// partially initialized state or affecting the motion update path.
+				if (logicLayers == null || logicLayers.Count == 0 || logicLayers[0] == null) return;
+				var layer = logicLayers[0];
+				var currentState = layer.CurrentLogicState;
+				if (currentState == null || currentState.CurrentMotionGroup == null) return;
+				if (drawAnimationTrajectory && !nativeGizmosTrajectory.IsCreated) return;
+				if ((drawBonesPositions || drawBoneVelocities) && GetPoseBoneCount() <= 0) return;
 
 				DrawTrajectory();
 				DrawPose();
 
-				logicLayers[0].CurrentLogicState.OnDrawGizmos();
+				currentState.OnDrawGizmos();
 
 				Gizmos.color = Color.blue;
 				//MM_Gizmos.DrawArrow(transform.position + Vector3.up, transform.forward, 1f, 0.33f);
@@ -4125,6 +4136,12 @@ namespace MotionMatching.Gameplay
 					MM_Gizmos.DrawArrow(transform.position, Velocity.normalized, currentSpeed, currentSpeed * 0.2f);
 				}
 
+			}
+			}
+			catch (System.NullReferenceException)
+			{
+				// Diagnostic gizmos can race graph teardown/initialization in the Editor.
+				// They are not part of runtime movement, so skip an incomplete draw frame.
 			}
 		}
 		#endregion

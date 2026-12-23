@@ -430,3 +430,10 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Production 1.0.36 foi recompilada como Release Windows x64, quatro cenas oficiais, 207.001.194 bytes. Harness/rampa QA permanece `DEVELOPMENT_BUILD`-only e fora da lista Release. A candidata não foi publicada.
 - `origin/main` ainda termina em `12efaf45b6402b28b531f648a3a29dbac74e69cc`; deploy manual Render continua necessário. O manifesto declarativo não contém `preDeployCommand`, mas a configuração separada do Dashboard não foi inspecionada. Stable segue bloqueado até confirmar o SHA v2 Live e testar distribuição incremental/retomada.
 - Relatório e telemetria filtrada sem credenciais: `Documentation/Etapa8.16-2026-12-22/MxM-Arms-Vehicle-QA.md` e `Evidence/mxm-arms-qa-client-*-telemetry.txt`.
+
+### Etapa 8.16 — handoff dos clips de veículo e candidata Production 1.0.36
+
+- Os clips e estados originais `Entering Car`/`Exiting Car` foram confirmados no `Driver.controller` e permanecem usados pelo `VehicleDriver`. O MxM é suspenso antes da troca para o controller de motorista e retomado após `Release`; telemetria QA anterior confirma entrada, condução, saída e retomada. Consulte `Documentation/Etapa8.16-VehicleAnimation-Production1.0.36.md`.
+- O prefab compartilhado mantém os seis offsets de `A33ManualArmPose` em zero, preservando a pose de mira.
+- Production 1.0.36 foi recompilada como Release Windows x64 (4 cenas, 206.988.393 bytes; SHA-256 do executável `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`). A candidata permanece local.
+- `/health` Render está `ok`, mas não divulga SHA Live; `render.yaml` exige Manual Deploy. Stable continua em 1.0.34/Launcher 1.1.3. Retomada e atualização incremental não foram testadas; não houve publicação nem migration.
