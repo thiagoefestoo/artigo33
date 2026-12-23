@@ -141,3 +141,9 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 - Base normal usa idle, walk, run, side walk/run e mantém o antigo `Run_S` para ré. Árvore equipada usa idle, walk/run para frente e ré, strafe e arcos. Transições usam `IsEquipped` com blend de 0,22 s. Movimento e input continuam responsabilidade de PlayerController/CharacterController; escala 0,9, Root Motion desligado, XYZ e veículos não foram alterados.
 - Candidata Windows x64 Release 1.0.39 compilada. Smoke básico: abriu durante 12 s, aceitou fechamento e saiu normalmente. Não foi feito teste visual nem multiplayer nesta rodada; estes ficam para homologação manual. Production 1.0.38 permanece preservada.
 - GitHub Release `game-1.0.39` e catálogo Pages 1.0.39 publicados; Pages commit `f3329de`. RSA-PSS/SHA-256 validada, 180 entradas/175 hashes, 0 digests ausentes/divergentes, download HTTPS amostrado e HTTP Range 206/65.536 bytes. Launcher 1.1.3 e backend `577df79` mantidos; sem Render/Neon/migrations. Relatório: `Documentation/Etapa8.16-LocomotionPacks-Production-1.0.39.md`.
+
+### Reprovacao da locomocao 1.0.39 — rollback e Production 1.0.40
+
+- Proprietario reprovou 1.0.39. Controllers foram restaurados exatamente do checkpoint `c48b9b5` (Git blob IDs conferidos). Os FBXs/metas que a integracao adicionou ao Git foram removidos seletivamente; arquivos preexistentes fora daquele commit foram preservados. Escala 0,9 e demais alteracoes mantidas.
+- Build Windows x64 Release 1.0.40: Unity exit 0, quatro cenas oficiais, 141.906.231 bytes. Smoke test abriu por 12 s, fechou normalmente. O executavel e novo caminho 1.0.40; 1.0.38 mantida para rollback. Nao houve teste visual/multiplayer.
+- Stable 1.0.40 aguarda assinatura protegida e verificacao/publicacao. Render, Neon e dados persistentes inalterados; sem migration. Relatorio: `Documentation/Etapa8.16-Rollback-Locomocao-Production-1.0.40.md`.

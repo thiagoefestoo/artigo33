@@ -464,3 +464,9 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - O ciclo `Run_S` anterior segue para ré, ausente no pacote normal. Pistola usa idle, walk/run frontal e reverso, strafe e arcos diagonais. Clipes discretos de giro, salto e ajoelhar não foram conectados sem gatilho/estado correspondente; não há clipes dedicados de partida/parada.
 - Release Windows x64 1.0.39 compilada; smoke test básico (12 s, saída normal) aprovado. Homologação visual manual segue com o proprietário. Release 1.0.38 é o rollback.
 - Stable publicado: GitHub Release `game-1.0.39`, catálogo Pages live 1.0.39 (Pages commit `f3329de`), Launcher 1.1.3. Manifestos live/versionados válidos RSA-PSS/SHA-256; 180 arquivos, 175 assets únicos, digests GitHub conferidos, download de amostra hash-validado e Range 206/65.536 bytes. Render `577df79`, Neon e dados persistentes sem alterações; nenhuma migration. Release 1.0.38 preservada. Detalhes: `Documentation/Etapa8.16-LocomotionPacks-Production-1.0.39.md`.
+
+### Reprovação da locomocao 1.0.39 e rollback seletivo — candidata 1.0.40
+
+- O proprietário reprovou a locomocao de 1.0.39. Os controllers `A33Locomotion78` e `A33Locomotion78_SmartphoneTransformMaskTest` foram restaurados byte a byte de `c48b9b5`; os clips FBX adicionados ao commit 1.0.39 foram removidos do source rastreado. Os arquivos que ja existiam no workspace, fora do commit de integracao, foram preservados.
+- Scale visual 0,9, clips/mira/veiculos originais, protocolo XYZ e funcionalidades anteriores preservados; Motion Matching segue desativado/ausente. Candidata Production 1.0.40 compilada e smoke test de abertura/fechamento passou. 1.0.38 preservada para rollback.
+- Publicacao 1.0.40 condicionada ao empacotamento/assinatura Stable e verificacoes essenciais. Render `577df79`, Neon e dados nao alterados; nenhuma migration.
