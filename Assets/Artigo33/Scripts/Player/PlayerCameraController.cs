@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
 
 namespace Artigo33
 {
@@ -61,6 +62,55 @@ namespace Artigo33
         private Sprite reticleSprite;
         private CursorLockMode previousCursorLock;
         private bool previousCursorVisibility;
+        private float shotShakeUntil;
+        private bool shotShakeRendered;
+        private Vector3 preShotRenderPosition;
+        private Quaternion preShotRenderRotation;
+
+        public void PresentShot()
+        {
+            if (target && !menuOpen && !phoneView) shotShakeUntil = Time.unscaledTime + 0.065f;
+        }
+
+        private void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += BeginShotRender;
+            RenderPipelineManager.endCameraRendering += EndShotRender;
+        }
+
+        private void OnDisable()
+        {
+            if (shotShakeRendered) RestoreShotRender();
+            RenderPipelineManager.beginCameraRendering -= BeginShotRender;
+            RenderPipelineManager.endCameraRendering -= EndShotRender;
+            target = null;
+            aiming = false;
+            RestoreCursor();
+            if (reticleRoot) reticleRoot.SetActive(false);
+        }
+
+        private void BeginShotRender(ScriptableRenderContext context, Camera camera)
+        {
+            if (!target || menuOpen || phoneView || camera != controlledCamera || Time.unscaledTime >= shotShakeUntil) return;
+            preShotRenderPosition = transform.position;
+            preShotRenderRotation = transform.rotation;
+            shotShakeRendered = true;
+            float remaining = Mathf.Clamp01((shotShakeUntil - Time.unscaledTime) / 0.065f);
+            float phase = (shotShakeUntil - Time.unscaledTime) * 165f;
+            transform.position += transform.right * (Mathf.Sin(phase) * 0.0035f * remaining);
+            transform.rotation = preShotRenderRotation * Quaternion.Euler(-0.22f * remaining, 0f, Mathf.Sin(phase) * 0.08f * remaining);
+        }
+
+        private void EndShotRender(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == controlledCamera && shotShakeRendered) RestoreShotRender();
+        }
+
+        private void RestoreShotRender()
+        {
+            transform.SetPositionAndRotation(preShotRenderPosition, preShotRenderRotation);
+            shotShakeRendered = false;
+        }
 
         private void Awake()
         {
@@ -153,14 +203,6 @@ namespace Artigo33
             aiming = false;
             SetReticleVisible(false);
             RestoreCursor();
-        }
-
-        private void OnDisable()
-        {
-            target = null;
-            aiming = false;
-            RestoreCursor();
-            if (reticleRoot) reticleRoot.SetActive(false);
         }
 
         private void OnDestroy()

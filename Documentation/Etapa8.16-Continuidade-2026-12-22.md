@@ -147,3 +147,9 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 - Proprietario reprovou 1.0.39. Controllers foram restaurados exatamente do checkpoint `c48b9b5` (Git blob IDs conferidos). Os FBXs/metas que a integracao adicionou ao Git foram removidos seletivamente; arquivos preexistentes fora daquele commit foram preservados. Escala 0,9 e demais alteracoes mantidas.
 - Build Windows x64 Release 1.0.40: Unity exit 0, quatro cenas oficiais, 141.906.231 bytes. Smoke test abriu por 12 s, fechou normalmente. O executavel e novo caminho 1.0.40; 1.0.38 mantida para rollback. Nao houve teste visual/multiplayer.
 - Production 1.0.40 publicada no GitHub Release `game-1.0.40`; Stable Pages live 1.0.40 (Pages commit `645e872`), Launcher 1.1.3. RSA-PSS/SHA-256 válido, 180 arquivos/175 assets, 0 digest ausente/divergente, download HTTPS amostrado e Range 206/65.536 bytes. Release 1.0.38 permanece para rollback. Render `577df79`, Neon e dados persistentes inalterados; sem migration. Relatório: `Documentation/Etapa8.16-Rollback-Locomocao-Production-1.0.40.md`.
+
+### Production 1.0.41 — efeitos audiovisuais de disparo — 23/12/2026
+
+- Release x64 compilada em Unity 6000.6.1f1 com 4 cenas oficiais, sem Development Build; payload de 141.911.032 bytes. Smoke test: processo iniciou, permaneceu ativo por 12 s e encerrou normalmente, exit code 0.
+- Burst curto no muzzle, alcance de luz 2,4, recoil visual levemente aumentado (3,9 → 4,2) e tremor render-only de 65 ms que restaura a transformação da câmera ao fim de cada render. Disparos remotos confirmados reproduzem o clip/flash da arma sem áudio local duplicado. Nenhuma alteração em combate, rede, backend ou banco.
+- 1.0.40 mantida para rollback. Testes visuais/multiplayer automatizados dispensados pelo proprietário, portanto pendentes de homologação manual. Sem migrations. Assinatura/upload/Stable ainda pendentes.

@@ -10,11 +10,14 @@ namespace Artigo33.Combat
         AudioSource source;
         PistolConfig config;
         Light flash;
+        MuzzleFlashEffect muzzleFlash;
+        bool configured;
         bool shotPending, reloadPending;
         double soundDeadline;
         [SerializeField] int shotSounds, reloadSounds;
         public Transform Origin { get; private set; }
         public bool Equipped => Origin && Origin.gameObject.activeInHierarchy;
+        public bool Configured => configured;
 
         static Transform Child(Transform parent, string childName)
         {
@@ -39,8 +42,10 @@ namespace Artigo33.Combat
             if (!lamp.TryGetComponent(out flash)) flash = lamp.gameObject.AddComponent<Light>();
             flash.type = LightType.Point;
             flash.color = new Color(1f, 0.68f, 0.23f);
-            flash.range = 2f;
+            flash.range = 2.4f;
             flash.intensity = 0f;
+            if (!Origin.TryGetComponent(out muzzleFlash)) muzzleFlash = Origin.gameObject.AddComponent<MuzzleFlashEffect>();
+            muzzleFlash.Configure();
             if (!TryGetComponent(out source)) source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0f;
@@ -48,8 +53,9 @@ namespace Artigo33.Combat
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.runtimeAnimatorController = data.controller;
-            return animator.HasState(0, Animator.StringToHash("Base Layer.Fire"))
+            configured = animator.HasState(0, Animator.StringToHash("Base Layer.Fire"))
                 && animator.HasState(0, Animator.StringToHash("Base Layer.Reload"));
+            return configured;
         }
 
         public void Present(bool reload)
@@ -59,7 +65,16 @@ namespace Artigo33.Combat
             shotPending = !reload;
             reloadPending = reload;
             soundDeadline = Time.timeAsDouble + (reload ? 0.4 : 0.1);
+            if (!reload) muzzleFlash?.Trigger();
             animator.Play(reload ? "Base Layer.Reload" : "Base Layer.Fire", 0, 0f);
+        }
+
+        // Remote confirmed shots reuse the original weapon clip and flash without local audio.
+        public void PresentRemoteShot()
+        {
+            if (!configured || !Equipped) return;
+            muzzleFlash?.Trigger();
+            animator.Play("Base Layer.Fire", 0, 0f);
         }
 
         void Update()

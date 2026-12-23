@@ -8,6 +8,7 @@ namespace Artigo33.Combat
     public sealed class LocalPistol : MonoBehaviour
     {
         Camera localCamera;
+        PlayerCameraController shotCamera;
         PistolView view;
         PistolConfig config;
         IWeaponState ammo;
@@ -25,6 +26,7 @@ namespace Artigo33.Combat
         public void BindLocal(Camera camera)
         {
             localCamera = camera;
+            shotCamera = camera ? camera.GetComponent<PlayerCameraController>() : null;
             var avatar = GetComponentInChildren<Animator>();
             var socket = avatar && avatar.isHuman
                 ? avatar.GetBoneTransform(HumanBodyBones.RightHand)?.Find("WeaponSocket_RightHand") : null;
@@ -81,6 +83,7 @@ namespace Artigo33.Combat
             impact = target;
             impactUntil = hit ? Time.time + 0.22f : 0f;
             view.Present(false);
+            shotCamera?.PresentShot();
             PredictedShot?.Invoke(++sequence, start, target, hit);
         }
 

@@ -25,6 +25,7 @@ namespace Artigo33
         PhoneInventoryTest remotePhone;
         ShoulderPose remotePose;
         GameObject remotePistol;
+        PistolView remotePistolView;
         uint remoteShot;
         bool receivedShot;
         PlayerCameraController nameTagView;
@@ -59,6 +60,7 @@ namespace Artigo33
             remotePhone = null;
             remotePose = null;
             remotePistol = null;
+            remotePistolView = null;
             local = false;
             receivedShot = false;
             headLayer = handLayer = -1;
@@ -128,6 +130,13 @@ namespace Artigo33
                         remotePistol.transform.SetLocalPositionAndRotation(item.SocketPosition, item.SocketRotation);
                     }
                 }
+                if (remotePistol)
+                {
+                    if (!remotePistol.TryGetComponent(out remotePistolView))
+                        remotePistolView = remotePistol.AddComponent<PistolView>();
+                    var pistolConfig = Resources.Load<PistolConfig>("A33Pistol");
+                    if (pistolConfig && !remotePistolView.Configured) remotePistolView.Configure(pistolConfig);
+                }
                 remotePose.BindRemote(avatar);
             }
             bool usingPhone = phone != PhoneInventoryTest.PhonePhase.Closed;
@@ -151,6 +160,7 @@ namespace Artigo33
                 if (receivedShot && unchecked((int)(sequence-remoteShot)) <= 0) return;
                 receivedShot = true;
                 remoteShot = sequence;
+                remotePistolView?.PresentRemoteShot();
                 if (TryGetComponent<ShoulderPose>(out var pose)) pose.PresentRemoteShot();
             }
             if (avatar && headLayer >= 0) avatar.SetInteger(ShotSequence, unchecked((int)sequence));
