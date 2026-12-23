@@ -486,3 +486,8 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Partindo dos valores homologados em 1.0.41: recoil dos braços 4,2 → 5,46 (+30%); amplitude da câmera +40% (3,5 → 4,9 mm, 0,22 → 0,308° e roll 0,08 → 0,112°); flash +20% (0,30 → 0,36 e núcleo 0,15 → 0,18). Reação curta do tórax acompanha o envelope de recoil e é restaurada junto à pose Humanoid a cada frame, sem acúmulo.
 - Build Release x64: Unity 6000.6.1f1, 4 cenas, 141.911.034 bytes, sem Development Build. Smoke: ativo por 12 s, encerrado normalmente (exit 0). Testes visuais e multiplayer automatizados dispensados pelo proprietário.
 - 1.0.41 permanece para rollback. Sem alterações em backend, Render, Neon, dados, protocolo ou migrations. Assinatura/publicação Stable em andamento.
+### Stable Production 1.0.42 publicada
+
+- GitHub Release `game-1.0.42` e Stable Pages commit `1b4a205`; Launcher 1.1.3. Manifesto público assinado RSA-PSS/SHA-256 validado.
+- 180 caminhos/175 blobs; 175 assets no Release, 0 ausentes e 0 divergências de tamanho/digest. Download HTTPS do exe: 667.136 bytes, SHA-256 confere; Range 206 com 65.536 bytes. Production 1.0.41 permanece rollback.
+- Smoke test aprovado; validação visual/multiplayer automatizada dispensada, homologação do proprietário pendente. Render/Neon/dados persistentes sem alteração; nenhuma migration.

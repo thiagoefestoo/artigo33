@@ -17,3 +17,6 @@ Rollback: Production 1.0.41. Nenhuma migration ou alteração a Render/Neon/dado
 ## Distribuição
 
 Aguardando assinatura RSA-PSS/SHA-256 local protegida, upload do GitHub Release e atualização do catálogo Stable do Launcher 1.1.3. Não marcar como publicada até a verificação pública terminar.
+## Publicação Stable concluída
+
+Release `game-1.0.42`; catálogo Stable público do Launcher 1.1.3 atualizado. Manifesto validado RSA-PSS/SHA-256. 180 caminhos, 175 assets únicos; todos presentes, com tamanho/digest correspondentes. Download do executável e SHA-256 conferidos; Range 206/65.536 bytes. Pages commit `1b4a205`. Release 1.0.41 preservada para rollback.

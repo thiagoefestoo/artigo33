@@ -163,3 +163,8 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 - Recoil visual 4,2 → 5,46 (+30%); tremor de câmera +40% mantendo 65 ms e restauração render-only; muzzle flash +20% (burst externo 0,30 → 0,36, núcleo 0,15 → 0,18). Reação do tórax de 1,4° ponderada pelo envelope existente e restaurada pela mesma rotina de pose Humanoid, sem acumular. Caminho local/remoto preservado.
 - Unity 6000.6.1f1 Release x64, 4 cenas oficiais, 141.911.034 bytes, sem Development Build. Smoke: abre, permanece 12 s e sai com exit 0. Testes visuais/multiplayer dispensados; homologação manual do proprietário pendente.
 - 1.0.41 preservada para rollback. Sem backend/Render/Neon/dados/migrations. Assinatura e distribuição Stable pendentes.
+### Production 1.0.42 publicada em Stable — 23/12/2026
+
+- Release `game-1.0.42`, catálogo Pages commit `1b4a205`, Launcher 1.1.3. Manifesto público e versionado validado RSA-PSS/SHA-256.
+- 180 caminhos/175 hashes; 175 assets, 0 ausentes/divergentes. Download HTTPS do executável (667.136 bytes) conferiu SHA-256; HTTP Range 206/65.536 bytes. Smoke test: exit 0 após 12 s.
+- Código/continuidade em `origin/main` commit `96ff825`. 1.0.41 preservada para rollback. Testes visuais/multiplayer dispensados e pendentes de homologação manual; sem mudanças a Render, Neon, dados ou migrations.
