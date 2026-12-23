@@ -120,3 +120,10 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 - Recuperados seletivamente do checkpoint `86e83da` o prefab visual, `BodyAnimation`, `PlayerController` e drivers de veículo. Os controllers `A33Locomotion78/76H`, `Driver.controller` e clips originais de entrada/saída têm blob Git idêntico ao checkpoint. Protocolo v2 XYZ e backend preservados.
 - Release 1.0.37 compilada (x64, sem Development Build, quatro cenas, 141.906.206 bytes). QA pairado ocorreu, mas capturas escuras não comprovam mira nem reprodução visual da entrada/saída do veículo; build candidata não foi aberta. Publicação Stable bloqueada até esses critérios críticos serem comprovados. Nenhuma alteração em Render/Neon/migrations; último Render informado `577df79`, Stable 1.0.36.
 - Detalhes e limites: `Documentation/Etapa8.16-Rollback-MxM-1.0.37-2026-12-22.md`.
+
+### Publicação Stable Production 1.0.37 sem MxM
+
+- Após autorização expressa, publicada a Release `game-1.0.37` e atualizado o catálogo Stable no GitHub Pages; Launcher 1.1.3 preservado. Pages commit `32566b0`; manifesto público e manifesto versionado validados RSA-PSS/SHA-256. 180 entradas no catálogo, 175 blobs únicos; nomes, tamanhos e digests confirmados no GitHub. Download HTTPS de blob validou SHA-256; Range retornou 206/65.536 bytes.
+- Smoke test do executável candidato passou: abriu, permaneceu ativo 12 s e fechou normalmente. SHA-256 do executável `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`.
+- Homologação visual de movimentação/mira e animações de veículos foi dispensada pelo proprietário para automação e permanece explicitamente pendente de teste manual pelo Launcher. Não alegar esses fluxos aprovados.
+- Nenhuma alteração/deploy no Render (último SHA informado `577df79`), Neon ou migrations. Rollback do cliente permanece disponível como Release 1.0.36; a publicação de 1.0.37 não alterou dados.

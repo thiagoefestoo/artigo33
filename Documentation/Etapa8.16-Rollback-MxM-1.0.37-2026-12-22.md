@@ -14,20 +14,21 @@ Data: 22/12/2026
 - Build Windows x64 Production candidata compilada no projeto Unity original, Release sem `Development`, quatro cenas oficiais, 141.906.206 bytes.
 - Executável: `Builds/Production/UnityProduction-1.0.37/Artigo33.exe`.
 - Log: `Builds/Production/UnityProduction-1.0.37-build.log`.
-- Sem publicação: Stable segue 1.0.36 até a validação crítica descrita abaixo.
+- Publicada em Stable como `game-1.0.37`; Launcher continua 1.1.3.
 
-## Validação disponível e limite
+## Validação e homologação manual pendente
 
-- Dois clientes QA 1.0.35 (Development Build), autenticados no backend local e na WorldScene. Capturas locais `Backend/.local/rollbackqa-*.png` mostram ambos no mundo e próximos; algumas mostram mudanças de enquadramento/posição após entrada de comandos.
-- As capturas estão muito escuras e não provam de forma objetiva a animação de mira nem a reprodução visual do ciclo original de entrada/saída do veículo. Não há telemetria suficiente nos logs examinados para declarar esses dois critérios aprovados. Portanto, movimento/mira/veículos não foram homologados integralmente nesta rodada.
-- A build 1.0.37 compilou, mas não foi aberta em runtime; não declarar runtime aprovado. QA pairado não substitui runtime da candidata Production.
+- Smoke test do executável 1.0.37: abriu, permaneceu ativo por 12 segundos e fechou normalmente. Não incluiu autenticação.
+- Dois clientes QA 1.0.35 (Development Build) autenticados no backend local e na WorldScene. As capturas existentes são escuras. Conforme dispensado pelo proprietário, mira, movimentação visual detalhada e animações de entrada/saída de veículos ficam pendentes para homologação manual no Stable; não são declaradas aprovadas.
 
 ## Publicação e preservação
 
 - Render não foi alterado; último SHA Live informado pelo proprietário: `577df79`. Nenhuma migration ou operação em Neon/Production foi executada.
-- Stable/GitHub Releases não foram alterados. Não assinar nem publicar 1.0.37 antes de comprovar os critérios críticos de mira, multiplayer e animações de veículos.
+- GitHub Release `game-1.0.37` e catálogo GitHub Pages publicados. Os dois manifestos (head e versão) validaram RSA-PSS/SHA-256; o manifesto tem 180 arquivos/175 hashes únicos. Os 175 assets do Release foram conferidos por nome, tamanho e digest. Um blob pequeno foi baixado e seu SHA-256 conferido; Range HTTPS retornou 206 com 65.536 bytes.
+- Catálogo HTTPS: `https://thiagoefestoo.github.io/artigo33-distribution/stable/game.json`; Release: `https://github.com/thiagoefestoo/artigo33-distribution/releases/tag/game-1.0.37`. Pages commit `32566b0`.
+- Stable 1.0.37 é compatível com o backend existente: nenhum contrato de rede/API ou backend foi alterado; protocolo XYZ v2 permanece. Render continua no SHA informado `577df79`; Neon, migrations e Production não foram alterados.
 - Production 1.0.36 permanece como rollback coordenado cliente/backend. Launcher 1.1.3, contas, dados persistentes e chaves de assinatura permanecem intactos.
 
 ## Próxima ação para concluir a publicação
 
-Executar em runtime a candidata 1.0.37 ou um QA equivalente com boa iluminação e observação recíproca: locomoção, mira, entrada, condução e saída. Com esses critérios aprovados, a autorização existente permite assinar e publicar 1.0.37 no Stable, verificando atualização 1.0.36→1.0.37.
+Após a instalação pelo Launcher, o proprietário fará a homologação manual de locomoção, mira, entrada, condução e saída. Esses critérios permanecem pendentes; a publicação não os representa como aprovados.
