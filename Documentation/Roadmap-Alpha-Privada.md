@@ -451,3 +451,8 @@ Escopo oficialmente definido pelo proprietário após o checkpoint `2981801`: im
 - Na etapa inicial da execução, as capturas QA eram escuras e não comprovaram mira ou animações de veículo. O proprietário autorizou publicar após smoke test e fará esses testes manualmente; o status final está registrado abaixo. Render não foi alterado (SHA informado `577df79`). Detalhes: `Documentation/Etapa8.16-Rollback-MxM-1.0.37-2026-12-22.md`.
 - Atualização após autorização do proprietário: Production 1.0.37 foi publicada em `game-1.0.37`, catálogo Stable HTTPS em 1.0.37, Launcher 1.1.3. RSA-PSS/SHA-256, 180 entradas/175 hashes, tamanhos e digests dos assets conferidos; download integral de blob e Range 206 validados. Smoke test: processo iniciou e fechou normalmente.
 - O proprietário dispensou validação visual automatizada e fará a homologação manual pelo Launcher. Mira, movimentação visual detalhada e animações de entrada/saída de veículo permanecem pendentes, não aprovadas. Backend Render segue SHA informado `577df79`; nenhuma migration ou alteração em Neon.
+
+### Escala visual do personagem — Production 1.0.38
+
+- Escala uniforme 90% aplicada somente à raiz visual compartilhada do prefab; local e remoto usam o mesmo visual. Corpo/animações originais preservados. Física, collider, câmera, veículos e protocolo não foram modificados; MxM continua removido.
+- Smoke test da candidata aprovado. Production 1.0.38 publicada em GitHub Releases e Stable; 180 entradas, 175 blobs únicos, RSA-PSS/SHA-256, hashes e amostra HTTPS verificados, Range 206. Homologação visual de tamanho e posição dos pés aguarda o proprietário. Release 1.0.37 permanece para rollback. Detalhes: `Documentation/Etapa8.16-EscalaPersonagem-Production-1.0.38.md`.

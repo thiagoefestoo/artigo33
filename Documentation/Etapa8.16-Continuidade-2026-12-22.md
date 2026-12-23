@@ -127,3 +127,10 @@ Concluir os casos manuais citados usando as duas janelas que seguem abertas. Nã
 - Smoke test do executável candidato passou: abriu, permaneceu ativo 12 s e fechou normalmente. SHA-256 do executável `07534CC5839D2C89C4FE45EC272C91B046FF3D64F14AB3F0A32221121E0FFFF2`.
 - Homologação visual de movimentação/mira e animações de veículos foi dispensada pelo proprietário para automação e permanece explicitamente pendente de teste manual pelo Launcher. Não alegar esses fluxos aprovados.
 - Nenhuma alteração/deploy no Render (último SHA informado `577df79`), Neon ou migrations. Rollback do cliente permanece disponível como Release 1.0.36; a publicação de 1.0.37 não alterou dados.
+
+### Production 1.0.38 — escala visual 90%
+
+- Escala uniforme 0,9 configurada no root visual comum do prefab, aplicando local/remoto sem modificar a raiz física. Animações, mira, controller/collider, câmera, veículos, protocolo, economia e dados preservados; Motion Matching continua ausente.
+- Unity compilou Release x64, quatro cenas, 141.906.232 bytes. Smoke test de abertura/fechamento passou. Stable 1.0.38 publicado; Launcher 1.1.3. RSA-PSS/SHA-256 válido; 180 itens, 175 blobs e digests verificados. Amostra HTTPS hash-validada e Range 206/65.536 bytes.
+- Homologação visual manual de escala/pés pendente, conforme solicitação do proprietário. Release 1.0.37 continua como rollback. Render permanece no SHA informado `577df79`; sem migrations ou mudanças de banco.
+- Detalhes: `Documentation/Etapa8.16-EscalaPersonagem-Production-1.0.38.md`.
